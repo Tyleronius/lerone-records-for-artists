@@ -20,8 +20,10 @@ import {
   Upload,
   ListChecks,
   Sparkles,
-  Loader2
+  Loader2,
+  ExternalLink
 } from "lucide-react";
+import MediaPlayer from "@/components/MediaPlayer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -654,7 +656,7 @@ export default function ProjectDetail() {
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {files.filter(f => f.type === "DEMO").map((file) => (
                       <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700">
-                        <CardContent className="p-4">
+                        <CardContent className="p-4 space-y-3">
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex items-start gap-3 flex-1 min-w-0">
                               <div className="p-2 rounded-lg bg-blue-500/10">
@@ -672,6 +674,7 @@ export default function ProjectDetail() {
                               </Button>
                             </a>
                           </div>
+                          <MediaPlayer file={file} />
                         </CardContent>
                       </Card>
                     ))}
@@ -686,7 +689,7 @@ export default function ProjectDetail() {
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {files.filter(f => f.type === "MIX").map((file) => (
                       <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700">
-                        <CardContent className="p-4">
+                        <CardContent className="p-4 space-y-3">
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex items-start gap-3 flex-1 min-w-0">
                               <div className="p-2 rounded-lg bg-purple-500/10">
@@ -704,6 +707,7 @@ export default function ProjectDetail() {
                               </Button>
                             </a>
                           </div>
+                          <MediaPlayer file={file} />
                         </CardContent>
                       </Card>
                     ))}
@@ -718,7 +722,7 @@ export default function ProjectDetail() {
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {files.filter(f => f.type === "MASTER").map((file) => (
                       <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-[#D4AF37]">
-                        <CardContent className="p-4">
+                        <CardContent className="p-4 space-y-3">
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex items-start gap-3 flex-1 min-w-0">
                               <div className="p-2 rounded-lg bg-[#D4AF37]/10">
@@ -736,6 +740,7 @@ export default function ProjectDetail() {
                               </Button>
                             </a>
                           </div>
+                          <MediaPlayer file={file} />
                         </CardContent>
                       </Card>
                     ))}
@@ -750,7 +755,7 @@ export default function ProjectDetail() {
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {files.filter(f => !["DEMO", "MIX", "MASTER"].includes(f.type)).map((file) => (
                       <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700">
-                        <CardContent className="p-4">
+                        <CardContent className="p-4 space-y-3">
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex items-start gap-3 flex-1 min-w-0">
                               <div className="p-2 rounded-lg bg-zinc-800">
@@ -768,6 +773,7 @@ export default function ProjectDetail() {
                               </Button>
                             </a>
                           </div>
+                          <MediaPlayer file={file} />
                         </CardContent>
                       </Card>
                     ))}
