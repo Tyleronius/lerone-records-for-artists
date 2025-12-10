@@ -72,9 +72,27 @@ export default function BrandTools() {
 
   const queryClient = useQueryClient();
 
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    base44.auth.me().then(setUser).catch(() => {});
+  }, []);
+
+  const { data: bandMembers = [] } = useQuery({
+    queryKey: ["bandMembers"],
+    queryFn: () => base44.entities.BandMember.list(),
+  });
+
+  const isAdmin = user?.user_role === "LABEL_ADMIN";
+  const userArtistIds = isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
+
   const { data: artists = [] } = useQuery({
-    queryKey: ["artists"],
-    queryFn: () => base44.entities.Artist.list(),
+    queryKey: ["artists", userArtistIds],
+    queryFn: async () => {
+      const allArtists = await base44.entities.Artist.list();
+      return isAdmin ? allArtists : allArtists.filter(a => userArtistIds.includes(a.id));
+    },
+    enabled: !!user,
   });
 
   const { data: brandProfiles = [] } = useQuery({

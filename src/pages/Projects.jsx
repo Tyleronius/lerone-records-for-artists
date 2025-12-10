@@ -85,19 +85,45 @@ export default function Projects() {
 
   const queryClient = useQueryClient();
 
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    base44.auth.me().then(setUser).catch(() => {});
+  }, []);
+
+  const { data: bandMembers = [] } = useQuery({
+    queryKey: ["bandMembers"],
+    queryFn: () => base44.entities.BandMember.list(),
+  });
+
+  const isAdmin = user?.user_role === "LABEL_ADMIN";
+  const userArtistIds = isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
+
   const { data: projects = [], isLoading } = useQuery({
-    queryKey: ["projects"],
-    queryFn: () => base44.entities.Project.list("-created_date"),
+    queryKey: ["projects", userArtistIds],
+    queryFn: async () => {
+      const allProjects = await base44.entities.Project.list("-created_date");
+      return isAdmin ? allProjects : allProjects.filter(p => userArtistIds.includes(p.artist_id));
+    },
+    enabled: !!user,
   });
 
   const { data: artists = [] } = useQuery({
-    queryKey: ["artists"],
-    queryFn: () => base44.entities.Artist.list(),
+    queryKey: ["artists", userArtistIds],
+    queryFn: async () => {
+      const allArtists = await base44.entities.Artist.list();
+      return isAdmin ? allArtists : allArtists.filter(a => userArtistIds.includes(a.id));
+    },
+    enabled: !!user,
   });
 
   const { data: tasks = [] } = useQuery({
-    queryKey: ["tasks"],
-    queryFn: () => base44.entities.Task.list(),
+    queryKey: ["tasks", userArtistIds],
+    queryFn: async () => {
+      const allTasks = await base44.entities.Task.list();
+      return isAdmin ? allTasks : allTasks.filter(t => userArtistIds.includes(t.artist_id));
+    },
+    enabled: !!user,
   });
 
   const createMutation = useMutation({
