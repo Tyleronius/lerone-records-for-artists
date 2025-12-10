@@ -8,6 +8,7 @@ import BrandTools from './pages/BrandTools';
 import Team from './pages/Team';
 import Settings from './pages/Settings';
 import ArtistDetail from './pages/ArtistDetail';
+import AIFeedback from './pages/AIFeedback';
 import __Layout from './Layout.jsx';
 
 
@@ -22,6 +23,7 @@ export const PAGES = {
     "Team": Team,
     "Settings": Settings,
     "ArtistDetail": ArtistDetail,
+    "AIFeedback": AIFeedback,
 }
 
 export const pagesConfig = {

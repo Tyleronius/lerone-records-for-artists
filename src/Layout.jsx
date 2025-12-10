@@ -28,6 +28,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/sonner";
+import NotificationDropdown from "@/components/NotificationDropdown";
 
 export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
@@ -70,6 +71,7 @@ export default function Layout({ children, currentPageName }) {
     { name: "Calendar", icon: Calendar, page: "Calendar" },
     { name: "Messages", icon: MessageSquare, page: "Messages" },
     { name: "Brand Tools", icon: Sparkles, page: "BrandTools" },
+    { name: "AI Feedback", icon: Sparkles, page: "AIFeedback" },
     { name: "Team", icon: Users, page: "Team", adminOnly: true },
     { name: "Settings", icon: Settings, page: "Settings" },
   ];
@@ -84,13 +86,14 @@ export default function Layout({ children, currentPageName }) {
     <div className="min-h-screen bg-zinc-950">
       <style>{`
         :root {
-          --lerone-gold: #C9A227;
-          --lerone-gold-light: #E5C547;
-          --lerone-black: #0A0A0A;
-          --lerone-charcoal: #1A1A1A;
-          --lerone-silver: #B8B8B8;
+          --lerone-rose-gold: #D4AF37;
+          --lerone-champagne: #F7E7CE;
+          --lerone-platinum: #E5E4E2;
+          --lerone-midnight: #0F0F0F;
+          --lerone-slate: #1C1C1E;
+          --lerone-accent: #C9A66C;
         }
-      `}</style>
+      `}
 
       {/* Mobile Header */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-zinc-950/95 backdrop-blur-xl border-b border-zinc-800">
@@ -105,20 +108,23 @@ export default function Layout({ children, currentPageName }) {
               {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </Button>
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#D4AF37] to-[#C9A66C] flex items-center justify-center">
                 <span className="text-white font-bold text-sm">L</span>
               </div>
               <span className="font-bold text-white tracking-tight">LERONE</span>
             </div>
           </div>
-          {user && (
-            <Avatar className="h-8 w-8 border border-zinc-700">
-              <AvatarImage src={user.profile_image} />
-              <AvatarFallback className="bg-zinc-800 text-amber-500 text-xs">
-                {user.full_name?.charAt(0) || user.email?.charAt(0)}
-              </AvatarFallback>
-            </Avatar>
-          )}
+          <div className="flex items-center gap-2">
+            {user && <NotificationDropdown user={user} />}
+            {user && (
+              <Avatar className="h-8 w-8 border border-zinc-700">
+                <AvatarImage src={user.profile_image} />
+                <AvatarFallback className="bg-zinc-800 text-[#D4AF37] text-xs">
+                  {user.full_name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+            )}
+          </div>
         </div>
       </div>
 
@@ -133,7 +139,7 @@ export default function Layout({ children, currentPageName }) {
           {/* Logo */}
           <div className="p-6 border-b border-zinc-800">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-500/20">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#C9A66C] flex items-center justify-center shadow-lg shadow-[#D4AF37]/20">
                 <span className="text-white font-bold text-lg">L</span>
               </div>
               <div>
@@ -183,7 +189,7 @@ export default function Layout({ children, currentPageName }) {
                   className={cn(
                     "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200",
                     isActive
-                      ? "bg-gradient-to-r from-amber-500/20 to-amber-600/10 text-amber-500 border border-amber-500/20"
+                      ? "bg-gradient-to-r from-[#D4AF37]/20 to-[#C9A66C]/10 text-[#D4AF37] border border-[#D4AF37]/20"
                       : "text-zinc-400 hover:text-white hover:bg-zinc-900"
                   )}
                 >
@@ -205,12 +211,12 @@ export default function Layout({ children, currentPageName }) {
                   >
                     <Avatar className="h-9 w-9 border border-zinc-700">
                       <AvatarImage src={user.profile_image} />
-                      <AvatarFallback className="bg-zinc-800 text-amber-500">
-                        {user.full_name?.charAt(0) || user.email?.charAt(0)}
+                      <AvatarFallback className="bg-zinc-800 text-[#D4AF37]">
+                        {user.full_name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 text-left">
-                      <p className="text-sm font-medium text-white truncate">
+                      <p className="text-sm font-medium text-white truncate capitalize">
                         {user.full_name || "User"}
                       </p>
                       <p className="text-xs text-zinc-500 truncate">{user.email}</p>
