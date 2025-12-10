@@ -93,7 +93,7 @@ export default function Layout({ children, currentPageName }) {
           --lerone-slate: #1C1C1E;
           --lerone-accent: #C9A66C;
         }
-      `}
+      `}</style>
 
       {/* Mobile Header */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-zinc-950/95 backdrop-blur-xl border-b border-zinc-800">
