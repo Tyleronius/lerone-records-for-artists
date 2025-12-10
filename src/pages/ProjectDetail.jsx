@@ -683,21 +683,38 @@ export default function ProjectDetail() {
 
         {/* Files Tab */}
         <TabsContent value="files" className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <h2 className="text-lg font-semibold text-white">Files & Assets</h2>
-            <label>
-              <input
-                type="file"
-                multiple
-                onChange={handleFileUpload}
-                className="hidden"
-                accept="audio/*,image/*,video/*,.pdf"
-              />
-              <Button className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black cursor-pointer">
-                <Upload className="h-4 w-4 mr-2" />
-                Upload
-              </Button>
-            </label>
+            <div className="flex items-center gap-3">
+              <Select value={fileCategory} onValueChange={setFileCategory}>
+                <SelectTrigger className="w-40 bg-zinc-800 border-zinc-700 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-zinc-900 border-zinc-800">
+                  <SelectItem value="DEMO" className="text-zinc-300">Demo</SelectItem>
+                  <SelectItem value="MIX" className="text-zinc-300">Mix</SelectItem>
+                  <SelectItem value="MASTER" className="text-zinc-300">Master</SelectItem>
+                  <SelectItem value="APPROVED" className="text-zinc-300">✓ Approved for Release</SelectItem>
+                  <SelectItem value="STEM" className="text-zinc-300">Stem</SelectItem>
+                  <SelectItem value="ARTWORK" className="text-zinc-300">Artwork</SelectItem>
+                  <SelectItem value="VIDEO" className="text-zinc-300">Video</SelectItem>
+                  <SelectItem value="OTHER" className="text-zinc-300">Other</SelectItem>
+                </SelectContent>
+              </Select>
+              <label>
+                <input
+                  type="file"
+                  multiple
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  accept="audio/*,image/*,video/*,.pdf"
+                />
+                <Button className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black cursor-pointer">
+                  <Upload className="h-4 w-4 mr-2" />
+                  Upload
+                </Button>
+              </label>
+            </div>
           </div>
 
           {files.length === 0 ? (
@@ -817,6 +834,55 @@ export default function ProjectDetail() {
                               <div className="flex-1 min-w-0">
                                 <p className="font-medium text-white truncate">{file.file_name}</p>
                                 <p className="text-xs text-zinc-500">{file.version_label || "v1"}</p>
+                                {file.notes && <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{file.notes}</p>}
+                              </div>
+                            </div>
+                            <a href={file.file_url} target="_blank" rel="noopener noreferrer">
+                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
+                                <ExternalLink className="h-4 w-4" />
+                              </Button>
+                            </a>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setShowComments(showComments === file.id ? null : file.id)}
+                              className="text-zinc-500 hover:text-white"
+                            >
+                              <MessageSquare className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <MediaPlayer file={file} />
+                          {showComments === file.id && (
+                            <div className="mt-3">
+                              <CommentSection fileId={file.id} projectId={projectId} />
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Approved for Release */}
+              {files.filter(f => f.type === "APPROVED").length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-emerald-400 uppercase tracking-wide flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4" />
+                    Approved for Release
+                  </h3>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {files.filter(f => f.type === "APPROVED").map((file) => (
+                      <Card key={file.id} className="bg-emerald-500/10 border-emerald-500/30 hover:border-emerald-500/50">
+                        <CardContent className="p-4 space-y-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-3 flex-1 min-w-0">
+                              <div className="p-2 rounded-lg bg-emerald-500/20">
+                                <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-white truncate">{file.file_name}</p>
+                                <p className="text-xs text-emerald-400">{file.version_label || "v1"}</p>
                                 {file.notes && <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{file.notes}</p>}
                               </div>
                             </div>
