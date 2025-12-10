@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { Toaster } from "@/components/ui/sonner";
 
 export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
@@ -253,6 +254,7 @@ export default function Layout({ children, currentPageName }) {
           {children}
         </div>
       </main>
+      <Toaster richColors position="top-right" />
     </div>
   );
 }
