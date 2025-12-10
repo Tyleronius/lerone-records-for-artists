@@ -1,0 +1,580 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  User,
+  Bell,
+  Palette,
+  Shield,
+  Save,
+  Plus,
+  Edit,
+  Trash2,
+  ListChecks,
+  Loader2
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+const DEFAULT_TEMPLATES = [
+  {
+    name: "Song Release Checklist",
+    scope: "PROJECT_TYPE",
+    project_type_filter: "SONG",
+    items: [
+      { label: "Finalize mix" },
+      { label: "Master track" },
+      { label: "Create cover artwork" },
+      { label: "Write press release" },
+      { label: "Submit to distributors" },
+      { label: "Schedule social media posts" },
+      { label: "Create content for TikTok/Reels" },
+      { label: "Pitch to playlists" },
+      { label: "Send to blogs/press" },
+      { label: "Release day promotion" }
+    ]
+  },
+  {
+    name: "Show Prep Checklist",
+    scope: "PROJECT_TYPE",
+    project_type_filter: "SHOW",
+    items: [
+      { label: "Confirm venue details" },
+      { label: "Create setlist" },
+      { label: "Schedule rehearsals" },
+      { label: "Confirm sound check time" },
+      { label: "Arrange transportation" },
+      { label: "Prepare merchandise" },
+      { label: "Promote event on socials" },
+      { label: "Send guest list" },
+      { label: "Pack equipment" },
+      { label: "Day-of soundcheck" }
+    ]
+  },
+  {
+    name: "Studio Session Checklist",
+    scope: "GENERIC",
+    items: [
+      { label: "Book studio time" },
+      { label: "Prepare demo/reference tracks" },
+      { label: "Bring lyrics/notes" },
+      { label: "Test equipment" },
+      { label: "Backup session files" },
+      { label: "Review takes" },
+      { label: "Export stems" }
+    ]
+  },
+  {
+    name: "Content Day Checklist",
+    scope: "GENERIC",
+    items: [
+      { label: "Plan content ideas" },
+      { label: "Prepare outfits/looks" },
+      { label: "Book location/studio" },
+      { label: "Charge all devices" },
+      { label: "Shoot photos" },
+      { label: "Shoot video content" },
+      { label: "Review and select best takes" },
+      { label: "Edit and export" },
+      { label: "Schedule posts" }
+    ]
+  }
+];
+
+export default function Settings() {
+  const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [profileData, setProfileData] = useState({
+    full_name: "",
+    phone: "",
+    user_role: "BAND_MEMBER"
+  });
+  const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState(null);
+  const [templateFormData, setTemplateFormData] = useState({
+    name: "",
+    description: "",
+    scope: "GENERIC",
+    project_type_filter: "",
+    items: []
+  });
+  const [newItemLabel, setNewItemLabel] = useState("");
+
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    loadUser();
+  }, []);
+
+  const loadUser = async () => {
+    try {
+      const userData = await base44.auth.me();
+      setUser(userData);
+      setProfileData({
+        full_name: userData.full_name || "",
+        phone: userData.phone || "",
+        user_role: userData.user_role || "BAND_MEMBER"
+      });
+    } catch (e) {
+      console.log("Not logged in");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const { data: templates = [] } = useQuery({
+    queryKey: ["checklistTemplates"],
+    queryFn: () => base44.entities.ChecklistTemplate.list(),
+  });
+
+  const createTemplateMutation = useMutation({
+    mutationFn: (data) => base44.entities.ChecklistTemplate.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checklistTemplates"] });
+      setIsTemplateDialogOpen(false);
+      resetTemplateForm();
+      toast.success("Template created!");
+    },
+  });
+
+  const updateTemplateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.ChecklistTemplate.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checklistTemplates"] });
+      setEditingTemplate(null);
+      setIsTemplateDialogOpen(false);
+      resetTemplateForm();
+      toast.success("Template updated!");
+    },
+  });
+
+  const deleteTemplateMutation = useMutation({
+    mutationFn: (id) => base44.entities.ChecklistTemplate.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checklistTemplates"] });
+      toast.success("Template deleted!");
+    },
+  });
+
+  const resetTemplateForm = () => {
+    setTemplateFormData({
+      name: "",
+      description: "",
+      scope: "GENERIC",
+      project_type_filter: "",
+      items: []
+    });
+    setNewItemLabel("");
+  };
+
+  const handleEditTemplate = (template) => {
+    setTemplateFormData({
+      name: template.name || "",
+      description: template.description || "",
+      scope: template.scope || "GENERIC",
+      project_type_filter: template.project_type_filter || "",
+      items: template.items || []
+    });
+    setEditingTemplate(template);
+    setIsTemplateDialogOpen(true);
+  };
+
+  const handleTemplateSubmit = () => {
+    if (editingTemplate) {
+      updateTemplateMutation.mutate({ id: editingTemplate.id, data: templateFormData });
+    } else {
+      createTemplateMutation.mutate(templateFormData);
+    }
+  };
+
+  const addTemplateItem = () => {
+    if (!newItemLabel.trim()) return;
+    setTemplateFormData(prev => ({
+      ...prev,
+      items: [...prev.items, { label: newItemLabel.trim() }]
+    }));
+    setNewItemLabel("");
+  };
+
+  const removeTemplateItem = (index) => {
+    setTemplateFormData(prev => ({
+      ...prev,
+      items: prev.items.filter((_, i) => i !== index)
+    }));
+  };
+
+  const importDefaultTemplates = async () => {
+    for (const template of DEFAULT_TEMPLATES) {
+      const exists = templates.some(t => t.name === template.name);
+      if (!exists) {
+        await base44.entities.ChecklistTemplate.create(template);
+      }
+    }
+    queryClient.invalidateQueries({ queryKey: ["checklistTemplates"] });
+    toast.success("Default templates imported!");
+  };
+
+  const saveProfile = async () => {
+    try {
+      await base44.auth.updateMe(profileData);
+      toast.success("Profile updated!");
+      loadUser();
+    } catch (error) {
+      toast.error("Failed to update profile");
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-96">
+        <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-3xl font-bold text-white tracking-tight">Settings</h1>
+        <p className="text-zinc-500 mt-1">Manage your account and preferences</p>
+      </div>
+
+      <Tabs defaultValue="profile" className="space-y-6">
+        <TabsList className="bg-zinc-900 border border-zinc-800 p-1">
+          <TabsTrigger value="profile" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            <User className="h-4 w-4 mr-2" />
+            Profile
+          </TabsTrigger>
+          <TabsTrigger value="templates" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            <ListChecks className="h-4 w-4 mr-2" />
+            Templates
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Profile Tab */}
+        <TabsContent value="profile" className="space-y-6">
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-white">Profile Information</CardTitle>
+              <CardDescription className="text-zinc-500">
+                Update your personal information
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-center gap-6">
+                <Avatar className="h-20 w-20 border-2 border-zinc-700">
+                  <AvatarImage src={user?.profile_image} />
+                  <AvatarFallback className="bg-zinc-800 text-amber-500 text-2xl">
+                    {user?.full_name?.charAt(0) || user?.email?.charAt(0)}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <h3 className="font-semibold text-white">{user?.full_name || "User"}</h3>
+                  <p className="text-sm text-zinc-500">{user?.email}</p>
+                  <Badge className={cn(
+                    "mt-2",
+                    user?.user_role === "LABEL_ADMIN" ? "bg-amber-500/20 text-amber-400" :
+                    user?.user_role === "ARTIST" ? "bg-purple-500/20 text-purple-400" :
+                    "bg-zinc-500/20 text-zinc-400"
+                  )}>
+                    {user?.user_role || "User"}
+                  </Badge>
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">Full Name</Label>
+                  <Input
+                    value={profileData.full_name}
+                    onChange={(e) => setProfileData({ ...profileData, full_name: e.target.value })}
+                    className="bg-zinc-800 border-zinc-700 text-white"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">Phone</Label>
+                  <Input
+                    value={profileData.phone}
+                    onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
+                    placeholder="+1 234 567 8900"
+                    className="bg-zinc-800 border-zinc-700 text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Email</Label>
+                <Input
+                  value={user?.email || ""}
+                  disabled
+                  className="bg-zinc-800/50 border-zinc-700 text-zinc-500"
+                />
+                <p className="text-xs text-zinc-600">Email cannot be changed</p>
+              </div>
+
+              <Button onClick={saveProfile} className="bg-amber-500 hover:bg-amber-600 text-black">
+                <Save className="h-4 w-4 mr-2" />
+                Save Changes
+              </Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Templates Tab */}
+        <TabsContent value="templates" className="space-y-6">
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-white">Checklist Templates</CardTitle>
+                <CardDescription className="text-zinc-500">
+                  Create reusable checklists for projects
+                </CardDescription>
+              </div>
+              <div className="flex gap-2">
+                {templates.length === 0 && (
+                  <Button
+                    onClick={importDefaultTemplates}
+                    variant="outline"
+                    className="border-zinc-700 text-zinc-400 hover:text-white"
+                  >
+                    Import Defaults
+                  </Button>
+                )}
+                <Button
+                  onClick={() => setIsTemplateDialogOpen(true)}
+                  className="bg-amber-500 hover:bg-amber-600 text-black"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  New Template
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {templates.length === 0 ? (
+                <div className="text-center py-12">
+                  <ListChecks className="h-12 w-12 text-zinc-700 mx-auto mb-3" />
+                  <p className="text-zinc-500">No templates yet</p>
+                  <Button
+                    onClick={importDefaultTemplates}
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 border-zinc-700 text-zinc-400 hover:text-white"
+                  >
+                    Import Default Templates
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {templates.map((template) => (
+                    <div
+                      key={template.id}
+                      className="p-4 rounded-lg bg-zinc-800/50 border border-zinc-800"
+                    >
+                      <div className="flex items-start justify-between mb-2">
+                        <div>
+                          <h4 className="font-medium text-white">{template.name}</h4>
+                          <p className="text-xs text-zinc-500">
+                            {template.items?.length || 0} items
+                            {template.project_type_filter && ` • ${template.project_type_filter}`}
+                          </p>
+                        </div>
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEditTemplate(template)}
+                            className="h-8 w-8 text-zinc-500 hover:text-white"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => deleteTemplateMutation.mutate(template.id)}
+                            className="h-8 w-8 text-zinc-500 hover:text-red-400"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                      {template.description && (
+                        <p className="text-sm text-zinc-400 mb-3">{template.description}</p>
+                      )}
+                      <div className="flex flex-wrap gap-1">
+                        {template.items?.slice(0, 4).map((item, i) => (
+                          <Badge key={i} variant="outline" className="border-zinc-700 text-zinc-500 text-xs">
+                            {item.label}
+                          </Badge>
+                        ))}
+                        {template.items?.length > 4 && (
+                          <Badge variant="outline" className="border-zinc-700 text-zinc-500 text-xs">
+                            +{template.items.length - 4} more
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Template Dialog */}
+      <Dialog open={isTemplateDialogOpen} onOpenChange={(open) => {
+        if (!open) {
+          setIsTemplateDialogOpen(false);
+          setEditingTemplate(null);
+          resetTemplateForm();
+        }
+      }}>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingTemplate ? "Edit Template" : "New Checklist Template"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Template Name *</Label>
+              <Input
+                value={templateFormData.name}
+                onChange={(e) => setTemplateFormData({ ...templateFormData, name: e.target.value })}
+                placeholder="e.g., Song Release Checklist"
+                className="bg-zinc-800 border-zinc-700 text-white"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Description</Label>
+              <Textarea
+                value={templateFormData.description}
+                onChange={(e) => setTemplateFormData({ ...templateFormData, description: e.target.value })}
+                placeholder="What is this template for?"
+                className="bg-zinc-800 border-zinc-700 text-white"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Scope</Label>
+                <Select
+                  value={templateFormData.scope}
+                  onValueChange={(value) => setTemplateFormData({ ...templateFormData, scope: value })}
+                >
+                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    <SelectItem value="GENERIC" className="text-zinc-300">Generic</SelectItem>
+                    <SelectItem value="PROJECT_TYPE" className="text-zinc-300">Project Type</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {templateFormData.scope === "PROJECT_TYPE" && (
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">Project Type</Label>
+                  <Select
+                    value={templateFormData.project_type_filter}
+                    onValueChange={(value) => setTemplateFormData({ ...templateFormData, project_type_filter: value })}
+                  >
+                    <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-zinc-800 border-zinc-700">
+                      <SelectItem value="SONG" className="text-zinc-300">Song</SelectItem>
+                      <SelectItem value="EP" className="text-zinc-300">EP</SelectItem>
+                      <SelectItem value="ALBUM" className="text-zinc-300">Album</SelectItem>
+                      <SelectItem value="SHOW" className="text-zinc-300">Show</SelectItem>
+                      <SelectItem value="TOUR" className="text-zinc-300">Tour</SelectItem>
+                      <SelectItem value="CAMPAIGN" className="text-zinc-300">Campaign</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Checklist Items</Label>
+              <div className="flex gap-2">
+                <Input
+                  value={newItemLabel}
+                  onChange={(e) => setNewItemLabel(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && addTemplateItem()}
+                  placeholder="Add an item..."
+                  className="bg-zinc-800 border-zinc-700 text-white"
+                />
+                <Button
+                  onClick={addTemplateItem}
+                  disabled={!newItemLabel.trim()}
+                  className="bg-amber-500 hover:bg-amber-600 text-black"
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+              <div className="space-y-2 mt-3 max-h-48 overflow-y-auto">
+                {templateFormData.items.map((item, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center justify-between p-2 rounded-lg bg-zinc-800/50 border border-zinc-800"
+                  >
+                    <span className="text-sm text-zinc-300">{item.label}</span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => removeTemplateItem(index)}
+                      className="h-6 w-6 text-zinc-500 hover:text-red-400"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsTemplateDialogOpen(false);
+                setEditingTemplate(null);
+                resetTemplateForm();
+              }}
+              className="border-zinc-700 text-zinc-400 hover:text-white"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleTemplateSubmit}
+              disabled={!templateFormData.name || templateFormData.items.length === 0}
+              className="bg-amber-500 hover:bg-amber-600 text-black"
+            >
+              {editingTemplate ? "Save Changes" : "Create Template"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

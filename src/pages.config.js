@@ -4,6 +4,10 @@ import Projects from './pages/Projects';
 import ProjectDetail from './pages/ProjectDetail';
 import Calendar from './pages/Calendar';
 import Messages from './pages/Messages';
+import BrandTools from './pages/BrandTools';
+import Team from './pages/Team';
+import Settings from './pages/Settings';
+import ArtistDetail from './pages/ArtistDetail';
 import __Layout from './Layout.jsx';
 
 
@@ -14,6 +18,10 @@ export const PAGES = {
     "ProjectDetail": ProjectDetail,
     "Calendar": Calendar,
     "Messages": Messages,
+    "BrandTools": BrandTools,
+    "Team": Team,
+    "Settings": Settings,
+    "ArtistDetail": ArtistDetail,
 }
 
 export const pagesConfig = {
