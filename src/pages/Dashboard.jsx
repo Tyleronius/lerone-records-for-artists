@@ -40,27 +40,49 @@ export default function Dashboard() {
     }
   };
 
-  const { data: artists = [] } = useQuery({
-    queryKey: ["artists"],
-    queryFn: () => base44.entities.Artist.list(),
-  });
-
-  const { data: projects = [] } = useQuery({
-    queryKey: ["projects"],
-    queryFn: () => base44.entities.Project.list("-created_date"),
-  });
-
-  const { data: tasks = [] } = useQuery({
-    queryKey: ["tasks"],
-    queryFn: () => base44.entities.Task.list("-created_date"),
-  });
-
-  const { data: events = [] } = useQuery({
-    queryKey: ["events"],
-    queryFn: () => base44.entities.CalendarEvent.list("start_datetime"),
+  const { data: bandMembers = [] } = useQuery({
+    queryKey: ["bandMembers"],
+    queryFn: () => base44.entities.BandMember.list(),
   });
 
   const isAdmin = user?.user_role === "LABEL_ADMIN" || !user?.user_role;
+  const userArtistIds = isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
+
+  const { data: artists = [] } = useQuery({
+    queryKey: ["artists", userArtistIds],
+    queryFn: async () => {
+      const allArtists = await base44.entities.Artist.list();
+      return isAdmin ? allArtists : allArtists.filter(a => userArtistIds.includes(a.id));
+    },
+    enabled: !!user,
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ["projects", userArtistIds],
+    queryFn: async () => {
+      const allProjects = await base44.entities.Project.list("-created_date");
+      return isAdmin ? allProjects : allProjects.filter(p => userArtistIds.includes(p.artist_id));
+    },
+    enabled: !!user,
+  });
+
+  const { data: tasks = [] } = useQuery({
+    queryKey: ["tasks", userArtistIds],
+    queryFn: async () => {
+      const allTasks = await base44.entities.Task.list("-created_date");
+      return isAdmin ? allTasks : allTasks.filter(t => userArtistIds.includes(t.artist_id));
+    },
+    enabled: !!user,
+  });
+
+  const { data: events = [] } = useQuery({
+    queryKey: ["events", userArtistIds],
+    queryFn: async () => {
+      const allEvents = await base44.entities.CalendarEvent.list("start_datetime");
+      return isAdmin ? allEvents : allEvents.filter(e => userArtistIds.includes(e.artist_id));
+    },
+    enabled: !!user,
+  });
 
   const activeProjects = projects.filter(p => !["RELEASED", "ARCHIVED"].includes(p.status));
   const completedTasks = tasks.filter(t => t.status === "DONE").length;

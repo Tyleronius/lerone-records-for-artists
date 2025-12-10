@@ -71,9 +71,21 @@ export default function Messages() {
     }
   };
 
+  const { data: bandMembers = [] } = useQuery({
+    queryKey: ["bandMembers"],
+    queryFn: () => base44.entities.BandMember.list(),
+  });
+
+  const isAdmin = user?.user_role === "LABEL_ADMIN" || !user?.user_role;
+  const userArtistIds = isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
+
   const { data: threads = [], isLoading } = useQuery({
-    queryKey: ["threads"],
-    queryFn: () => base44.entities.ChatThread.list("-last_message_at"),
+    queryKey: ["threads", userArtistIds],
+    queryFn: async () => {
+      const allThreads = await base44.entities.ChatThread.list("-last_message_at");
+      return isAdmin ? allThreads : allThreads.filter(t => userArtistIds.includes(t.artist_id));
+    },
+    enabled: !!user,
   });
 
   const { data: messages = [], refetch: refetchMessages } = useQuery({
@@ -83,8 +95,12 @@ export default function Messages() {
   });
 
   const { data: artists = [] } = useQuery({
-    queryKey: ["artists"],
-    queryFn: () => base44.entities.Artist.list(),
+    queryKey: ["artists", userArtistIds],
+    queryFn: async () => {
+      const allArtists = await base44.entities.Artist.list();
+      return isAdmin ? allArtists : allArtists.filter(a => userArtistIds.includes(a.id));
+    },
+    enabled: !!user,
   });
 
   const createThreadMutation = useMutation({
