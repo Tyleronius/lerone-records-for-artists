@@ -21,9 +21,12 @@ import {
   ListChecks,
   Sparkles,
   Loader2,
-  ExternalLink
+  ExternalLink,
+  Users
 } from "lucide-react";
 import MediaPlayer from "@/components/MediaPlayer";
+import CommentSection from "@/components/CommentSection";
+import ActivityFeed from "@/components/ActivityFeed";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -115,7 +118,11 @@ export default function ProjectDetail() {
     queryKey: ["files", projectId],
     queryFn: () => base44.entities.FileAsset.filter({ project_id: projectId }),
     enabled: !!projectId,
+    refetchInterval: 10000, // Auto-refresh for collaboration
   });
+
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [showComments, setShowComments] = useState(null);
 
   const { data: templates = [] } = useQuery({
     queryKey: ["checklistTemplates"],
@@ -123,22 +130,56 @@ export default function ProjectDetail() {
   });
 
   const createTaskMutation = useMutation({
-    mutationFn: (data) => base44.entities.Task.create({
-      ...data,
-      project_id: projectId,
-      artist_id: project?.artist_id
-    }),
+    mutationFn: async (data) => {
+      const user = await base44.auth.me();
+      const task = await base44.entities.Task.create({
+        ...data,
+        project_id: projectId,
+        artist_id: project?.artist_id
+      });
+      
+      // Log activity
+      await base44.entities.Activity.create({
+        project_id: projectId,
+        user_id: user.id,
+        user_name: user.full_name || user.email,
+        action_type: "task_created",
+        description: `${user.full_name || "Someone"} created task: ${data.title}`,
+        related_entity_id: task.id
+      });
+
+      return task;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tasks", projectId] });
+      queryClient.invalidateQueries({ queryKey: ["activities", projectId] });
       setIsTaskDialogOpen(false);
       resetTaskForm();
     },
   });
 
   const updateTaskMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Task.update(id, data),
+    mutationFn: async ({ id, data }) => {
+      const user = await base44.auth.me();
+      const task = await base44.entities.Task.update(id, data);
+      
+      // Log activity for completion
+      if (data.status === "DONE") {
+        await base44.entities.Activity.create({
+          project_id: projectId,
+          user_id: user.id,
+          user_name: user.full_name || user.email,
+          action_type: "task_completed",
+          description: `${user.full_name || "Someone"} completed: ${data.title}`,
+          related_entity_id: id
+        });
+      }
+
+      return task;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tasks", projectId] });
+      queryClient.invalidateQueries({ queryKey: ["activities", projectId] });
       setEditingTask(null);
       resetTaskForm();
     },
@@ -166,9 +207,25 @@ export default function ProjectDetail() {
   });
 
   const createFileMutation = useMutation({
-    mutationFn: (data) => base44.entities.FileAsset.create(data),
+    mutationFn: async (data) => {
+      const user = await base44.auth.me();
+      const file = await base44.entities.FileAsset.create(data);
+      
+      // Log activity
+      await base44.entities.Activity.create({
+        project_id: projectId,
+        user_id: user.id,
+        user_name: user.full_name || user.email,
+        action_type: "file_uploaded",
+        description: `${user.full_name || "Someone"} uploaded: ${data.file_name}`,
+        related_entity_id: file.id
+      });
+
+      return file;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["files", projectId] });
+      queryClient.invalidateQueries({ queryKey: ["activities", projectId] });
     },
   });
 
@@ -420,6 +477,9 @@ export default function ProjectDetail() {
           </TabsTrigger>
           <TabsTrigger value="events" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Events ({events.length})
+          </TabsTrigger>
+          <TabsTrigger value="activity" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Activity
           </TabsTrigger>
         </TabsList>
 
