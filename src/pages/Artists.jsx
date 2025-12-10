@@ -1,0 +1,431 @@
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Plus,
+  Search,
+  Music,
+  MoreVertical,
+  Edit,
+  Trash2,
+  ExternalLink,
+  Users,
+  FolderOpen
+} from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+
+export default function Artists() {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editingArtist, setEditingArtist] = useState(null);
+  const [formData, setFormData] = useState({
+    stage_name: "",
+    real_name: "",
+    primary_genre: "",
+    bio: "",
+    status: "active",
+    social_links: {}
+  });
+
+  const queryClient = useQueryClient();
+
+  const { data: artists = [], isLoading } = useQuery({
+    queryKey: ["artists"],
+    queryFn: () => base44.entities.Artist.list(),
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ["projects"],
+    queryFn: () => base44.entities.Project.list(),
+  });
+
+  const { data: bandMembers = [] } = useQuery({
+    queryKey: ["bandMembers"],
+    queryFn: () => base44.entities.BandMember.list(),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data) => base44.entities.Artist.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["artists"] });
+      setIsCreateOpen(false);
+      resetForm();
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Artist.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["artists"] });
+      setEditingArtist(null);
+      resetForm();
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.Artist.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["artists"] });
+    },
+  });
+
+  const resetForm = () => {
+    setFormData({
+      stage_name: "",
+      real_name: "",
+      primary_genre: "",
+      bio: "",
+      status: "active",
+      social_links: {}
+    });
+  };
+
+  const handleEdit = (artist) => {
+    setFormData({
+      stage_name: artist.stage_name || "",
+      real_name: artist.real_name || "",
+      primary_genre: artist.primary_genre || "",
+      bio: artist.bio || "",
+      status: artist.status || "active",
+      social_links: artist.social_links || {}
+    });
+    setEditingArtist(artist);
+  };
+
+  const handleSubmit = () => {
+    if (editingArtist) {
+      updateMutation.mutate({ id: editingArtist.id, data: formData });
+    } else {
+      createMutation.mutate(formData);
+    }
+  };
+
+  const filteredArtists = artists.filter((artist) => {
+    const matchesSearch = artist.stage_name?.toLowerCase().includes(search.toLowerCase()) ||
+      artist.primary_genre?.toLowerCase().includes(search.toLowerCase());
+    const matchesStatus = statusFilter === "all" || artist.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const getArtistStats = (artistId) => {
+    const artistProjects = projects.filter(p => p.artist_id === artistId);
+    const artistMembers = bandMembers.filter(m => m.artist_id === artistId);
+    return {
+      projects: artistProjects.length,
+      members: artistMembers.length,
+      activeProjects: artistProjects.filter(p => !["RELEASED", "ARCHIVED"].includes(p.status)).length
+    };
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-white tracking-tight">Artists</h1>
+          <p className="text-zinc-500 mt-1">Manage your roster</p>
+        </div>
+        <Button
+          onClick={() => setIsCreateOpen(true)}
+          className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-semibold"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          Add Artist
+        </Button>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+          <Input
+            placeholder="Search artists..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10 bg-zinc-900 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-amber-500"
+          />
+        </div>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-full sm:w-40 bg-zinc-900 border-zinc-800 text-white">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent className="bg-zinc-900 border-zinc-800">
+            <SelectItem value="all" className="text-zinc-300">All Status</SelectItem>
+            <SelectItem value="active" className="text-zinc-300">Active</SelectItem>
+            <SelectItem value="inactive" className="text-zinc-300">Inactive</SelectItem>
+            <SelectItem value="developing" className="text-zinc-300">Developing</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Artists Grid */}
+      {isLoading ? (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3].map((i) => (
+            <Card key={i} className="bg-zinc-900/50 border-zinc-800 animate-pulse">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="w-16 h-16 rounded-full bg-zinc-800" />
+                  <div className="flex-1">
+                    <div className="h-5 bg-zinc-800 rounded w-32 mb-2" />
+                    <div className="h-4 bg-zinc-800 rounded w-24" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : filteredArtists.length === 0 ? (
+        <Card className="bg-zinc-900/50 border-zinc-800">
+          <CardContent className="flex flex-col items-center justify-center py-16">
+            <Music className="h-16 w-16 text-zinc-700 mb-4" />
+            <h3 className="text-xl font-semibold text-white mb-2">No artists found</h3>
+            <p className="text-zinc-500 text-center mb-6">
+              {search ? "Try adjusting your search" : "Start by adding your first artist"}
+            </p>
+            <Button
+              onClick={() => setIsCreateOpen(true)}
+              className="bg-amber-500 hover:bg-amber-600 text-black"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Artist
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredArtists.map((artist) => {
+            const stats = getArtistStats(artist.id);
+            return (
+              <Card
+                key={artist.id}
+                className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700 transition-all group"
+              >
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <Link
+                      to={createPageUrl("ArtistDetail") + `?id=${artist.id}`}
+                      className="flex items-center gap-4 flex-1"
+                    >
+                      <Avatar className="h-16 w-16 border-2 border-zinc-700 group-hover:border-amber-500/50 transition-colors">
+                        <AvatarImage src={artist.profile_image} />
+                        <AvatarFallback className="bg-zinc-800 text-amber-500 text-xl">
+                          {artist.stage_name?.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <h3 className="font-bold text-white text-lg group-hover:text-amber-500 transition-colors">
+                          {artist.stage_name}
+                        </h3>
+                        <p className="text-sm text-zinc-500">{artist.primary_genre || "No genre"}</p>
+                        <Badge className={cn(
+                          "mt-2 text-xs",
+                          artist.status === "active" ? "bg-green-500/20 text-green-400" :
+                          artist.status === "developing" ? "bg-blue-500/20 text-blue-400" :
+                          "bg-zinc-500/20 text-zinc-400"
+                        )}>
+                          {artist.status}
+                        </Badge>
+                      </div>
+                    </Link>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
+                        <DropdownMenuItem
+                          onClick={() => handleEdit(artist)}
+                          className="text-zinc-300 hover:text-white hover:bg-zinc-800"
+                        >
+                          <Edit className="h-4 w-4 mr-2" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => deleteMutation.mutate(artist.id)}
+                          className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+
+                  {artist.bio && (
+                    <p className="text-sm text-zinc-400 mb-4 line-clamp-2">{artist.bio}</p>
+                  )}
+
+                  <div className="flex items-center justify-between pt-4 border-t border-zinc-800">
+                    <div className="flex items-center gap-4 text-sm">
+                      <div className="flex items-center gap-1.5 text-zinc-500">
+                        <FolderOpen className="h-4 w-4" />
+                        <span>{stats.projects}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-zinc-500">
+                        <Users className="h-4 w-4" />
+                        <span>{stats.members}</span>
+                      </div>
+                    </div>
+                    <Link to={createPageUrl("ArtistDetail") + `?id=${artist.id}`}>
+                      <Button variant="ghost" size="sm" className="text-amber-500 hover:text-amber-400 hover:bg-amber-500/10">
+                        View <ExternalLink className="h-3 w-3 ml-1" />
+                      </Button>
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Create/Edit Dialog */}
+      <Dialog open={isCreateOpen || !!editingArtist} onOpenChange={(open) => {
+        if (!open) {
+          setIsCreateOpen(false);
+          setEditingArtist(null);
+          resetForm();
+        }
+      }}>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editingArtist ? "Edit Artist" : "Add New Artist"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Stage Name *</Label>
+                <Input
+                  value={formData.stage_name}
+                  onChange={(e) => setFormData({ ...formData, stage_name: e.target.value })}
+                  placeholder="Artist name"
+                  className="bg-zinc-800 border-zinc-700 text-white"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Real Name</Label>
+                <Input
+                  value={formData.real_name}
+                  onChange={(e) => setFormData({ ...formData, real_name: e.target.value })}
+                  placeholder="Legal name"
+                  className="bg-zinc-800 border-zinc-700 text-white"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Genre</Label>
+                <Input
+                  value={formData.primary_genre}
+                  onChange={(e) => setFormData({ ...formData, primary_genre: e.target.value })}
+                  placeholder="e.g., Hip-Hop, R&B"
+                  className="bg-zinc-800 border-zinc-700 text-white"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Status</Label>
+                <Select
+                  value={formData.status}
+                  onValueChange={(value) => setFormData({ ...formData, status: value })}
+                >
+                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    <SelectItem value="active" className="text-zinc-300">Active</SelectItem>
+                    <SelectItem value="inactive" className="text-zinc-300">Inactive</SelectItem>
+                    <SelectItem value="developing" className="text-zinc-300">Developing</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Bio</Label>
+              <Textarea
+                value={formData.bio}
+                onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                placeholder="Artist biography..."
+                className="bg-zinc-800 border-zinc-700 text-white min-h-24"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Social Links</Label>
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  value={formData.social_links?.instagram || ""}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    social_links: { ...formData.social_links, instagram: e.target.value }
+                  })}
+                  placeholder="Instagram"
+                  className="bg-zinc-800 border-zinc-700 text-white"
+                />
+                <Input
+                  value={formData.social_links?.spotify || ""}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    social_links: { ...formData.social_links, spotify: e.target.value }
+                  })}
+                  placeholder="Spotify"
+                  className="bg-zinc-800 border-zinc-700 text-white"
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsCreateOpen(false);
+                setEditingArtist(null);
+                resetForm();
+              }}
+              className="border-zinc-700 text-zinc-400 hover:text-white"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              disabled={!formData.stage_name || createMutation.isPending || updateMutation.isPending}
+              className="bg-amber-500 hover:bg-amber-600 text-black"
+            >
+              {editingArtist ? "Save Changes" : "Add Artist"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
