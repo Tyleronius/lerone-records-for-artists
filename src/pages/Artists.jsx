@@ -157,7 +157,7 @@ export default function Artists() {
         </div>
         <Button
           onClick={() => setIsCreateOpen(true)}
-          className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-semibold"
+          className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black font-semibold"
         >
           <Plus className="h-4 w-4 mr-2" />
           Add Artist

@@ -62,6 +62,10 @@ export default function ProjectDetail() {
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [isGeneratingChecklist, setIsGeneratingChecklist] = useState(false);
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
+  const [fileCategory, setFileCategory] = useState("DEMO");
+  const [fileVersion, setFileVersion] = useState("");
+  const [fileNotes, setFileNotes] = useState("");
   const [taskFormData, setTaskFormData] = useState({
     title: "",
     description: "",
@@ -158,6 +162,44 @@ export default function ProjectDetail() {
       queryClient.invalidateQueries({ queryKey: ["checklists", projectId] });
     },
   });
+
+  const createFileMutation = useMutation({
+    mutationFn: (data) => base44.entities.FileAsset.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["files", projectId] });
+    },
+  });
+
+  const handleFileUpload = async (e) => {
+    const uploadedFiles = Array.from(e.target.files);
+    if (uploadedFiles.length === 0) return;
+
+    setIsUploadingFile(true);
+    try {
+      const user = await base44.auth.me();
+      for (const file of uploadedFiles) {
+        const { file_url } = await base44.integrations.Core.UploadFile({ file });
+        await createFileMutation.mutateAsync({
+          project_id: projectId,
+          artist_id: project?.artist_id,
+          uploaded_by_user_id: user.id,
+          uploaded_by_name: user.full_name || user.email,
+          type: fileCategory,
+          file_url,
+          file_name: file.name,
+          version_label: fileVersion || "v1",
+          notes: fileNotes,
+          file_size: file.size
+        });
+      }
+      setFileVersion("");
+      setFileNotes("");
+    } catch (error) {
+      console.error("Error uploading:", error);
+    } finally {
+      setIsUploadingFile(false);
+    }
+  };
 
   const resetTaskForm = () => {
     setTaskFormData({
@@ -581,10 +623,19 @@ export default function ProjectDetail() {
         <TabsContent value="files" className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-white">Files & Assets</h2>
-            <Button className="bg-amber-500 hover:bg-amber-600 text-black">
-              <Upload className="h-4 w-4 mr-2" />
-              Upload
-            </Button>
+            <label>
+              <input
+                type="file"
+                multiple
+                onChange={handleFileUpload}
+                className="hidden"
+                accept="audio/*,image/*,video/*,.pdf"
+              />
+              <Button className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black cursor-pointer">
+                <Upload className="h-4 w-4 mr-2" />
+                Upload
+              </Button>
+            </label>
           </div>
 
           {files.length === 0 ? (
@@ -595,23 +646,135 @@ export default function ProjectDetail() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {files.map((file) => (
-                <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700">
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-zinc-800">
-                        <FileText className="h-5 w-5 text-zinc-400" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-white truncate">{file.file_name}</p>
-                        <p className="text-xs text-zinc-500">{file.type} • {file.version_label || "v1"}</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <>
+              {/* Demos Section */}
+              {files.filter(f => f.type === "DEMO").length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">Demos</h3>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {files.filter(f => f.type === "DEMO").map((file) => (
+                      <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700">
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-3 flex-1 min-w-0">
+                              <div className="p-2 rounded-lg bg-blue-500/10">
+                                <FileText className="h-5 w-5 text-blue-400" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-white truncate">{file.file_name}</p>
+                                <p className="text-xs text-zinc-500">{file.version_label || "v1"}</p>
+                                {file.notes && <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{file.notes}</p>}
+                              </div>
+                            </div>
+                            <a href={file.file_url} target="_blank" rel="noopener noreferrer">
+                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
+                                <ExternalLink className="h-4 w-4" />
+                              </Button>
+                            </a>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Mixes Section */}
+              {files.filter(f => f.type === "MIX").length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">Mixes</h3>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {files.filter(f => f.type === "MIX").map((file) => (
+                      <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700">
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-3 flex-1 min-w-0">
+                              <div className="p-2 rounded-lg bg-purple-500/10">
+                                <FileText className="h-5 w-5 text-purple-400" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-white truncate">{file.file_name}</p>
+                                <p className="text-xs text-zinc-500">{file.version_label || "v1"}</p>
+                                {file.notes && <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{file.notes}</p>}
+                              </div>
+                            </div>
+                            <a href={file.file_url} target="_blank" rel="noopener noreferrer">
+                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
+                                <ExternalLink className="h-4 w-4" />
+                              </Button>
+                            </a>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Masters Section */}
+              {files.filter(f => f.type === "MASTER").length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">Masters</h3>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {files.filter(f => f.type === "MASTER").map((file) => (
+                      <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-[#D4AF37]">
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-3 flex-1 min-w-0">
+                              <div className="p-2 rounded-lg bg-[#D4AF37]/10">
+                                <FileText className="h-5 w-5 text-[#D4AF37]" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-white truncate">{file.file_name}</p>
+                                <p className="text-xs text-zinc-500">{file.version_label || "v1"}</p>
+                                {file.notes && <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{file.notes}</p>}
+                              </div>
+                            </div>
+                            <a href={file.file_url} target="_blank" rel="noopener noreferrer">
+                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
+                                <ExternalLink className="h-4 w-4" />
+                              </Button>
+                            </a>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Other Files */}
+              {files.filter(f => !["DEMO", "MIX", "MASTER"].includes(f.type)).length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">Other Files</h3>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {files.filter(f => !["DEMO", "MIX", "MASTER"].includes(f.type)).map((file) => (
+                      <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700">
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-3 flex-1 min-w-0">
+                              <div className="p-2 rounded-lg bg-zinc-800">
+                                <FileText className="h-5 w-5 text-zinc-400" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-white truncate">{file.file_name}</p>
+                                <p className="text-xs text-zinc-500">{file.type} • {file.version_label || "v1"}</p>
+                                {file.notes && <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{file.notes}</p>}
+                              </div>
+                            </div>
+                            <a href={file.file_url} target="_blank" rel="noopener noreferrer">
+                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
+                                <ExternalLink className="h-4 w-4" />
+                              </Button>
+                            </a>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </TabsContent>
 
