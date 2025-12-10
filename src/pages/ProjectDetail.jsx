@@ -733,8 +733,21 @@ export default function ProjectDetail() {
                                 <ExternalLink className="h-4 w-4" />
                               </Button>
                             </a>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setShowComments(showComments === file.id ? null : file.id)}
+                              className="text-zinc-500 hover:text-white"
+                            >
+                              <MessageSquare className="h-4 w-4" />
+                            </Button>
                           </div>
                           <MediaPlayer file={file} />
+                          {showComments === file.id && (
+                            <div className="mt-3">
+                              <CommentSection fileId={file.id} projectId={projectId} />
+                            </div>
+                          )}
                         </CardContent>
                       </Card>
                     ))}
@@ -766,8 +779,21 @@ export default function ProjectDetail() {
                                 <ExternalLink className="h-4 w-4" />
                               </Button>
                             </a>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setShowComments(showComments === file.id ? null : file.id)}
+                              className="text-zinc-500 hover:text-white"
+                            >
+                              <MessageSquare className="h-4 w-4" />
+                            </Button>
                           </div>
                           <MediaPlayer file={file} />
+                          {showComments === file.id && (
+                            <div className="mt-3">
+                              <CommentSection fileId={file.id} projectId={projectId} />
+                            </div>
+                          )}
                         </CardContent>
                       </Card>
                     ))}
@@ -799,8 +825,21 @@ export default function ProjectDetail() {
                                 <ExternalLink className="h-4 w-4" />
                               </Button>
                             </a>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setShowComments(showComments === file.id ? null : file.id)}
+                              className="text-zinc-500 hover:text-white"
+                            >
+                              <MessageSquare className="h-4 w-4" />
+                            </Button>
                           </div>
                           <MediaPlayer file={file} />
+                          {showComments === file.id && (
+                            <div className="mt-3">
+                              <CommentSection fileId={file.id} projectId={projectId} />
+                            </div>
+                          )}
                         </CardContent>
                       </Card>
                     ))}
@@ -832,8 +871,21 @@ export default function ProjectDetail() {
                                 <ExternalLink className="h-4 w-4" />
                               </Button>
                             </a>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setShowComments(showComments === file.id ? null : file.id)}
+                              className="text-zinc-500 hover:text-white"
+                            >
+                              <MessageSquare className="h-4 w-4" />
+                            </Button>
                           </div>
                           <MediaPlayer file={file} />
+                          {showComments === file.id && (
+                            <div className="mt-3">
+                              <CommentSection fileId={file.id} projectId={projectId} />
+                            </div>
+                          )}
                         </CardContent>
                       </Card>
                     ))}
@@ -842,6 +894,39 @@ export default function ProjectDetail() {
               )}
             </>
           )}
+        </TabsContent>
+
+        {/* Activity Tab */}
+        <TabsContent value="activity" className="space-y-4">
+          <div className="grid lg:grid-cols-2 gap-6">
+            <ActivityFeed projectId={projectId} />
+            <Card className="bg-zinc-900/50 border-zinc-800">
+              <CardHeader>
+                <CardTitle className="text-lg text-white flex items-center gap-2">
+                  <Users className="h-5 w-5 text-amber-500" />
+                  Collaboration Tips
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm text-zinc-400">
+                <div className="p-3 rounded-lg bg-zinc-800/50">
+                  <p className="font-medium text-white mb-1">💬 Real-time Updates</p>
+                  <p>Activity and comments refresh every 5 seconds so you see team changes instantly.</p>
+                </div>
+                <div className="p-3 rounded-lg bg-zinc-800/50">
+                  <p className="font-medium text-white mb-1">📝 Comment on Files</p>
+                  <p>Click the message icon on any file to leave feedback and discuss with your team.</p>
+                </div>
+                <div className="p-3 rounded-lg bg-zinc-800/50">
+                  <p className="font-medium text-white mb-1">🔔 Stay Notified</p>
+                  <p>Check the bell icon in the top menu for notifications about project activity.</p>
+                </div>
+                <div className="p-3 rounded-lg bg-zinc-800/50">
+                  <p className="font-medium text-white mb-1">✅ Track Progress</p>
+                  <p>All task updates and file uploads are logged in the activity feed.</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         {/* Events Tab */}
