@@ -1,0 +1,500 @@
+import React, { useState, useEffect, useRef } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { format, parseISO } from "date-fns";
+import {
+  Plus,
+  Search,
+  Send,
+  MessageSquare,
+  Hash,
+  Users,
+  Sparkles,
+  Loader2,
+  MoreVertical,
+  Trash2
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+
+export default function Messages() {
+  const [user, setUser] = useState(null);
+  const [selectedThread, setSelectedThread] = useState(null);
+  const [newMessage, setNewMessage] = useState("");
+  const [isCreateThreadOpen, setIsCreateThreadOpen] = useState(false);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [threadFormData, setThreadFormData] = useState({
+    name: "",
+    type: "GENERAL",
+    artist_id: ""
+  });
+  const messagesEndRef = useRef(null);
+
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    loadUser();
+  }, []);
+
+  const loadUser = async () => {
+    try {
+      const userData = await base44.auth.me();
+      setUser(userData);
+    } catch (e) {
+      console.log("Not logged in");
+    }
+  };
+
+  const { data: threads = [], isLoading } = useQuery({
+    queryKey: ["threads"],
+    queryFn: () => base44.entities.ChatThread.list("-last_message_at"),
+  });
+
+  const { data: messages = [], refetch: refetchMessages } = useQuery({
+    queryKey: ["messages", selectedThread?.id],
+    queryFn: () => base44.entities.ChatMessage.filter({ thread_id: selectedThread.id }),
+    enabled: !!selectedThread,
+  });
+
+  const { data: artists = [] } = useQuery({
+    queryKey: ["artists"],
+    queryFn: () => base44.entities.Artist.list(),
+  });
+
+  const createThreadMutation = useMutation({
+    mutationFn: (data) => base44.entities.ChatThread.create(data),
+    onSuccess: (newThread) => {
+      queryClient.invalidateQueries({ queryKey: ["threads"] });
+      setIsCreateThreadOpen(false);
+      setThreadFormData({ name: "", type: "GENERAL", artist_id: "" });
+      setSelectedThread(newThread);
+    },
+  });
+
+  const deleteThreadMutation = useMutation({
+    mutationFn: (id) => base44.entities.ChatThread.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["threads"] });
+      if (selectedThread) {
+        setSelectedThread(null);
+      }
+    },
+  });
+
+  const sendMessageMutation = useMutation({
+    mutationFn: (data) => base44.entities.ChatMessage.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["messages", selectedThread?.id] });
+      // Update thread's last message time
+      if (selectedThread) {
+        base44.entities.ChatThread.update(selectedThread.id, {
+          last_message_at: new Date().toISOString()
+        });
+        queryClient.invalidateQueries({ queryKey: ["threads"] });
+      }
+      setNewMessage("");
+    },
+  });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleSendMessage = () => {
+    if (!newMessage.trim() || !selectedThread) return;
+    
+    sendMessageMutation.mutate({
+      thread_id: selectedThread.id,
+      content: newMessage,
+      sender_user_id: user?.id,
+      sender_name: user?.full_name || user?.email
+    });
+  };
+
+  const extractTasksFromMessage = async (message) => {
+    setIsExtracting(true);
+    try {
+      const response = await base44.integrations.Core.InvokeLLM({
+        prompt: `Extract any action items or tasks from this message: "${message.content}"
+        
+        If there are any tasks, events to schedule, or action items mentioned, extract them.
+        If there are no clear action items, return empty arrays.`,
+        response_json_schema: {
+          type: "object",
+          properties: {
+            tasks: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  title: { type: "string" },
+                  description: { type: "string" }
+                }
+              }
+            },
+            events: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  title: { type: "string" },
+                  suggested_date: { type: "string" }
+                }
+              }
+            }
+          }
+        }
+      });
+
+      if (response.tasks?.length > 0 || response.events?.length > 0) {
+        // Create extracted tasks
+        for (const task of response.tasks || []) {
+          await base44.entities.Task.create({
+            title: task.title,
+            description: task.description,
+            status: "NOT_STARTED",
+            artist_id: selectedThread?.artist_id
+          });
+        }
+
+        // Send confirmation message
+        await base44.entities.ChatMessage.create({
+          thread_id: selectedThread.id,
+          content: `✨ **AI Extracted ${response.tasks?.length || 0} tasks and ${response.events?.length || 0} events from this message.**\n\n` +
+            (response.tasks?.length > 0 ? `Tasks created:\n${response.tasks.map(t => `• ${t.title}`).join('\n')}` : ''),
+          sender_name: "AI Assistant",
+          is_ai_suggestion: true
+        });
+
+        refetchMessages();
+        queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      } else {
+        await base44.entities.ChatMessage.create({
+          thread_id: selectedThread.id,
+          content: "No clear action items found in this message.",
+          sender_name: "AI Assistant",
+          is_ai_suggestion: true
+        });
+        refetchMessages();
+      }
+    } catch (error) {
+      console.error("Error extracting tasks:", error);
+    } finally {
+      setIsExtracting(false);
+    }
+  };
+
+  const getThreadTypeIcon = (type) => {
+    switch (type) {
+      case "BAND_CHAT":
+        return <Users className="h-4 w-4" />;
+      case "PROJECT":
+        return <Hash className="h-4 w-4" />;
+      default:
+        return <MessageSquare className="h-4 w-4" />;
+    }
+  };
+
+  return (
+    <div className="h-[calc(100vh-8rem)] flex flex-col">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-3xl font-bold text-white tracking-tight">Messages</h1>
+          <p className="text-zinc-500 mt-1">Team communication hub</p>
+        </div>
+        <Button
+          onClick={() => setIsCreateThreadOpen(true)}
+          className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-semibold"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          New Thread
+        </Button>
+      </div>
+
+      <div className="flex-1 grid lg:grid-cols-3 gap-6 min-h-0">
+        {/* Thread List */}
+        <Card className="lg:col-span-1 bg-zinc-900/50 border-zinc-800 flex flex-col">
+          <CardHeader className="pb-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+              <Input
+                placeholder="Search threads..."
+                className="pl-10 bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500"
+              />
+            </div>
+          </CardHeader>
+          <CardContent className="flex-1 overflow-hidden p-0">
+            <ScrollArea className="h-full px-4 pb-4">
+              {threads.length === 0 ? (
+                <div className="text-center py-8">
+                  <MessageSquare className="h-10 w-10 text-zinc-700 mx-auto mb-2" />
+                  <p className="text-sm text-zinc-500">No conversations yet</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {threads.map((thread) => {
+                    const artist = artists.find(a => a.id === thread.artist_id);
+                    return (
+                      <button
+                        key={thread.id}
+                        onClick={() => setSelectedThread(thread)}
+                        className={cn(
+                          "w-full text-left p-3 rounded-lg transition-colors",
+                          selectedThread?.id === thread.id
+                            ? "bg-amber-500/20 border border-amber-500/30"
+                            : "hover:bg-zinc-800 border border-transparent"
+                        )}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className={cn(
+                            "p-2 rounded-lg",
+                            selectedThread?.id === thread.id ? "bg-amber-500/20" : "bg-zinc-800"
+                          )}>
+                            {getThreadTypeIcon(thread.type)}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-medium text-white truncate">{thread.name}</h4>
+                            <p className="text-xs text-zinc-500 truncate">
+                              {artist?.stage_name || "General"} • {thread.type?.replace("_", " ")}
+                            </p>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </ScrollArea>
+          </CardContent>
+        </Card>
+
+        {/* Chat Area */}
+        <Card className="lg:col-span-2 bg-zinc-900/50 border-zinc-800 flex flex-col">
+          {selectedThread ? (
+            <>
+              <CardHeader className="border-b border-zinc-800 py-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-zinc-800">
+                      {getThreadTypeIcon(selectedThread.type)}
+                    </div>
+                    <div>
+                      <CardTitle className="text-lg text-white">{selectedThread.name}</CardTitle>
+                      <p className="text-xs text-zinc-500">{selectedThread.type?.replace("_", " ")}</p>
+                    </div>
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="text-zinc-400 hover:text-white">
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
+                      <DropdownMenuItem
+                        onClick={() => deleteThreadMutation.mutate(selectedThread.id)}
+                        className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete Thread
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </CardHeader>
+              <CardContent className="flex-1 overflow-hidden p-0">
+                <ScrollArea className="h-full p-4">
+                  <div className="space-y-4">
+                    {messages.map((message) => (
+                      <div
+                        key={message.id}
+                        className={cn(
+                          "flex gap-3",
+                          message.sender_user_id === user?.id ? "justify-end" : "justify-start"
+                        )}
+                      >
+                        {message.sender_user_id !== user?.id && (
+                          <Avatar className="h-8 w-8 border border-zinc-700">
+                            <AvatarFallback className={cn(
+                              "text-xs",
+                              message.is_ai_suggestion ? "bg-amber-500/20 text-amber-500" : "bg-zinc-800 text-zinc-400"
+                            )}>
+                              {message.is_ai_suggestion ? "AI" : message.sender_name?.charAt(0) || "?"}
+                            </AvatarFallback>
+                          </Avatar>
+                        )}
+                        <div className={cn(
+                          "max-w-[70%]",
+                          message.sender_user_id === user?.id ? "items-end" : "items-start"
+                        )}>
+                          {message.sender_user_id !== user?.id && (
+                            <p className="text-xs text-zinc-500 mb-1">{message.sender_name || "Unknown"}</p>
+                          )}
+                          <div className={cn(
+                            "rounded-2xl px-4 py-2",
+                            message.sender_user_id === user?.id
+                              ? "bg-amber-500 text-black"
+                              : message.is_ai_suggestion
+                                ? "bg-amber-500/10 border border-amber-500/30 text-zinc-300"
+                                : "bg-zinc-800 text-zinc-300"
+                          )}>
+                            <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                          </div>
+                          <div className="flex items-center gap-2 mt-1">
+                            <p className="text-xs text-zinc-600">
+                              {message.created_date && format(parseISO(message.created_date), "h:mm a")}
+                            </p>
+                            {message.sender_user_id !== user?.id && !message.is_ai_suggestion && (
+                              <button
+                                onClick={() => extractTasksFromMessage(message)}
+                                disabled={isExtracting}
+                                className="text-xs text-amber-500 hover:text-amber-400 flex items-center gap-1"
+                              >
+                                {isExtracting ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Sparkles className="h-3 w-3" />
+                                )}
+                                Extract Tasks
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    <div ref={messagesEndRef} />
+                  </div>
+                </ScrollArea>
+              </CardContent>
+              <div className="p-4 border-t border-zinc-800">
+                <div className="flex gap-3">
+                  <Input
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
+                    placeholder="Type a message..."
+                    className="bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500"
+                  />
+                  <Button
+                    onClick={handleSendMessage}
+                    disabled={!newMessage.trim() || sendMessageMutation.isPending}
+                    className="bg-amber-500 hover:bg-amber-600 text-black"
+                  >
+                    <Send className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <CardContent className="flex-1 flex items-center justify-center">
+              <div className="text-center">
+                <MessageSquare className="h-16 w-16 text-zinc-700 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-white mb-2">Select a conversation</h3>
+                <p className="text-zinc-500">Choose a thread to start messaging</p>
+              </div>
+            </CardContent>
+          )}
+        </Card>
+      </div>
+
+      {/* Create Thread Dialog */}
+      <Dialog open={isCreateThreadOpen} onOpenChange={setIsCreateThreadOpen}>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white">
+          <DialogHeader>
+            <DialogTitle>New Thread</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Thread Name *</Label>
+              <Input
+                value={threadFormData.name}
+                onChange={(e) => setThreadFormData({ ...threadFormData, name: e.target.value })}
+                placeholder="e.g., Band Chat, Show Logistics"
+                className="bg-zinc-800 border-zinc-700 text-white"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Type</Label>
+                <Select
+                  value={threadFormData.type}
+                  onValueChange={(value) => setThreadFormData({ ...threadFormData, type: value })}
+                >
+                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    <SelectItem value="BAND_CHAT" className="text-zinc-300">Band Chat</SelectItem>
+                    <SelectItem value="PROJECT" className="text-zinc-300">Project</SelectItem>
+                    <SelectItem value="BRANDING" className="text-zinc-300">Branding</SelectItem>
+                    <SelectItem value="GENERAL" className="text-zinc-300">General</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Artist</Label>
+                <Select
+                  value={threadFormData.artist_id}
+                  onValueChange={(value) => setThreadFormData({ ...threadFormData, artist_id: value })}
+                >
+                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue placeholder="Select artist" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    {artists.map((artist) => (
+                      <SelectItem key={artist.id} value={artist.id} className="text-zinc-300">
+                        {artist.stage_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsCreateThreadOpen(false)}
+              className="border-zinc-700 text-zinc-400 hover:text-white"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => createThreadMutation.mutate(threadFormData)}
+              disabled={!threadFormData.name}
+              className="bg-amber-500 hover:bg-amber-600 text-black"
+            >
+              Create Thread
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

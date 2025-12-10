@@ -1,0 +1,629 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  format,
+  startOfMonth,
+  endOfMonth,
+  eachDayOfInterval,
+  isSameMonth,
+  isSameDay,
+  addMonths,
+  subMonths,
+  parseISO,
+  isToday
+} from "date-fns";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Calendar as CalendarIcon,
+  Clock,
+  MapPin,
+  Users,
+  Edit,
+  Trash2,
+  MoreVertical,
+  Loader2,
+  Sparkles
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+
+const EVENT_TYPES = ["REHEARSAL", "STUDIO", "SHOW", "MEETING", "CONTENT_DAY", "OTHER"];
+
+export default function Calendar() {
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [isEventDialogOpen, setIsEventDialogOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
+    type: "OTHER",
+    start_datetime: "",
+    end_datetime: "",
+    location: "",
+    artist_id: ""
+  });
+
+  const queryClient = useQueryClient();
+
+  const { data: events = [], isLoading } = useQuery({
+    queryKey: ["events"],
+    queryFn: () => base44.entities.CalendarEvent.list("start_datetime"),
+  });
+
+  const { data: artists = [] } = useQuery({
+    queryKey: ["artists"],
+    queryFn: () => base44.entities.Artist.list(),
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ["projects"],
+    queryFn: () => base44.entities.Project.list(),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data) => base44.entities.CalendarEvent.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["events"] });
+      setIsEventDialogOpen(false);
+      resetForm();
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.CalendarEvent.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["events"] });
+      setEditingEvent(null);
+      setIsEventDialogOpen(false);
+      resetForm();
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.CalendarEvent.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["events"] });
+      setSelectedEvent(null);
+    },
+  });
+
+  useEffect(() => {
+    if (artists.length > 0 && !formData.artist_id) {
+      setFormData(prev => ({ ...prev, artist_id: artists[0].id }));
+    }
+  }, [artists]);
+
+  const resetForm = () => {
+    setFormData({
+      title: "",
+      description: "",
+      type: "OTHER",
+      start_datetime: "",
+      end_datetime: "",
+      location: "",
+      artist_id: artists[0]?.id || ""
+    });
+  };
+
+  const handleDateClick = (date) => {
+    setSelectedDate(date);
+    setFormData(prev => ({
+      ...prev,
+      start_datetime: format(date, "yyyy-MM-dd'T'10:00"),
+      end_datetime: format(date, "yyyy-MM-dd'T'11:00")
+    }));
+    setIsEventDialogOpen(true);
+  };
+
+  const handleEditEvent = (event) => {
+    setFormData({
+      title: event.title || "",
+      description: event.description || "",
+      type: event.type || "OTHER",
+      start_datetime: event.start_datetime ? format(parseISO(event.start_datetime), "yyyy-MM-dd'T'HH:mm") : "",
+      end_datetime: event.end_datetime ? format(parseISO(event.end_datetime), "yyyy-MM-dd'T'HH:mm") : "",
+      location: event.location || "",
+      artist_id: event.artist_id || ""
+    });
+    setEditingEvent(event);
+    setSelectedEvent(null);
+    setIsEventDialogOpen(true);
+  };
+
+  const handleSubmit = () => {
+    if (editingEvent) {
+      updateMutation.mutate({ id: editingEvent.id, data: formData });
+    } else {
+      createMutation.mutate(formData);
+    }
+  };
+
+  const generateRehearsalSchedule = async () => {
+    setIsGenerating(true);
+    try {
+      const response = await base44.integrations.Core.InvokeLLM({
+        prompt: `Generate a rehearsal schedule for next month. Create 8 rehearsal sessions spread across the month, 
+        focusing on evenings (6 PM - 9 PM) and weekends. 
+        Today's date is ${format(new Date(), "yyyy-MM-dd")}.
+        Generate sessions for the next 30 days.`,
+        response_json_schema: {
+          type: "object",
+          properties: {
+            rehearsals: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  title: { type: "string" },
+                  date: { type: "string" },
+                  start_time: { type: "string" },
+                  end_time: { type: "string" }
+                }
+              }
+            }
+          }
+        }
+      });
+
+      if (response.rehearsals) {
+        for (const rehearsal of response.rehearsals) {
+          await base44.entities.CalendarEvent.create({
+            title: rehearsal.title || "Rehearsal",
+            type: "REHEARSAL",
+            start_datetime: `${rehearsal.date}T${rehearsal.start_time}`,
+            end_datetime: `${rehearsal.date}T${rehearsal.end_time}`,
+            artist_id: artists[0]?.id
+          });
+        }
+        queryClient.invalidateQueries({ queryKey: ["events"] });
+      }
+    } catch (error) {
+      console.error("Error generating schedule:", error);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const monthStart = startOfMonth(currentMonth);
+  const monthEnd = endOfMonth(currentMonth);
+  const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+
+  // Get day names
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  // Add padding days at the start
+  const startPadding = monthStart.getDay();
+  const paddedDays = [...Array(startPadding).fill(null), ...daysInMonth];
+
+  const getEventsForDay = (date) => {
+    return events.filter(event => {
+      const eventDate = parseISO(event.start_datetime);
+      return isSameDay(eventDate, date);
+    });
+  };
+
+  const getEventTypeColor = (type) => {
+    const colors = {
+      REHEARSAL: "bg-blue-500",
+      STUDIO: "bg-purple-500",
+      SHOW: "bg-amber-500",
+      MEETING: "bg-green-500",
+      CONTENT_DAY: "bg-pink-500",
+      OTHER: "bg-zinc-500",
+    };
+    return colors[type] || colors.OTHER;
+  };
+
+  const getEventTypeBadgeColor = (type) => {
+    const colors = {
+      REHEARSAL: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+      STUDIO: "bg-purple-500/20 text-purple-400 border-purple-500/30",
+      SHOW: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+      MEETING: "bg-green-500/20 text-green-400 border-green-500/30",
+      CONTENT_DAY: "bg-pink-500/20 text-pink-400 border-pink-500/30",
+      OTHER: "bg-zinc-500/20 text-zinc-400 border-zinc-500/30",
+    };
+    return colors[type] || colors.OTHER;
+  };
+
+  // Upcoming events list
+  const upcomingEvents = events
+    .filter(e => new Date(e.start_datetime) >= new Date())
+    .sort((a, b) => new Date(a.start_datetime) - new Date(b.start_datetime))
+    .slice(0, 10);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-white tracking-tight">Calendar</h1>
+          <p className="text-zinc-500 mt-1">Manage rehearsals, shows & events</p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            onClick={generateRehearsalSchedule}
+            disabled={isGenerating}
+            variant="outline"
+            className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
+          >
+            {isGenerating ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4 mr-2" />
+            )}
+            AI Schedule
+          </Button>
+          <Button
+            onClick={() => {
+              resetForm();
+              setIsEventDialogOpen(true);
+            }}
+            className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-semibold"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Event
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-6">
+        {/* Calendar Grid */}
+        <Card className="lg:col-span-2 bg-zinc-900/50 border-zinc-800">
+          <CardHeader className="flex flex-row items-center justify-between pb-4">
+            <CardTitle className="text-xl text-white">
+              {format(currentMonth, "MMMM yyyy")}
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
+                className="border-zinc-700 text-zinc-400 hover:text-white"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentMonth(new Date())}
+                className="border-zinc-700 text-zinc-400 hover:text-white"
+              >
+                Today
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
+                className="border-zinc-700 text-zinc-400 hover:text-white"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {/* Day Headers */}
+            <div className="grid grid-cols-7 gap-1 mb-2">
+              {dayNames.map((day) => (
+                <div key={day} className="text-center text-xs font-medium text-zinc-500 py-2">
+                  {day}
+                </div>
+              ))}
+            </div>
+
+            {/* Calendar Days */}
+            <div className="grid grid-cols-7 gap-1">
+              {paddedDays.map((day, index) => {
+                if (!day) {
+                  return <div key={`empty-${index}`} className="aspect-square" />;
+                }
+
+                const dayEvents = getEventsForDay(day);
+                const isCurrentMonth = isSameMonth(day, currentMonth);
+                const isCurrentDay = isToday(day);
+
+                return (
+                  <button
+                    key={day.toISOString()}
+                    onClick={() => handleDateClick(day)}
+                    className={cn(
+                      "aspect-square p-1 rounded-lg text-left transition-colors relative",
+                      isCurrentMonth ? "hover:bg-zinc-800" : "opacity-30",
+                      isCurrentDay && "ring-2 ring-amber-500"
+                    )}
+                  >
+                    <span className={cn(
+                      "text-sm font-medium",
+                      isCurrentDay ? "text-amber-500" : "text-zinc-300"
+                    )}>
+                      {format(day, "d")}
+                    </span>
+                    <div className="flex flex-wrap gap-0.5 mt-1">
+                      {dayEvents.slice(0, 3).map((event) => (
+                        <div
+                          key={event.id}
+                          className={cn("w-1.5 h-1.5 rounded-full", getEventTypeColor(event.type))}
+                        />
+                      ))}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Upcoming Events */}
+        <Card className="bg-zinc-900/50 border-zinc-800">
+          <CardHeader>
+            <CardTitle className="text-lg text-white">Upcoming Events</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {upcomingEvents.length === 0 ? (
+              <div className="text-center py-8">
+                <CalendarIcon className="h-10 w-10 text-zinc-700 mx-auto mb-2" />
+                <p className="text-sm text-zinc-500">No upcoming events</p>
+              </div>
+            ) : (
+              upcomingEvents.map((event) => {
+                const artist = artists.find(a => a.id === event.artist_id);
+                return (
+                  <div
+                    key={event.id}
+                    onClick={() => setSelectedEvent(event)}
+                    className="p-3 rounded-lg bg-zinc-800/50 hover:bg-zinc-800 border border-zinc-800 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-start justify-between mb-2">
+                      <Badge className={cn("text-xs", getEventTypeBadgeColor(event.type))}>
+                        {event.type?.replace("_", " ")}
+                      </Badge>
+                      <span className="text-xs text-zinc-500">
+                        {format(parseISO(event.start_datetime), "MMM d")}
+                      </span>
+                    </div>
+                    <h4 className="font-medium text-white text-sm">{event.title}</h4>
+                    <div className="flex items-center gap-3 mt-2 text-xs text-zinc-500">
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {format(parseISO(event.start_datetime), "h:mm a")}
+                      </span>
+                      {event.location && (
+                        <span className="flex items-center gap-1 truncate">
+                          <MapPin className="h-3 w-3" />
+                          {event.location}
+                        </span>
+                      )}
+                    </div>
+                    {artist && (
+                      <p className="text-xs text-zinc-600 mt-1">{artist.stage_name}</p>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Event Detail Modal */}
+      <Dialog open={!!selectedEvent} onOpenChange={(open) => !open && setSelectedEvent(null)}>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              <span>{selectedEvent?.title}</span>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="text-zinc-400 hover:text-white">
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
+                  <DropdownMenuItem
+                    onClick={() => handleEditEvent(selectedEvent)}
+                    className="text-zinc-300 hover:text-white hover:bg-zinc-800"
+                  >
+                    <Edit className="h-4 w-4 mr-2" />
+                    Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => deleteMutation.mutate(selectedEvent.id)}
+                    className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </DialogTitle>
+          </DialogHeader>
+          {selectedEvent && (
+            <div className="space-y-4 py-4">
+              <Badge className={cn("text-xs", getEventTypeBadgeColor(selectedEvent.type))}>
+                {selectedEvent.type?.replace("_", " ")}
+              </Badge>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 text-zinc-400">
+                  <CalendarIcon className="h-4 w-4" />
+                  <span>
+                    {format(parseISO(selectedEvent.start_datetime), "EEEE, MMMM d, yyyy")}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-zinc-400">
+                  <Clock className="h-4 w-4" />
+                  <span>
+                    {format(parseISO(selectedEvent.start_datetime), "h:mm a")}
+                    {selectedEvent.end_datetime && (
+                      <> - {format(parseISO(selectedEvent.end_datetime), "h:mm a")}</>
+                    )}
+                  </span>
+                </div>
+                {selectedEvent.location && (
+                  <div className="flex items-center gap-3 text-zinc-400">
+                    <MapPin className="h-4 w-4" />
+                    <span>{selectedEvent.location}</span>
+                  </div>
+                )}
+              </div>
+              {selectedEvent.description && (
+                <p className="text-zinc-400 text-sm">{selectedEvent.description}</p>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Create/Edit Event Dialog */}
+      <Dialog open={isEventDialogOpen} onOpenChange={(open) => {
+        if (!open) {
+          setIsEventDialogOpen(false);
+          setEditingEvent(null);
+          resetForm();
+        }
+      }}>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editingEvent ? "Edit Event" : "New Event"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Title *</Label>
+              <Input
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                placeholder="Event title"
+                className="bg-zinc-800 border-zinc-700 text-white"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Type</Label>
+                <Select
+                  value={formData.type}
+                  onValueChange={(value) => setFormData({ ...formData, type: value })}
+                >
+                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    {EVENT_TYPES.map((type) => (
+                      <SelectItem key={type} value={type} className="text-zinc-300">
+                        {type.replace("_", " ")}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Artist</Label>
+                <Select
+                  value={formData.artist_id}
+                  onValueChange={(value) => setFormData({ ...formData, artist_id: value })}
+                >
+                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue placeholder="Select artist" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    {artists.map((artist) => (
+                      <SelectItem key={artist.id} value={artist.id} className="text-zinc-300">
+                        {artist.stage_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Start *</Label>
+                <Input
+                  type="datetime-local"
+                  value={formData.start_datetime}
+                  onChange={(e) => setFormData({ ...formData, start_datetime: e.target.value })}
+                  className="bg-zinc-800 border-zinc-700 text-white"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400">End</Label>
+                <Input
+                  type="datetime-local"
+                  value={formData.end_datetime}
+                  onChange={(e) => setFormData({ ...formData, end_datetime: e.target.value })}
+                  className="bg-zinc-800 border-zinc-700 text-white"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Location</Label>
+              <Input
+                value={formData.location}
+                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                placeholder="Event location"
+                className="bg-zinc-800 border-zinc-700 text-white"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Description</Label>
+              <Textarea
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="Event details..."
+                className="bg-zinc-800 border-zinc-700 text-white"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsEventDialogOpen(false);
+                setEditingEvent(null);
+                resetForm();
+              }}
+              className="border-zinc-700 text-zinc-400 hover:text-white"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              disabled={!formData.title || !formData.start_datetime}
+              className="bg-amber-500 hover:bg-amber-600 text-black"
+            >
+              {editingEvent ? "Save Changes" : "Create Event"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -1,0 +1,775 @@
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
+import {
+  ArrowLeft,
+  Plus,
+  CheckCircle2,
+  Circle,
+  Clock,
+  AlertTriangle,
+  MoreVertical,
+  Edit,
+  Trash2,
+  Calendar,
+  FileText,
+  MessageSquare,
+  Upload,
+  ListChecks,
+  Sparkles,
+  Loader2
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+
+const TASK_STATUSES = ["NOT_STARTED", "IN_PROGRESS", "BLOCKED", "DONE"];
+
+export default function ProjectDetail() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const projectId = urlParams.get("id");
+  
+  const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
+  const [isGeneratingChecklist, setIsGeneratingChecklist] = useState(false);
+  const [taskFormData, setTaskFormData] = useState({
+    title: "",
+    description: "",
+    status: "NOT_STARTED",
+    priority: "MEDIUM",
+    due_date: "",
+    assigned_to_name: ""
+  });
+
+  const queryClient = useQueryClient();
+
+  const { data: project, isLoading: projectLoading } = useQuery({
+    queryKey: ["project", projectId],
+    queryFn: () => base44.entities.Project.filter({ id: projectId }),
+    select: (data) => data[0],
+    enabled: !!projectId,
+  });
+
+  const { data: artist } = useQuery({
+    queryKey: ["artist", project?.artist_id],
+    queryFn: () => base44.entities.Artist.filter({ id: project.artist_id }),
+    select: (data) => data[0],
+    enabled: !!project?.artist_id,
+  });
+
+  const { data: tasks = [] } = useQuery({
+    queryKey: ["tasks", projectId],
+    queryFn: () => base44.entities.Task.filter({ project_id: projectId }),
+    enabled: !!projectId,
+  });
+
+  const { data: checklists = [] } = useQuery({
+    queryKey: ["checklists", projectId],
+    queryFn: () => base44.entities.AppliedChecklist.filter({ project_id: projectId }),
+    enabled: !!projectId,
+  });
+
+  const { data: events = [] } = useQuery({
+    queryKey: ["events", projectId],
+    queryFn: () => base44.entities.CalendarEvent.filter({ related_project_id: projectId }),
+    enabled: !!projectId,
+  });
+
+  const { data: files = [] } = useQuery({
+    queryKey: ["files", projectId],
+    queryFn: () => base44.entities.FileAsset.filter({ project_id: projectId }),
+    enabled: !!projectId,
+  });
+
+  const { data: templates = [] } = useQuery({
+    queryKey: ["checklistTemplates"],
+    queryFn: () => base44.entities.ChecklistTemplate.list(),
+  });
+
+  const createTaskMutation = useMutation({
+    mutationFn: (data) => base44.entities.Task.create({
+      ...data,
+      project_id: projectId,
+      artist_id: project?.artist_id
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tasks", projectId] });
+      setIsTaskDialogOpen(false);
+      resetTaskForm();
+    },
+  });
+
+  const updateTaskMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Task.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tasks", projectId] });
+      setEditingTask(null);
+      resetTaskForm();
+    },
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: (id) => base44.entities.Task.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tasks", projectId] });
+    },
+  });
+
+  const updateChecklistMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.AppliedChecklist.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checklists", projectId] });
+    },
+  });
+
+  const createChecklistMutation = useMutation({
+    mutationFn: (data) => base44.entities.AppliedChecklist.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checklists", projectId] });
+    },
+  });
+
+  const resetTaskForm = () => {
+    setTaskFormData({
+      title: "",
+      description: "",
+      status: "NOT_STARTED",
+      priority: "MEDIUM",
+      due_date: "",
+      assigned_to_name: ""
+    });
+  };
+
+  const handleEditTask = (task) => {
+    setTaskFormData({
+      title: task.title || "",
+      description: task.description || "",
+      status: task.status || "NOT_STARTED",
+      priority: task.priority || "MEDIUM",
+      due_date: task.due_date || "",
+      assigned_to_name: task.assigned_to_name || ""
+    });
+    setEditingTask(task);
+    setIsTaskDialogOpen(true);
+  };
+
+  const handleTaskSubmit = () => {
+    if (editingTask) {
+      updateTaskMutation.mutate({ id: editingTask.id, data: taskFormData });
+    } else {
+      createTaskMutation.mutate(taskFormData);
+    }
+  };
+
+  const toggleTaskStatus = (task) => {
+    const newStatus = task.status === "DONE" ? "NOT_STARTED" : "DONE";
+    updateTaskMutation.mutate({ id: task.id, data: { ...task, status: newStatus } });
+  };
+
+  const toggleChecklistItem = (checklist, itemIndex) => {
+    const newItems = [...checklist.items];
+    newItems[itemIndex] = {
+      ...newItems[itemIndex],
+      is_done: !newItems[itemIndex].is_done
+    };
+    updateChecklistMutation.mutate({
+      id: checklist.id,
+      data: { ...checklist, items: newItems }
+    });
+  };
+
+  const applyTemplate = async (template) => {
+    const items = template.items.map(item => ({
+      label: item.label,
+      is_done: false,
+      assigned_to_name: "",
+      due_date: ""
+    }));
+    
+    await createChecklistMutation.mutateAsync({
+      project_id: projectId,
+      template_id: template.id,
+      template_name: template.name,
+      items
+    });
+  };
+
+  const generateAIChecklist = async () => {
+    setIsGeneratingChecklist(true);
+    try {
+      const response = await base44.integrations.Core.InvokeLLM({
+        prompt: `Generate a checklist for a ${project?.type} music project called "${project?.name}". 
+        Description: ${project?.description || "No description provided"}
+        
+        Generate 8-12 specific, actionable checklist items that would help complete this project successfully.
+        Focus on practical tasks like recording, mixing, marketing, release prep, etc.`,
+        response_json_schema: {
+          type: "object",
+          properties: {
+            items: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  label: { type: "string" }
+                }
+              }
+            }
+          }
+        }
+      });
+
+      if (response.items) {
+        const checklistItems = response.items.map(item => ({
+          label: item.label,
+          is_done: false,
+          assigned_to_name: "",
+          due_date: ""
+        }));
+
+        await createChecklistMutation.mutateAsync({
+          project_id: projectId,
+          template_name: "AI Generated Checklist",
+          items: checklistItems
+        });
+      }
+    } catch (error) {
+      console.error("Error generating checklist:", error);
+    } finally {
+      setIsGeneratingChecklist(false);
+    }
+  };
+
+  const completedTasks = tasks.filter(t => t.status === "DONE").length;
+  const taskProgress = tasks.length > 0 ? (completedTasks / tasks.length) * 100 : 0;
+
+  const getStatusColor = (status) => {
+    const colors = {
+      NOT_STARTED: "text-zinc-400",
+      IN_PROGRESS: "text-blue-400",
+      BLOCKED: "text-red-400",
+      DONE: "text-green-400",
+    };
+    return colors[status] || colors.NOT_STARTED;
+  };
+
+  const getStatusIcon = (status) => {
+    switch (status) {
+      case "DONE":
+        return <CheckCircle2 className="h-5 w-5 text-green-500" />;
+      case "IN_PROGRESS":
+        return <Clock className="h-5 w-5 text-blue-500" />;
+      case "BLOCKED":
+        return <AlertTriangle className="h-5 w-5 text-red-500" />;
+      default:
+        return <Circle className="h-5 w-5 text-zinc-500" />;
+    }
+  };
+
+  if (projectLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-96">
+        <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+      </div>
+    );
+  }
+
+  if (!project) {
+    return (
+      <div className="text-center py-16">
+        <h2 className="text-xl font-semibold text-white mb-2">Project not found</h2>
+        <Link to={createPageUrl("Projects")}>
+          <Button className="mt-4">Back to Projects</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <Link to={createPageUrl("Projects")}>
+            <Button variant="ghost" size="icon" className="text-zinc-400 hover:text-white">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <h1 className="text-3xl font-bold text-white tracking-tight">{project.name}</h1>
+              <Badge className={cn(
+                "text-xs",
+                project.status === "RELEASED" ? "bg-emerald-500/20 text-emerald-400" :
+                project.status === "MIX" || project.status === "MASTER" ? "bg-amber-500/20 text-amber-400" :
+                "bg-zinc-500/20 text-zinc-400"
+              )}>
+                {project.status}
+              </Badge>
+            </div>
+            <p className="text-zinc-500">
+              {artist?.stage_name || "No artist"} • {project.type}
+              {project.due_date && ` • Due ${format(new Date(project.due_date), "MMM d, yyyy")}`}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Progress Card */}
+      <Card className="bg-zinc-900/50 border-zinc-800">
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <p className="text-sm text-zinc-500">Project Progress</p>
+              <p className="text-2xl font-bold text-white">{Math.round(taskProgress)}%</p>
+            </div>
+            <div className="text-right">
+              <p className="text-sm text-zinc-500">Tasks Completed</p>
+              <p className="text-2xl font-bold text-white">{completedTasks}/{tasks.length}</p>
+            </div>
+          </div>
+          <Progress value={taskProgress} className="h-2 bg-zinc-800" />
+        </CardContent>
+      </Card>
+
+      {/* Tabs */}
+      <Tabs defaultValue="tasks" className="space-y-6">
+        <TabsList className="bg-zinc-900 border border-zinc-800 p-1">
+          <TabsTrigger value="tasks" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Tasks ({tasks.length})
+          </TabsTrigger>
+          <TabsTrigger value="checklists" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Checklists ({checklists.length})
+          </TabsTrigger>
+          <TabsTrigger value="files" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Files ({files.length})
+          </TabsTrigger>
+          <TabsTrigger value="events" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Events ({events.length})
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Tasks Tab */}
+        <TabsContent value="tasks" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-white">Tasks</h2>
+            <Button
+              onClick={() => setIsTaskDialogOpen(true)}
+              className="bg-amber-500 hover:bg-amber-600 text-black"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Task
+            </Button>
+          </div>
+
+          {tasks.length === 0 ? (
+            <Card className="bg-zinc-900/50 border-zinc-800">
+              <CardContent className="flex flex-col items-center justify-center py-12">
+                <ListChecks className="h-12 w-12 text-zinc-700 mb-3" />
+                <p className="text-zinc-500">No tasks yet</p>
+                <Button
+                  onClick={() => setIsTaskDialogOpen(true)}
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 border-zinc-700 text-zinc-400 hover:text-white"
+                >
+                  Create First Task
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-2">
+              {tasks.map((task) => (
+                <Card
+                  key={task.id}
+                  className={cn(
+                    "bg-zinc-900/50 border-zinc-800 hover:border-zinc-700 transition-all",
+                    task.status === "DONE" && "opacity-60"
+                  )}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-4">
+                      <button
+                        onClick={() => toggleTaskStatus(task)}
+                        className="mt-0.5"
+                      >
+                        {getStatusIcon(task.status)}
+                      </button>
+                      <div className="flex-1 min-w-0">
+                        <h3 className={cn(
+                          "font-medium text-white",
+                          task.status === "DONE" && "line-through text-zinc-500"
+                        )}>
+                          {task.title}
+                        </h3>
+                        {task.description && (
+                          <p className="text-sm text-zinc-500 mt-1 line-clamp-2">{task.description}</p>
+                        )}
+                        <div className="flex items-center gap-3 mt-2">
+                          {task.assigned_to_name && (
+                            <span className="text-xs text-zinc-500">
+                              Assigned to: {task.assigned_to_name}
+                            </span>
+                          )}
+                          {task.due_date && (
+                            <span className="text-xs text-zinc-500 flex items-center gap-1">
+                              <Calendar className="h-3 w-3" />
+                              {format(new Date(task.due_date), "MMM d")}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
+                          <DropdownMenuItem
+                            onClick={() => handleEditTask(task)}
+                            className="text-zinc-300 hover:text-white hover:bg-zinc-800"
+                          >
+                            <Edit className="h-4 w-4 mr-2" />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => deleteTaskMutation.mutate(task.id)}
+                            className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Checklists Tab */}
+        <TabsContent value="checklists" className="space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <h2 className="text-lg font-semibold text-white">Checklists</h2>
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={generateAIChecklist}
+                disabled={isGeneratingChecklist}
+                variant="outline"
+                className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
+              >
+                {isGeneratingChecklist ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Sparkles className="h-4 w-4 mr-2" />
+                )}
+                AI Generate
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button className="bg-amber-500 hover:bg-amber-600 text-black">
+                    <Plus className="h-4 w-4 mr-2" />
+                    From Template
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
+                  {templates.length === 0 ? (
+                    <DropdownMenuItem disabled className="text-zinc-500">
+                      No templates available
+                    </DropdownMenuItem>
+                  ) : (
+                    templates.map((template) => (
+                      <DropdownMenuItem
+                        key={template.id}
+                        onClick={() => applyTemplate(template)}
+                        className="text-zinc-300 hover:text-white hover:bg-zinc-800"
+                      >
+                        {template.name}
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+
+          {checklists.length === 0 ? (
+            <Card className="bg-zinc-900/50 border-zinc-800">
+              <CardContent className="flex flex-col items-center justify-center py-12">
+                <ListChecks className="h-12 w-12 text-zinc-700 mb-3" />
+                <p className="text-zinc-500">No checklists applied</p>
+                <p className="text-sm text-zinc-600 mt-1">Apply a template or generate with AI</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {checklists.map((checklist) => {
+                const completed = checklist.items?.filter(i => i.is_done).length || 0;
+                const total = checklist.items?.length || 0;
+                const progress = total > 0 ? (completed / total) * 100 : 0;
+
+                return (
+                  <Card key={checklist.id} className="bg-zinc-900/50 border-zinc-800">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-lg text-white">{checklist.template_name || "Checklist"}</CardTitle>
+                        <span className="text-sm text-zinc-500">{completed}/{total}</span>
+                      </div>
+                      <Progress value={progress} className="h-1.5 bg-zinc-800" />
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      {checklist.items?.map((item, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center gap-3 p-2 rounded-lg hover:bg-zinc-800/50"
+                        >
+                          <Checkbox
+                            checked={item.is_done}
+                            onCheckedChange={() => toggleChecklistItem(checklist, index)}
+                            className="border-zinc-600 data-[state=checked]:bg-amber-500 data-[state=checked]:border-amber-500"
+                          />
+                          <span className={cn(
+                            "flex-1 text-sm",
+                            item.is_done ? "text-zinc-500 line-through" : "text-zinc-300"
+                          )}>
+                            {item.label}
+                          </span>
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Files Tab */}
+        <TabsContent value="files" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-white">Files & Assets</h2>
+            <Button className="bg-amber-500 hover:bg-amber-600 text-black">
+              <Upload className="h-4 w-4 mr-2" />
+              Upload
+            </Button>
+          </div>
+
+          {files.length === 0 ? (
+            <Card className="bg-zinc-900/50 border-zinc-800">
+              <CardContent className="flex flex-col items-center justify-center py-12">
+                <FileText className="h-12 w-12 text-zinc-700 mb-3" />
+                <p className="text-zinc-500">No files uploaded</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {files.map((file) => (
+                <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700">
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 rounded-lg bg-zinc-800">
+                        <FileText className="h-5 w-5 text-zinc-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-white truncate">{file.file_name}</p>
+                        <p className="text-xs text-zinc-500">{file.type} • {file.version_label || "v1"}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Events Tab */}
+        <TabsContent value="events" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-white">Related Events</h2>
+            <Link to={createPageUrl("Calendar") + `?project=${projectId}`}>
+              <Button className="bg-amber-500 hover:bg-amber-600 text-black">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Event
+              </Button>
+            </Link>
+          </div>
+
+          {events.length === 0 ? (
+            <Card className="bg-zinc-900/50 border-zinc-800">
+              <CardContent className="flex flex-col items-center justify-center py-12">
+                <Calendar className="h-12 w-12 text-zinc-700 mb-3" />
+                <p className="text-zinc-500">No events scheduled</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-2">
+              {events.map((event) => (
+                <Card key={event.id} className="bg-zinc-900/50 border-zinc-800">
+                  <CardContent className="p-4 flex items-center gap-4">
+                    <div className="p-2 rounded-lg bg-zinc-800">
+                      <Calendar className="h-5 w-5 text-zinc-400" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="font-medium text-white">{event.title}</h3>
+                      <p className="text-sm text-zinc-500">
+                        {format(new Date(event.start_datetime), "MMM d, yyyy 'at' h:mm a")}
+                        {event.location && ` • ${event.location}`}
+                      </p>
+                    </div>
+                    <Badge className="bg-zinc-800 text-zinc-400">
+                      {event.type}
+                    </Badge>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {/* Task Dialog */}
+      <Dialog open={isTaskDialogOpen} onOpenChange={(open) => {
+        if (!open) {
+          setIsTaskDialogOpen(false);
+          setEditingTask(null);
+          resetTaskForm();
+        }
+      }}>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white">
+          <DialogHeader>
+            <DialogTitle>{editingTask ? "Edit Task" : "Add Task"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Title *</Label>
+              <Input
+                value={taskFormData.title}
+                onChange={(e) => setTaskFormData({ ...taskFormData, title: e.target.value })}
+                placeholder="Task title"
+                className="bg-zinc-800 border-zinc-700 text-white"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Description</Label>
+              <Textarea
+                value={taskFormData.description}
+                onChange={(e) => setTaskFormData({ ...taskFormData, description: e.target.value })}
+                placeholder="Task details..."
+                className="bg-zinc-800 border-zinc-700 text-white"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Status</Label>
+                <Select
+                  value={taskFormData.status}
+                  onValueChange={(value) => setTaskFormData({ ...taskFormData, status: value })}
+                >
+                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    {TASK_STATUSES.map((status) => (
+                      <SelectItem key={status} value={status} className="text-zinc-300">
+                        {status.replace("_", " ")}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Priority</Label>
+                <Select
+                  value={taskFormData.priority}
+                  onValueChange={(value) => setTaskFormData({ ...taskFormData, priority: value })}
+                >
+                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    <SelectItem value="LOW" className="text-zinc-300">Low</SelectItem>
+                    <SelectItem value="MEDIUM" className="text-zinc-300">Medium</SelectItem>
+                    <SelectItem value="HIGH" className="text-zinc-300">High</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Assigned To</Label>
+                <Input
+                  value={taskFormData.assigned_to_name}
+                  onChange={(e) => setTaskFormData({ ...taskFormData, assigned_to_name: e.target.value })}
+                  placeholder="Name"
+                  className="bg-zinc-800 border-zinc-700 text-white"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Due Date</Label>
+                <Input
+                  type="date"
+                  value={taskFormData.due_date}
+                  onChange={(e) => setTaskFormData({ ...taskFormData, due_date: e.target.value })}
+                  className="bg-zinc-800 border-zinc-700 text-white"
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsTaskDialogOpen(false);
+                setEditingTask(null);
+                resetTaskForm();
+              }}
+              className="border-zinc-700 text-zinc-400 hover:text-white"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleTaskSubmit}
+              disabled={!taskFormData.title}
+              className="bg-amber-500 hover:bg-amber-600 text-black"
+            >
+              {editingTask ? "Save Changes" : "Add Task"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
