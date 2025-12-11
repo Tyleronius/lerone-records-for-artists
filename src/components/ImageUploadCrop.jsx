@@ -426,6 +426,10 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
                 setIsOpen(false);
                 setSelectedFile(null);
                 setPreviewUrl(null);
+                setRotation(0);
+                setBrightness(100);
+                setContrast(100);
+                setSaturation(100);
               }}
               disabled={isUploading}
               className="border-zinc-700 text-zinc-400 hover:text-white"
