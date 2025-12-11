@@ -48,6 +48,11 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
           
           setZoom(initialScale);
           setPosition({ x: 0, y: 0 });
+          setRotation(0);
+          setBrightness(100);
+          setContrast(100);
+          setSaturation(100);
+          setAspectRatioLock(true);
         };
         img.src = e.target.result;
       };
