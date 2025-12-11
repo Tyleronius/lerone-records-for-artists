@@ -27,7 +27,6 @@ import {
 import MediaPlayer from "@/components/MediaPlayer";
 import CommentSection from "@/components/CommentSection";
 import ActivityFeed from "@/components/ActivityFeed";
-import ProjectNotes from "@/components/ProjectNotes";
 import ProjectChat from "@/components/ProjectChat";
 import CollaboratorManager from "@/components/project/CollaboratorManager";
 import PRORegistrationHelper from "@/components/project/PRORegistrationHelper";
@@ -612,9 +611,6 @@ export default function ProjectDetail() {
           <TabsTrigger value="todos" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             To-Do Lists ({checklists.length})
           </TabsTrigger>
-          <TabsTrigger value="notes" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-            Notes
-          </TabsTrigger>
           <TabsTrigger value="chat" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Chat
           </TabsTrigger>
@@ -809,11 +805,6 @@ export default function ProjectDetail() {
               })}
             </div>
           )}
-        </TabsContent>
-
-        {/* Notes Tab */}
-        <TabsContent value="notes" className="space-y-4">
-          <ProjectNotes project={project} />
         </TabsContent>
 
         {/* Chat Tab */}
