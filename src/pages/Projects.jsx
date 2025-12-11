@@ -236,6 +236,18 @@ export default function Projects() {
     return <Icon className="h-4 w-4" />;
   };
 
+  if (!isBandMember) {
+    return (
+      <div className="flex items-center justify-center min-h-96">
+        <div className="text-center">
+          <FolderOpen className="h-16 w-16 text-zinc-700 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold text-white mb-2">Access Restricted</h2>
+          <p className="text-zinc-500">You need to be assigned to an artist to view projects.</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
