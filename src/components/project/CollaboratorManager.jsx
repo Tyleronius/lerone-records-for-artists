@@ -119,12 +119,16 @@ export default function CollaboratorManager({ projectId, artistId }) {
       name: "",
       user_email: "",
       role: "OTHER",
+      access_level: "CONTRIBUTOR",
       notes: "",
       permissions: {
         can_view_files: true,
         can_upload_files: false,
+        can_delete_files: false,
         can_comment: true,
-        can_edit_tasks: false
+        can_edit_tasks: false,
+        can_manage_collaborators: false,
+        can_edit_project: false
       }
     });
   };
@@ -134,12 +138,16 @@ export default function CollaboratorManager({ projectId, artistId }) {
       name: collaborator.name || "",
       user_email: collaborator.user_email || "",
       role: collaborator.role || "OTHER",
+      access_level: collaborator.access_level || "CONTRIBUTOR",
       notes: collaborator.notes || "",
       permissions: collaborator.permissions || {
         can_view_files: true,
         can_upload_files: false,
+        can_delete_files: false,
         can_comment: true,
-        can_edit_tasks: false
+        can_edit_tasks: false,
+        can_manage_collaborators: false,
+        can_edit_project: false
       }
     });
     setEditingCollaborator(collaborator);
@@ -226,6 +234,11 @@ export default function CollaboratorManager({ projectId, artistId }) {
                     <Badge variant="outline" className="border-zinc-700 text-zinc-400 text-xs">
                       {COLLABORATOR_ROLES.find(r => r.value === collaborator.role)?.label || collaborator.role}
                     </Badge>
+                    {collaborator.access_level && (
+                      <Badge variant="outline" className="border-amber-500/30 text-amber-400 text-xs">
+                        {ACCESS_LEVELS.find(l => l.value === collaborator.access_level)?.label || collaborator.access_level}
+                      </Badge>
+                    )}
                     <Badge className={cn("text-xs", getStatusColor(collaborator.status))}>
                       {collaborator.status}
                     </Badge>
