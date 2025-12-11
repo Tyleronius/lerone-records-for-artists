@@ -27,6 +27,9 @@ import {
 import MediaPlayer from "@/components/MediaPlayer";
 import CommentSection from "@/components/CommentSection";
 import ActivityFeed from "@/components/ActivityFeed";
+import GanttChart from "@/components/GanttChart";
+import ProjectNotes from "@/components/ProjectNotes";
+import ProjectChat from "@/components/ProjectChat";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -79,7 +82,8 @@ export default function ProjectDetail() {
     status: "NOT_STARTED",
     priority: "MEDIUM",
     due_date: "",
-    assigned_to_name: ""
+    assigned_to_name: "",
+    depends_on: []
   });
 
   const queryClient = useQueryClient();
@@ -274,7 +278,8 @@ export default function ProjectDetail() {
       status: "NOT_STARTED",
       priority: "MEDIUM",
       due_date: "",
-      assigned_to_name: ""
+      assigned_to_name: "",
+      depends_on: []
     });
   };
 
@@ -306,7 +311,8 @@ export default function ProjectDetail() {
           status: taskFormData.status,
           priority: taskFormData.priority,
           due_date: taskFormData.due_date,
-          assigned_to_name: taskFormData.assigned_to_name
+          assigned_to_name: taskFormData.assigned_to_name,
+          depends_on: taskFormData.depends_on
         };
       } else {
         // Add new item
@@ -317,6 +323,7 @@ export default function ProjectDetail() {
           priority: taskFormData.priority,
           due_date: taskFormData.due_date,
           assigned_to_name: taskFormData.assigned_to_name,
+          depends_on: taskFormData.depends_on,
           is_done: false
         });
       }
@@ -370,7 +377,8 @@ export default function ProjectDetail() {
       status: item.status || "NOT_STARTED",
       priority: item.priority || "MEDIUM",
       due_date: item.due_date || "",
-      assigned_to_name: item.assigned_to_name || ""
+      assigned_to_name: item.assigned_to_name || "",
+      depends_on: item.depends_on || []
     });
     setEditingChecklistId(checklist.id);
     setEditingItemIndex(itemIndex);
@@ -555,9 +563,18 @@ export default function ProjectDetail() {
 
       {/* Tabs */}
       <Tabs defaultValue="todos" className="space-y-6">
-        <TabsList className="bg-zinc-900 border border-zinc-800 p-1">
+        <TabsList className="bg-zinc-900 border border-zinc-800 p-1 flex-wrap h-auto gap-1">
           <TabsTrigger value="todos" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             To-Do Lists ({checklists.length})
+          </TabsTrigger>
+          <TabsTrigger value="timeline" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Timeline
+          </TabsTrigger>
+          <TabsTrigger value="notes" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Notes
+          </TabsTrigger>
+          <TabsTrigger value="chat" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Chat
           </TabsTrigger>
           <TabsTrigger value="files" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Files ({files.length})
@@ -686,14 +703,19 @@ export default function ProjectDetail() {
                                 <span className="text-zinc-500">
                                   Assigned to: {item.assigned_to_name}
                                 </span>
-                              )}
-                              {item.due_date && (
+                                )}
+                                {item.due_date && (
                                 <span className="text-zinc-500 flex items-center gap-1">
                                   <Calendar className="h-3 w-3" />
                                   {format(new Date(item.due_date), "MMM d")}
                                 </span>
-                              )}
-                            </div>
+                                )}
+                                {item.depends_on && item.depends_on.length > 0 && (
+                                <span className="text-zinc-500">
+                                  Depends on: {item.depends_on.map(idx => `#${idx + 1}`).join(", ")}
+                                </span>
+                                )}
+                                </div>
                           </div>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -726,6 +748,21 @@ export default function ProjectDetail() {
               })}
             </div>
           )}
+        </TabsContent>
+
+        {/* Timeline Tab */}
+        <TabsContent value="timeline" className="space-y-4">
+          <GanttChart checklists={checklists} />
+        </TabsContent>
+
+        {/* Notes Tab */}
+        <TabsContent value="notes" className="space-y-4">
+          <ProjectNotes project={project} />
+        </TabsContent>
+
+        {/* Chat Tab */}
+        <TabsContent value="chat" className="space-y-4">
+          <ProjectChat projectId={projectId} projectName={project.name} />
         </TabsContent>
 
         {/* Files Tab */}
@@ -1159,12 +1196,24 @@ export default function ProjectDetail() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="text-zinc-400">Assigned To</Label>
-                <Input
+                <Select
                   value={taskFormData.assigned_to_name}
-                  onChange={(e) => setTaskFormData({ ...taskFormData, assigned_to_name: e.target.value })}
-                  placeholder="Name"
-                  className="bg-zinc-800 border-zinc-700 text-white"
-                />
+                  onValueChange={(value) => setTaskFormData({ ...taskFormData, assigned_to_name: value })}
+                >
+                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue placeholder="Select member" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    <SelectItem value={null} className="text-zinc-300">Unassigned</SelectItem>
+                    {bandMembers
+                      .filter(m => m.artist_id === project?.artist_id)
+                      .map((member) => (
+                        <SelectItem key={member.id} value={member.name} className="text-zinc-300">
+                          {member.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label className="text-zinc-400">Due Date</Label>
@@ -1176,6 +1225,34 @@ export default function ProjectDetail() {
                 />
               </div>
             </div>
+            {editingChecklistId !== null && (
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Dependencies</Label>
+                <p className="text-xs text-zinc-600 mb-2">Select tasks that must be completed first</p>
+                <div className="space-y-2 max-h-40 overflow-y-auto p-2 bg-zinc-800 rounded border border-zinc-700">
+                  {checklists
+                    .find(c => c.id === editingChecklistId)
+                    ?.items?.map((item, idx) => (
+                      <label key={idx} className="flex items-center gap-2 cursor-pointer hover:bg-zinc-700 p-2 rounded">
+                        <input
+                          type="checkbox"
+                          checked={taskFormData.depends_on?.includes(idx)}
+                          onChange={(e) => {
+                            const newDeps = e.target.checked
+                              ? [...(taskFormData.depends_on || []), idx]
+                              : taskFormData.depends_on?.filter(i => i !== idx) || [];
+                            setTaskFormData({ ...taskFormData, depends_on: newDeps });
+                          }}
+                          className="rounded border-zinc-600"
+                        />
+                        <span className="text-sm text-zinc-300">
+                          #{idx + 1}: {item.title}
+                        </span>
+                      </label>
+                    ))}
+                </div>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button
