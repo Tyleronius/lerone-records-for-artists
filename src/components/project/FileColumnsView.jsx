@@ -181,15 +181,19 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
         {MAIN_COLUMNS.map((column) => {
           const columnFiles = files.filter(f => f.type === column.id);
           const isExpanded = expandedColumnId === column.id;
-          const isCollapsed = expandedColumnId && expandedColumnId !== column.id;
+          const isAnotherMainColumnExpanded = expandedColumnId && !MAIN_COLUMNS.every(c => c.id !== expandedColumnId) && expandedColumnId !== column.id;
           
           return (
             <Card 
               key={column.id} 
               className={cn(
-                "border-2 transition-all duration-300",
+                "border-2 transition-all duration-500 ease-in-out",
                 column.color,
-                isExpanded ? "md:col-span-2 lg:col-span-4" : isCollapsed ? "lg:col-span-1" : "lg:col-span-2"
+                isExpanded 
+                  ? "md:col-span-2 lg:col-span-6" 
+                  : isAnotherMainColumnExpanded 
+                    ? "lg:col-span-0 opacity-0 overflow-hidden w-0 p-0 border-0" 
+                    : "lg:col-span-2"
               )}
             >
               <CardHeader className="pb-3">
