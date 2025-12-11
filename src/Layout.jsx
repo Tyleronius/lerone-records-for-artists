@@ -31,6 +31,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/sonner";
 import NotificationDropdown from "@/components/NotificationDropdown";
+import PWASetup from "@/components/PWASetup";
+import InstallPrompt from "@/components/InstallPrompt";
 
 export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
@@ -98,6 +100,8 @@ export default function Layout({ children, currentPageName }) {
 
   return (
     <div className="min-h-screen bg-zinc-950">
+      <PWASetup />
+      <InstallPrompt />
       <style>{`
         :root {
           --lerone-rose-gold: #D4AF37;
