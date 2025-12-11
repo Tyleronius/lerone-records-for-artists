@@ -121,9 +121,9 @@ export default function Layout({ children, currentPageName }) {
             </Button>
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center border border-zinc-700">
-                <span className="text-white font-light text-base tracking-wider" style={{fontFamily: 'serif'}}>LR</span>
+                <span className="text-[#E5C9A3] font-light text-base tracking-wider" style={{fontFamily: 'serif'}}>LR</span>
               </div>
-              <span className="font-light text-white tracking-[0.15em] text-lg" style={{fontFamily: 'serif'}}>LERONE RECORDS</span>
+              <span className="font-light text-[#E5C9A3] tracking-[0.15em] text-lg" style={{fontFamily: 'serif'}}>LERONE RECORDS</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -152,12 +152,13 @@ export default function Layout({ children, currentPageName }) {
           <div className="p-8 border-b border-zinc-800/50">
             <div className="flex items-center gap-4">
               <div className="relative w-12 h-12">
+                <div className="absolute inset-0 rounded-2xl bg-orange-500/20 blur-xl"></div>
                 <div className="relative w-12 h-12 rounded-2xl bg-zinc-800 flex items-center justify-center border border-zinc-700">
-                  <span className="text-white font-light text-xl tracking-wider" style={{fontFamily: 'serif'}}>LR</span>
+                  <span className="text-[#E5C9A3] font-light text-xl tracking-wider" style={{fontFamily: 'serif'}}>LR</span>
                 </div>
               </div>
               <div>
-                <h1 className="font-light text-white tracking-[0.2em] text-xl" style={{fontFamily: 'serif'}}>LERONE RECORDS</h1>
+                <h1 className="font-light text-[#E5C9A3] tracking-[0.2em] text-xl" style={{fontFamily: 'serif'}}>LERONE RECORDS</h1>
               </div>
             </div>
           </div>
