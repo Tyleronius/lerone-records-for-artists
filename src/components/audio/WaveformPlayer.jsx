@@ -123,7 +123,52 @@ export default function WaveformPlayer({
         </div>
       </div>
 
-      <div ref={waveformRef} className="w-full" />
+      <div className="relative">
+        <div ref={waveformRef} className="w-full" />
+        
+        {/* Comment Markers on Waveform */}
+        {comments.length > 0 && duration > 0 && (
+          <div className="absolute inset-0 pointer-events-none">
+            {comments.map((comment, idx) => {
+              const position = (comment.timestamp / duration) * 100;
+              return (
+                <div
+                  key={idx}
+                  className="absolute top-0 bottom-0 pointer-events-auto group"
+                  style={{ left: `${position}%` }}
+                >
+                  <div className="relative h-full">
+                    <div className="absolute top-0 bottom-0 w-0.5 bg-amber-500/60 group-hover:bg-amber-400" />
+                    <div 
+                      className="absolute -top-1 -left-2 w-4 h-4 cursor-pointer"
+                      onClick={() => {
+                        if (wavesurferRef.current && duration > 0) {
+                          const seekValue = comment.timestamp / duration;
+                          if (isFinite(seekValue) && seekValue >= 0 && seekValue <= 1) {
+                            wavesurferRef.current.seekTo(seekValue);
+                          }
+                        }
+                      }}
+                      title={`${comment.user_name}: ${comment.content}`}
+                    >
+                      <MessageSquare className="h-4 w-4 text-amber-500 drop-shadow-lg group-hover:text-amber-400 group-hover:scale-110 transition-all" />
+                    </div>
+                    
+                    {/* Tooltip on hover */}
+                    <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-48 p-2 bg-zinc-900 border border-amber-500/30 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 shadow-xl">
+                      <div className="text-xs">
+                        <p className="font-medium text-amber-400">{comment.user_name}</p>
+                        <p className="text-zinc-300 mt-1">{comment.content}</p>
+                        <p className="text-zinc-600 mt-1">{formatTime(comment.timestamp)}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <div className="flex items-center gap-3">
         <Button
