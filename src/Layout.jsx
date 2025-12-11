@@ -16,7 +16,8 @@ import {
   X,
   LogOut,
   ChevronDown,
-  Bell
+  Bell,
+  Megaphone
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -78,6 +79,7 @@ export default function Layout({ children, currentPageName }) {
     { name: "Projects", icon: FolderOpen, page: "Projects", requiresBandMember: true },
     { name: "Calendar", icon: Calendar, page: "Calendar", requiresBandMember: true },
     { name: "Messages", icon: MessageSquare, page: "Messages", requiresBandMember: true },
+    { name: "Marketing", icon: Megaphone, page: "Marketing", requiresBandMember: true },
     { name: "Brand Tools", icon: Sparkles, page: "BrandTools", requiresBandMember: true },
     { name: "AI Feedback", icon: Sparkles, page: "AIFeedback", requiresBandMember: true },
     { name: "Team", icon: Users, page: "Team", adminOnly: true },
