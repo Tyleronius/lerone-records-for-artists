@@ -50,6 +50,7 @@ const DEFAULT_TEMPLATES = [
       { label: "Finalize mix" },
       { label: "Master track" },
       { label: "Create cover artwork" },
+      { label: "Register work with BMI/ASCAP" },
       { label: "Write press release" },
       { label: "Submit to distributors" },
       { label: "Schedule social media posts" },

@@ -31,6 +31,7 @@ import GanttChart from "@/components/GanttChart";
 import ProjectNotes from "@/components/ProjectNotes";
 import ProjectChat from "@/components/ProjectChat";
 import CollaboratorManager from "@/components/project/CollaboratorManager";
+import PRORegistrationHelper from "@/components/project/PRORegistrationHelper";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -586,6 +587,9 @@ export default function ProjectDetail() {
           <TabsTrigger value="collaborators" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Collaborators
           </TabsTrigger>
+          <TabsTrigger value="registration" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            PRO Registration
+          </TabsTrigger>
           <TabsTrigger value="activity" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Activity
           </TabsTrigger>
@@ -1053,6 +1057,11 @@ export default function ProjectDetail() {
         {/* Collaborators Tab */}
         <TabsContent value="collaborators" className="space-y-4">
           <CollaboratorManager projectId={projectId} artistId={project?.artist_id} />
+        </TabsContent>
+
+        {/* PRO Registration Tab */}
+        <TabsContent value="registration" className="space-y-4">
+          <PRORegistrationHelper project={project} />
         </TabsContent>
 
         {/* Activity Tab */}
