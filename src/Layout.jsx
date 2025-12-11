@@ -159,6 +159,7 @@ export default function Layout({ children, currentPageName }) {
               </div>
               <div>
                 <h1 className="font-light text-white tracking-[0.2em] text-xl" style={{fontFamily: 'serif'}}>CHIC</h1>
+                <p className="text-[10px] text-zinc-400 tracking-[0.3em] font-light mt-0.5">RECORDS</p>
               </div>
             </div>
           </div>
