@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "./utils";
 import { base44 } from "@/api/base44Client";
-import { useAppContext } from "@/components/contexts/AppContext";
+import { AppContextProvider, useAppContext } from "@/components/contexts/AppContext";
 import {
   LayoutDashboard,
   Users,
@@ -34,7 +34,7 @@ import NotificationDropdown from "@/components/NotificationDropdown";
 import PWASetup from "@/components/PWASetup";
 import InstallPrompt from "@/components/InstallPrompt";
 
-export default function Layout({ children, currentPageName }) {
+function LayoutContent({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, selectedArtist, setSelectedArtist, artists, isAdmin, isBandMember } = useAppContext();
 
