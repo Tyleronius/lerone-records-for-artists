@@ -136,6 +136,12 @@ export default function ProjectDetail() {
     refetchInterval: 10000, // Auto-refresh for collaboration
   });
 
+  const { data: collaborators = [] } = useQuery({
+    queryKey: ["collaborators", projectId],
+    queryFn: () => base44.entities.ProjectCollaborator.filter({ project_id: projectId }),
+    enabled: !!projectId,
+  });
+
   const [selectedFile, setSelectedFile] = useState(null);
   const [showComments, setShowComments] = useState(null);
 
@@ -819,6 +825,7 @@ export default function ProjectDetail() {
             projectId={projectId} 
             onUpload={handleFileUploadWrapper}
             isUploading={isUploadingFile}
+            collaborators={collaborators}
           />
         </TabsContent>
 

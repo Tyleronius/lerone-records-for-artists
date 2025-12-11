@@ -49,6 +49,14 @@ const COLLABORATOR_ROLES = [
   { value: "OTHER", label: "Other" }
 ];
 
+const ACCESS_LEVELS = [
+  { value: "OWNER", label: "Owner", description: "Full control over project" },
+  { value: "ADMIN", label: "Admin", description: "Can manage collaborators" },
+  { value: "EDITOR", label: "Editor", description: "Can edit and upload" },
+  { value: "CONTRIBUTOR", label: "Contributor", description: "Can upload and comment" },
+  { value: "VIEWER", label: "Viewer", description: "View only" }
+];
+
 export default function CollaboratorManager({ projectId, artistId }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCollaborator, setEditingCollaborator] = useState(null);
@@ -56,12 +64,16 @@ export default function CollaboratorManager({ projectId, artistId }) {
     name: "",
     user_email: "",
     role: "OTHER",
+    access_level: "CONTRIBUTOR",
     notes: "",
     permissions: {
       can_view_files: true,
       can_upload_files: false,
+      can_delete_files: false,
       can_comment: true,
-      can_edit_tasks: false
+      can_edit_tasks: false,
+      can_manage_collaborators: false,
+      can_edit_project: false
     }
   });
 
@@ -300,8 +312,29 @@ export default function CollaboratorManager({ projectId, artistId }) {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-2">
+              </div>
+              <div className="space-y-2">
+              <Label className="text-zinc-400">Access Level</Label>
+              <Select
+                value={formData.access_level}
+                onValueChange={(value) => setFormData({ ...formData, access_level: value })}
+              >
+                <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-zinc-800 border-zinc-700">
+                  {ACCESS_LEVELS.map((level) => (
+                    <SelectItem key={level.value} value={level.value} className="text-zinc-300">
+                      <div>
+                        <div className="font-medium">{level.label}</div>
+                        <div className="text-xs text-zinc-500">{level.description}</div>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              </div>
+              <div className="space-y-2">
               <Label className="text-zinc-400">Notes</Label>
               <Textarea
                 value={formData.notes}
