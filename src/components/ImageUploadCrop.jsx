@@ -1,9 +1,11 @@
 import React, { useState, useRef } from "react";
 import { base44 } from "@/api/base44Client";
-import { Upload, Loader2, X, Check, ZoomIn, ZoomOut } from "lucide-react";
+import { Upload, Loader2, X, Check, ZoomIn, ZoomOut, RotateCw, Lock, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 export default function ImageUploadCrop({ currentImage, onImageUploaded, className }) {
