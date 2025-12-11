@@ -204,30 +204,6 @@ export default function WaveformPlayer({
           </Button>
         )}
         </div>
-
-        {/* Comment Markers */}
-        {showCommentMarkers && comments.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-2">
-            {comments.map((comment, idx) => (
-              <Badge
-                key={idx}
-                variant="outline"
-                className="text-xs cursor-pointer border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
-                onClick={() => {
-                  if (wavesurferRef.current && duration > 0) {
-                    const seekValue = comment.timestamp / duration;
-                    if (isFinite(seekValue) && seekValue >= 0 && seekValue <= 1) {
-                      wavesurferRef.current.seekTo(seekValue);
-                    }
-                  }
-                }}
-                title={comment.content}
-              >
-                💬 {formatTime(comment.timestamp)}
-              </Badge>
-            ))}
-          </div>
-        )}
         </div>
         );
         }
