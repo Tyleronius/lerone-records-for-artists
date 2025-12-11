@@ -12,8 +12,10 @@ export default function MediaPlayer({ file }) {
   const [isMuted, setIsMuted] = useState(false);
   const mediaRef = useRef(null);
 
-  const isAudio = file.file_name?.match(/\.(mp3|wav|ogg|m4a)$/i);
-  const isVideo = file.file_name?.match(/\.(mp4|webm|mov)$/i);
+  if (!file || !file.file_name || !file.file_url) return null;
+
+  const isAudio = file.file_name.match(/\.(mp3|wav|ogg|m4a)$/i);
+  const isVideo = file.file_name.match(/\.(mp4|webm|mov)$/i);
 
   if (!isAudio && !isVideo) return null;
 
