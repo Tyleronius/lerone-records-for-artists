@@ -11,6 +11,7 @@ import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { notifyFileUpload, notifyNewComment } from "@/components/notifications/NotificationHelper";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,7 +31,7 @@ const MAIN_COLUMNS = [
 
 const STEM_COLUMN = { id: "STEM", label: "Stems", color: "bg-cyan-500/10 border-cyan-500/30" };
 
-export default function FileColumnsView({ files, projectId, onUpload, isUploading }) {
+export default function FileColumnsView({ files, projectId, onUpload, isUploading, collaborators = [] }) {
   const [expandedColumnId, setExpandedColumnId] = useState(null);
   const [uploadColumn, setUploadColumn] = useState("DEMO");
   const [versionLabel, setVersionLabel] = useState("");
@@ -124,28 +125,49 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
   });
 
   const createCommentMutation = useMutation({
-    mutationFn: async ({ fileId, content }) => {
+    mutationFn: async ({ fileId, content, timestamp }) => {
       return base44.entities.Comment.create({
         file_id: fileId,
         project_id: projectId,
         user_id: user?.id,
         user_name: user?.full_name || user?.email || "User",
-        content
+        content,
+        metadata: timestamp !== null ? { timestamp } : undefined
       });
     },
-    onSuccess: () => {
+    onSuccess: async (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["fileComments"] });
       setCommentText("");
       setCommentTimestamp(null);
       setSelectedFileForComment(null);
+
+      // Send notifications
+      await notifyNewComment({
+        projectId,
+        fileId: variables.fileId,
+        commentBy: user?.full_name || user?.email || "Someone",
+        commentText: variables.content,
+        collaborators
+      });
     },
   });
 
   const handleUpload = async (e, columnType) => {
     const uploadedFiles = Array.from(e.target.files);
     if (uploadedFiles.length === 0) return;
-    
+
     await onUpload(uploadedFiles, columnType, versionLabel, notes);
+
+    // Send notifications
+    for (const file of uploadedFiles) {
+      await notifyFileUpload({
+        projectId,
+        fileName: file.name,
+        uploadedBy: user?.full_name || user?.email || "Someone",
+        collaborators
+      });
+    }
+
     setVersionLabel("");
     setNotes("");
   };
@@ -166,11 +188,21 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
     setCommentTimestamp(timestamp);
   };
 
+  const getFileComments = (fileId) => {
+    return comments
+      .filter(c => c.file_id === fileId && c.metadata?.timestamp !== undefined)
+      .map(c => ({
+        ...c,
+        timestamp: c.metadata.timestamp
+      }));
+  };
+
   const submitComment = () => {
     if (commentText.trim() && selectedFileForComment) {
       createCommentMutation.mutate({
         fileId: selectedFileForComment,
-        content: commentText
+        content: commentText,
+        timestamp: commentTimestamp
       });
     }
   };
@@ -239,6 +271,8 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
               file={file}
               isActive={false}
               color="#D4AF37"
+              onAddComment={(timestamp) => handleAddComment(file.id, timestamp)}
+              comments={getFileComments(file.id)}
             />
           ) : null}
 

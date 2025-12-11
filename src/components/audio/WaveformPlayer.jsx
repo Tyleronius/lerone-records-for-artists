@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
-import { Play, Pause } from "lucide-react";
+import { Play, Pause, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export default function WaveformPlayer({ 
@@ -10,13 +11,16 @@ export default function WaveformPlayer({
   isActive, 
   onTimeUpdate, 
   syncTime,
-  color = "#D4AF37"
+  color = "#D4AF37",
+  onAddComment,
+  comments = []
 }) {
   const waveformRef = useRef(null);
   const wavesurferRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(1);
+  const [showCommentMarkers, setShowCommentMarkers] = useState(true);
 
   useEffect(() => {
     if (!waveformRef.current) return;
@@ -57,6 +61,12 @@ export default function WaveformPlayer({
     wavesurfer.on("play", () => setIsPlaying(true));
     wavesurfer.on("pause", () => setIsPlaying(false));
     wavesurfer.on("finish", () => setIsPlaying(false));
+
+    wavesurfer.on("interaction", (time) => {
+      if (onAddComment && !isPlaying) {
+        // User can click to add comment at timestamp
+      }
+    });
 
     wavesurferRef.current = wavesurfer;
 
@@ -136,7 +146,43 @@ export default function WaveformPlayer({
         />
 
         <span className="text-xs text-zinc-400 w-12">{formatTime(duration)}</span>
+
+        {onAddComment && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => onAddComment(currentTime)}
+            className="text-amber-500 hover:text-amber-400"
+            title="Add comment at current time"
+          >
+            <MessageSquare className="h-4 w-4" />
+          </Button>
+        )}
         </div>
-    </div>
-  );
-}
+
+        {/* Comment Markers */}
+        {showCommentMarkers && comments.length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-2">
+            {comments.map((comment, idx) => (
+              <Badge
+                key={idx}
+                variant="outline"
+                className="text-xs cursor-pointer border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
+                onClick={() => {
+                  if (wavesurferRef.current && duration > 0) {
+                    const seekValue = comment.timestamp / duration;
+                    if (isFinite(seekValue) && seekValue >= 0 && seekValue <= 1) {
+                      wavesurferRef.current.seekTo(seekValue);
+                    }
+                  }
+                }}
+                title={comment.content}
+              >
+                💬 {formatTime(comment.timestamp)}
+              </Badge>
+            ))}
+          </div>
+        )}
+        </div>
+        );
+        }
