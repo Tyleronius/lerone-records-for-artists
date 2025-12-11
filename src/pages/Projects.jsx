@@ -98,6 +98,7 @@ export default function Projects() {
 
   const isAdmin = user?.user_role === "LABEL_ADMIN";
   const userArtistIds = isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
+  const isBandMember = isAdmin || userArtistIds.length > 0;
 
   const { data: projects = [], isLoading } = useQuery({
     queryKey: ["projects", userArtistIds],
@@ -243,13 +244,15 @@ export default function Projects() {
           <h1 className="text-3xl font-bold text-white tracking-tight">Projects</h1>
           <p className="text-zinc-500 mt-1">Manage songs, releases, shows & campaigns</p>
         </div>
-        <Button
-          onClick={() => setIsCreateOpen(true)}
-          className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black font-semibold"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          New Project
-        </Button>
+        {isBandMember && (
+          <Button
+            onClick={() => setIsCreateOpen(true)}
+            className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black font-semibold"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            New Project
+          </Button>
+        )}
       </div>
 
       {/* Filters */}

@@ -58,6 +58,7 @@ export default function AIFeedback() {
 
   const isAdmin = user?.user_role === "LABEL_ADMIN";
   const userArtistIds = isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
+  const isBandMember = isAdmin || userArtistIds.length > 0;
 
   const { data: artists = [] } = useQuery({
     queryKey: ["artists", userArtistIds],
