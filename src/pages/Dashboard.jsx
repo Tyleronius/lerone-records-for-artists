@@ -164,21 +164,7 @@ export default function Dashboard() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700 transition-colors">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-amber-500/10">
-                <Music className="h-6 w-6 text-amber-500" />
-              </div>
-              <div>
-                <p className="text-3xl font-bold text-white">{artists.length}</p>
-                <p className="text-sm text-zinc-500">Artists</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <Card className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700 transition-colors">
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
