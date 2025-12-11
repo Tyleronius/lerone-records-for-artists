@@ -41,7 +41,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import ImageUploadCrop from "@/components/ImageUploadCrop";
 
 export default function Team() {
   const [search, setSearch] = useState("");
@@ -112,7 +111,6 @@ export default function Team() {
       phone: "",
       artist_id: artists[0]?.id || "",
       instrument_role: "",
-      profile_image: "",
       notes: ""
     });
   };
@@ -124,7 +122,6 @@ export default function Team() {
       phone: member.phone || "",
       artist_id: member.artist_id || "",
       instrument_role: member.instrument_role || "",
-      profile_image: member.profile_image || "",
       notes: member.notes || ""
     });
     setEditingMember(member);
@@ -466,24 +463,6 @@ export default function Team() {
                   placeholder="+1 234 567 8900"
                   className="bg-zinc-800 border-zinc-700 text-white"
                 />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-zinc-400">Profile Image</Label>
-              <div className="flex items-center gap-4">
-                <ImageUploadCrop
-                  currentImage={formData.profile_image}
-                  onImageUploaded={(url) => setFormData({ ...formData, profile_image: url })}
-                  className="h-24 w-24"
-                />
-                <div className="flex-1">
-                  <Input
-                    value={formData.profile_image}
-                    onChange={(e) => setFormData({ ...formData, profile_image: e.target.value })}
-                    placeholder="Or paste image URL"
-                    className="bg-zinc-800 border-zinc-700 text-white"
-                  />
-                </div>
               </div>
             </div>
             <div className="space-y-2">
