@@ -7,7 +7,8 @@ import {
   FileText,
   Instagram,
   Music2,
-  Loader2
+  Loader2,
+  Sparkles
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import {
 import SocialMediaScheduler from "@/components/marketing/SocialMediaScheduler";
 import PressKitGenerator from "@/components/marketing/PressKitGenerator";
 import AnalyticsDashboard from "@/components/marketing/AnalyticsDashboard";
+import AIMarketingAssistant from "@/components/marketing/AIMarketingAssistant";
 
 export default function Marketing() {
   const [user, setUser] = useState(null);
@@ -154,6 +156,10 @@ export default function Marketing() {
             <Instagram className="h-4 w-4 mr-2" />
             Social Media
           </TabsTrigger>
+          <TabsTrigger value="ai" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            <Sparkles className="h-4 w-4 mr-2" />
+            AI Assistant
+          </TabsTrigger>
           <TabsTrigger value="analytics" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             <TrendingUp className="h-4 w-4 mr-2" />
             Analytics
@@ -166,6 +172,10 @@ export default function Marketing() {
 
         <TabsContent value="social">
           <SocialMediaScheduler artistId={selectedArtist} />
+        </TabsContent>
+
+        <TabsContent value="ai">
+          <AIMarketingAssistant artistId={selectedArtist} />
         </TabsContent>
 
         <TabsContent value="analytics">

@@ -40,6 +40,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -58,7 +59,7 @@ export default function SocialMediaScheduler({ artistId }) {
   const [isGeneratingCaption, setIsGeneratingCaption] = useState(false);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [formData, setFormData] = useState({
-    platform: "instagram",
+    platforms: ["instagram"],
     content: "",
     scheduled_date: "",
     hashtags: [],
@@ -110,7 +111,7 @@ export default function SocialMediaScheduler({ artistId }) {
 
   const resetForm = () => {
     setFormData({
-      platform: "instagram",
+      platforms: ["instagram"],
       content: "",
       scheduled_date: "",
       hashtags: [],
@@ -120,7 +121,7 @@ export default function SocialMediaScheduler({ artistId }) {
 
   const handleEdit = (post) => {
     setFormData({
-      platform: post.platform || "instagram",
+      platforms: [post.platform] || ["instagram"],
       content: post.content || "",
       scheduled_date: post.scheduled_date ? post.scheduled_date.split('T')[0] + 'T' + post.scheduled_date.split('T')[1].substring(0, 5) : "",
       hashtags: post.hashtags || [],
@@ -131,20 +132,27 @@ export default function SocialMediaScheduler({ artistId }) {
   };
 
   const handleSubmit = () => {
-    const postData = {
+    // Create a post for each selected platform
+    const posts = formData.platforms.map(platform => ({
       artist_id: artistId,
-      platform: formData.platform,
+      platform: platform,
       content: formData.content,
       scheduled_date: formData.scheduled_date,
       hashtags: formData.hashtags,
       media_urls: formData.media_urls,
       status: formData.scheduled_date ? "scheduled" : "draft"
-    };
+    }));
 
     if (editingPost) {
-      updatePostMutation.mutate({ id: editingPost.id, data: postData });
+      updatePostMutation.mutate({ id: editingPost.id, data: posts[0] });
     } else {
-      createPostMutation.mutate(postData);
+      // Create posts for all selected platforms
+      Promise.all(posts.map(post => createPostMutation.mutateAsync(post)))
+        .then(() => {
+          setIsDialogOpen(false);
+          resetForm();
+          toast.success(`Created ${posts.length} post(s)!`);
+        });
     }
   };
 
@@ -172,7 +180,7 @@ export default function SocialMediaScheduler({ artistId }) {
     setIsGeneratingCaption(true);
     try {
       const response = await base44.integrations.Core.InvokeLLM({
-        prompt: `Generate an engaging social media caption for ${formData.platform}. 
+        prompt: `Generate an engaging social media caption for ${formData.platforms.join(", ")}. 
         The post is for a music artist. Make it creative, authentic, and include relevant hashtags.
         Keep it under 150 characters for Twitter, under 200 for Instagram.
         Return just the caption text with hashtags.`,
@@ -341,26 +349,33 @@ export default function SocialMediaScheduler({ artistId }) {
             <DialogTitle>{editingPost ? "Edit Post" : "Create Social Media Post"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label className="text-zinc-400">Platform</Label>
-              <Select
-                value={formData.platform}
-                onValueChange={(value) => setFormData({ ...formData, platform: value })}
-              >
-                <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-zinc-800 border-zinc-700">
-                  {PLATFORMS.map((platform) => (
-                    <SelectItem key={platform.value} value={platform.value} className="text-zinc-300">
-                      <div className="flex items-center gap-2">
-                        <platform.icon className={cn("h-4 w-4", platform.color)} />
-                        {platform.label}
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="space-y-3">
+              <Label className="text-zinc-400">Post to Platforms (select multiple)</Label>
+              <div className="grid grid-cols-2 gap-3">
+                {PLATFORMS.map((platform) => (
+                  <div key={platform.value} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={platform.value}
+                      checked={formData.platforms.includes(platform.value)}
+                      onCheckedChange={(checked) => {
+                        if (checked) {
+                          setFormData({ ...formData, platforms: [...formData.platforms, platform.value] });
+                        } else {
+                          setFormData({ ...formData, platforms: formData.platforms.filter(p => p !== platform.value) });
+                        }
+                      }}
+                      className="border-zinc-600 data-[state=checked]:bg-amber-500 data-[state=checked]:border-amber-500"
+                    />
+                    <Label
+                      htmlFor={platform.value}
+                      className="text-sm text-zinc-300 cursor-pointer flex items-center gap-2"
+                    >
+                      <platform.icon className={cn("h-4 w-4", platform.color)} />
+                      {platform.label}
+                    </Label>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -458,10 +473,10 @@ export default function SocialMediaScheduler({ artistId }) {
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={!formData.content || createPostMutation.isPending || updatePostMutation.isPending}
+              disabled={!formData.content || formData.platforms.length === 0 || createPostMutation.isPending || updatePostMutation.isPending}
               className="bg-amber-500 hover:bg-amber-600 text-black"
             >
-              {editingPost ? "Update Post" : "Create Post"}
+              {editingPost ? "Update Post" : `Create Post${formData.platforms.length > 1 ? `s (${formData.platforms.length})` : ""}`}
             </Button>
           </DialogFooter>
         </DialogContent>
