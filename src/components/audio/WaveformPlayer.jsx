@@ -66,7 +66,10 @@ export default function WaveformPlayer({
 
   useEffect(() => {
     if (wavesurferRef.current && syncTime !== null && !isPlaying && duration > 0) {
-      wavesurferRef.current.seekTo(syncTime / duration);
+      const seekValue = syncTime / duration;
+      if (isFinite(seekValue) && seekValue >= 0 && seekValue <= 1) {
+        wavesurferRef.current.seekTo(seekValue);
+      }
     }
   }, [syncTime, duration, isPlaying]);
 
@@ -79,7 +82,7 @@ export default function WaveformPlayer({
   const handleSeek = (value) => {
     if (wavesurferRef.current && duration > 0) {
       const seekValue = value[0] / duration;
-      if (isFinite(seekValue)) {
+      if (isFinite(seekValue) && seekValue >= 0 && seekValue <= 1) {
         wavesurferRef.current.seekTo(seekValue);
       }
     }
