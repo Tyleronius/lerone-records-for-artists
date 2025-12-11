@@ -60,7 +60,7 @@ export default function WaveformPlayer({
   }, [file.file_url, color]);
 
   useEffect(() => {
-    if (wavesurferRef.current && syncTime !== null && !isPlaying) {
+    if (wavesurferRef.current && syncTime !== null && !isPlaying && duration > 0) {
       wavesurferRef.current.seekTo(syncTime / duration);
     }
   }, [syncTime, duration, isPlaying]);
@@ -72,8 +72,11 @@ export default function WaveformPlayer({
   };
 
   const handleSeek = (value) => {
-    if (wavesurferRef.current) {
-      wavesurferRef.current.seekTo(value[0] / duration);
+    if (wavesurferRef.current && duration > 0) {
+      const seekValue = value[0] / duration;
+      if (isFinite(seekValue)) {
+        wavesurferRef.current.seekTo(seekValue);
+      }
     }
   };
 
