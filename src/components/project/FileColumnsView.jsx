@@ -1,0 +1,156 @@
+import React, { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ExternalLink, MessageSquare, Upload, Loader2, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import MediaPlayer from "@/components/MediaPlayer";
+import CommentSection from "@/components/CommentSection";
+import { cn } from "@/lib/utils";
+
+const COLUMNS = [
+  { id: "DEMO", label: "Demo", color: "bg-blue-500/10 border-blue-500/30" },
+  { id: "MIX", label: "Mixed", color: "bg-purple-500/10 border-purple-500/30" },
+  { id: "MASTER", label: "Mastered", color: "bg-amber-500/10 border-amber-500/30" },
+  { id: "APPROVED", label: "✓ Approved", color: "bg-emerald-500/10 border-emerald-500/30" }
+];
+
+export default function FileColumnsView({ files, projectId, onUpload, isUploading }) {
+  const [showComments, setShowComments] = useState(null);
+  const [uploadColumn, setUploadColumn] = useState("DEMO");
+  const [versionLabel, setVersionLabel] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const handleUpload = async (e, columnType) => {
+    const uploadedFiles = Array.from(e.target.files);
+    if (uploadedFiles.length === 0) return;
+    
+    await onUpload(uploadedFiles, columnType, versionLabel, notes);
+    setVersionLabel("");
+    setNotes("");
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-semibold text-white">Audio Files</h3>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {COLUMNS.map((column) => {
+          const columnFiles = files.filter(f => f.type === column.id);
+          
+          return (
+            <Card key={column.id} className={cn("border-2", column.color)}>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base text-white">{column.label}</CardTitle>
+                  <Badge variant="outline" className="border-zinc-700 text-zinc-400">
+                    {columnFiles.length}
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {/* Upload Section */}
+                <div className="p-3 rounded-lg bg-zinc-800/50 border border-zinc-700 space-y-2">
+                  <Input
+                    placeholder="Version (e.g., v1)"
+                    value={uploadColumn === column.id ? versionLabel : ""}
+                    onChange={(e) => {
+                      setUploadColumn(column.id);
+                      setVersionLabel(e.target.value);
+                    }}
+                    className="bg-zinc-900 border-zinc-700 text-white text-xs h-8"
+                  />
+                  <label className="cursor-pointer">
+                    <input
+                      type="file"
+                      multiple
+                      onChange={(e) => {
+                        setUploadColumn(column.id);
+                        handleUpload(e, column.id);
+                      }}
+                      className="hidden"
+                      accept="audio/*"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="w-full bg-zinc-700 hover:bg-zinc-600 text-white h-8"
+                      disabled={isUploading}
+                      asChild
+                    >
+                      <span>
+                        {isUploading && uploadColumn === column.id ? (
+                          <Loader2 className="h-3 w-3 mr-2 animate-spin" />
+                        ) : (
+                          <Upload className="h-3 w-3 mr-2" />
+                        )}
+                        Upload
+                      </span>
+                    </Button>
+                  </label>
+                </div>
+
+                {/* Files List */}
+                <div className="space-y-2">
+                  {columnFiles.length === 0 ? (
+                    <div className="text-center py-8 text-zinc-600 text-xs">
+                      No files yet
+                    </div>
+                  ) : (
+                    columnFiles.map((file) => (
+                      <div
+                        key={file.id}
+                        className="p-3 rounded-lg bg-zinc-900/50 border border-zinc-800 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-medium text-white truncate">
+                              {file.file_name}
+                            </p>
+                            <p className="text-xs text-zinc-500">{file.version_label || "v1"}</p>
+                          </div>
+                          <div className="flex gap-1">
+                            <a href={file.file_url} target="_blank" rel="noopener noreferrer">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 text-zinc-500 hover:text-white"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                              </Button>
+                            </a>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setShowComments(showComments === file.id ? null : file.id)}
+                              className="h-6 w-6 text-zinc-500 hover:text-white"
+                            >
+                              <MessageSquare className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        {file.notes && (
+                          <p className="text-xs text-zinc-600 line-clamp-2">{file.notes}</p>
+                        )}
+
+                        <MediaPlayer file={file} />
+
+                        {showComments === file.id && (
+                          <CommentSection fileId={file.id} projectId={projectId} />
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

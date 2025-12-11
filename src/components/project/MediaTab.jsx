@@ -1,0 +1,341 @@
+import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Upload, Loader2, ThumbsUp, ThumbsDown, ExternalLink, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+export default function MediaTab({ projectId, artistId }) {
+  const [isUploadingCover, setIsUploadingCover] = useState(false);
+  const [isUploadingSocial, setIsUploadingSocial] = useState(false);
+  const [socialCaption, setSocialCaption] = useState("");
+
+  const queryClient = useQueryClient();
+
+  const { data: coverArt = [] } = useQuery({
+    queryKey: ["coverArt", projectId],
+    queryFn: () => base44.entities.FileAsset.filter({ project_id: projectId, type: "ARTWORK" }),
+    enabled: !!projectId,
+  });
+
+  const { data: socialMedia = [] } = useQuery({
+    queryKey: ["socialMedia", projectId],
+    queryFn: () => base44.entities.FileAsset.filter({ project_id: projectId, type: "SOCIAL_MEDIA" }),
+    enabled: !!projectId,
+  });
+
+  const createFileMutation = useMutation({
+    mutationFn: (data) => base44.entities.FileAsset.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["coverArt", projectId] });
+      queryClient.invalidateQueries({ queryKey: ["socialMedia", projectId] });
+    },
+  });
+
+  const updateFileMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.FileAsset.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["coverArt", projectId] });
+    },
+  });
+
+  const deleteFileMutation = useMutation({
+    mutationFn: (id) => base44.entities.FileAsset.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["coverArt", projectId] });
+      queryClient.invalidateQueries({ queryKey: ["socialMedia", projectId] });
+      toast.success("File deleted");
+    },
+  });
+
+  const handleCoverUpload = async (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
+
+    setIsUploadingCover(true);
+    try {
+      const user = await base44.auth.me();
+      for (const file of files) {
+        const { file_url } = await base44.integrations.Core.UploadFile({ file });
+        await createFileMutation.mutateAsync({
+          project_id: projectId,
+          artist_id: artistId,
+          uploaded_by_user_id: user.id,
+          uploaded_by_name: user.full_name || user.email,
+          type: "ARTWORK",
+          file_url,
+          file_name: file.name,
+          file_size: file.size,
+          tags: ["cover_art"],
+          notes: JSON.stringify({ votes: { thumbsUp: 0, thumbsDown: 0, doubleThumbsUp: 0 } })
+        });
+      }
+      toast.success("Cover art uploaded!");
+    } catch (error) {
+      toast.error("Failed to upload");
+    } finally {
+      setIsUploadingCover(false);
+    }
+  };
+
+  const handleSocialMediaUpload = async (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
+
+    setIsUploadingSocial(true);
+    try {
+      const user = await base44.auth.me();
+      for (const file of files) {
+        const { file_url } = await base44.integrations.Core.UploadFile({ file });
+        await createFileMutation.mutateAsync({
+          project_id: projectId,
+          artist_id: artistId,
+          uploaded_by_user_id: user.id,
+          uploaded_by_name: user.full_name || user.email,
+          type: "SOCIAL_MEDIA",
+          file_url,
+          file_name: file.name,
+          file_size: file.size,
+          notes: socialCaption
+        });
+      }
+      setSocialCaption("");
+      toast.success("Social media uploaded!");
+    } catch (error) {
+      toast.error("Failed to upload");
+    } finally {
+      setIsUploadingSocial(false);
+    }
+  };
+
+  const handleVote = async (file, voteType) => {
+    const votes = file.notes ? JSON.parse(file.notes).votes || {} : {};
+    const user = await base44.auth.me();
+    const userVotes = votes[user.id] || {};
+    
+    // Toggle vote
+    const newUserVotes = { ...userVotes, [voteType]: !userVotes[voteType] };
+    const newVotes = { ...votes, [user.id]: newUserVotes };
+    
+    await updateFileMutation.mutateAsync({
+      id: file.id,
+      data: { ...file, notes: JSON.stringify({ votes: newVotes }) }
+    });
+  };
+
+  const getVoteCounts = (file) => {
+    if (!file.notes) return { thumbsUp: 0, thumbsDown: 0, doubleThumbsUp: 0 };
+    const votes = JSON.parse(file.notes).votes || {};
+    
+    let thumbsUp = 0, thumbsDown = 0, doubleThumbsUp = 0;
+    Object.values(votes).forEach(userVotes => {
+      if (userVotes.thumbsUp) thumbsUp++;
+      if (userVotes.thumbsDown) thumbsDown++;
+      if (userVotes.doubleThumbsUp) doubleThumbsUp++;
+    });
+    
+    return { thumbsUp, thumbsDown, doubleThumbsUp };
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Cover Art Section */}
+      <Card className="bg-zinc-900/50 border-zinc-800">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-lg text-white">Cover Art</CardTitle>
+            <label>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleCoverUpload}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                size="sm"
+                className="bg-amber-500 hover:bg-amber-600 text-black"
+                disabled={isUploadingCover}
+                asChild
+              >
+                <span>
+                  {isUploadingCover ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Upload className="h-4 w-4 mr-2" />
+                  )}
+                  Upload Cover
+                </span>
+              </Button>
+            </label>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {coverArt.length === 0 ? (
+            <div className="text-center py-12 text-zinc-500">
+              No cover art uploaded yet
+            </div>
+          ) : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {coverArt.map((file) => {
+                const counts = getVoteCounts(file);
+                return (
+                  <div key={file.id} className="relative group">
+                    <div className="aspect-square overflow-hidden rounded-lg border-2 border-zinc-700 hover:border-zinc-600">
+                      <img
+                        src={file.file_url}
+                        alt={file.file_name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button
+                        size="icon"
+                        variant="secondary"
+                        onClick={() => deleteFileMutation.mutate(file.id)}
+                        className="h-7 w-7 bg-zinc-900/90 hover:bg-red-500"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                    <div className="mt-2 space-y-2">
+                      <p className="text-xs text-zinc-400 truncate">{file.file_name}</p>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleVote(file, "doubleThumbsUp")}
+                          className="flex-1 h-8 border-zinc-700 hover:border-green-500 hover:bg-green-500/10"
+                        >
+                          <ThumbsUp className="h-3 w-3 mr-1" />
+                          <ThumbsUp className="h-3 w-3 mr-1 -ml-2" />
+                          <span className="text-xs">{counts.doubleThumbsUp}</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleVote(file, "thumbsUp")}
+                          className="flex-1 h-8 border-zinc-700 hover:border-blue-500 hover:bg-blue-500/10"
+                        >
+                          <ThumbsUp className="h-3 w-3 mr-1" />
+                          <span className="text-xs">{counts.thumbsUp}</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleVote(file, "thumbsDown")}
+                          className="flex-1 h-8 border-zinc-700 hover:border-red-500 hover:bg-red-500/10"
+                        >
+                          <ThumbsDown className="h-3 w-3 mr-1" />
+                          <span className="text-xs">{counts.thumbsDown}</span>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Social Media Section */}
+      <Card className="bg-zinc-900/50 border-zinc-800">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-lg text-white">Social Media Content</CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex gap-2">
+            <Input
+              placeholder="Add caption or note..."
+              value={socialCaption}
+              onChange={(e) => setSocialCaption(e.target.value)}
+              className="bg-zinc-800 border-zinc-700 text-white"
+            />
+            <label>
+              <input
+                type="file"
+                accept="image/*,video/*"
+                multiple
+                onChange={handleSocialMediaUpload}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                size="sm"
+                className="bg-amber-500 hover:bg-amber-600 text-black"
+                disabled={isUploadingSocial}
+                asChild
+              >
+                <span>
+                  {isUploadingSocial ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Upload className="h-4 w-4" />
+                  )}
+                </span>
+              </Button>
+            </label>
+          </div>
+
+          {socialMedia.length === 0 ? (
+            <div className="text-center py-12 text-zinc-500">
+              No social media content yet
+            </div>
+          ) : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {socialMedia.map((file) => (
+                <div key={file.id} className="relative group">
+                  <div className="aspect-square overflow-hidden rounded-lg border border-zinc-700 hover:border-zinc-600">
+                    {file.file_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
+                      <img
+                        src={file.file_url}
+                        alt={file.file_name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <video
+                        src={file.file_url}
+                        className="w-full h-full object-cover"
+                        controls
+                      />
+                    )}
+                  </div>
+                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                    <a href={file.file_url} target="_blank" rel="noopener noreferrer">
+                      <Button
+                        size="icon"
+                        variant="secondary"
+                        className="h-7 w-7 bg-zinc-900/90 hover:bg-zinc-800"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                      </Button>
+                    </a>
+                    <Button
+                      size="icon"
+                      variant="secondary"
+                      onClick={() => deleteFileMutation.mutate(file.id)}
+                      className="h-7 w-7 bg-zinc-900/90 hover:bg-red-500"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                  {file.notes && (
+                    <p className="mt-2 text-xs text-zinc-400 line-clamp-2">{file.notes}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -27,11 +27,14 @@ import {
 import MediaPlayer from "@/components/MediaPlayer";
 import CommentSection from "@/components/CommentSection";
 import ActivityFeed from "@/components/ActivityFeed";
-import GanttChart from "@/components/GanttChart";
 import ProjectNotes from "@/components/ProjectNotes";
 import ProjectChat from "@/components/ProjectChat";
 import CollaboratorManager from "@/components/project/CollaboratorManager";
 import PRORegistrationHelper from "@/components/project/PRORegistrationHelper";
+import FileColumnsView from "@/components/project/FileColumnsView";
+import MediaTab from "@/components/project/MediaTab";
+import TimelineOverview from "@/components/project/TimelineOverview";
+import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -394,6 +397,46 @@ export default function ProjectDetail() {
     setIsTaskDialogOpen(true);
   };
 
+  const handleDragEnd = (result, checklistId) => {
+    if (!result.destination) return;
+
+    const checklist = checklists.find(c => c.id === checklistId);
+    const items = Array.from(checklist.items);
+    const [reordered] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, reordered);
+
+    updateChecklistMutation.mutate({
+      id: checklistId,
+      data: { ...checklist, items }
+    });
+  };
+
+  const handleFileUploadWrapper = async (uploadedFiles, fileCategory, versionLabel, notes) => {
+    setIsUploadingFile(true);
+    try {
+      const user = await base44.auth.me();
+      for (const file of uploadedFiles) {
+        const { file_url } = await base44.integrations.Core.UploadFile({ file });
+        await createFileMutation.mutateAsync({
+          project_id: projectId,
+          artist_id: project?.artist_id,
+          uploaded_by_user_id: user.id,
+          uploaded_by_name: user.full_name || user.email,
+          type: fileCategory,
+          file_url,
+          file_name: file.name,
+          version_label: versionLabel || "v1",
+          notes: notes,
+          file_size: file.size
+        });
+      }
+    } catch (error) {
+      console.error("Error uploading:", error);
+    } finally {
+      setIsUploadingFile(false);
+    }
+  };
+
   const applyTemplate = async (template) => {
     const items = template.items.map(item => ({
       title: item.label,
@@ -546,31 +589,28 @@ export default function ProjectDetail() {
         </div>
       </div>
 
-      {/* Progress Card */}
-      <Card className="bg-zinc-900/50 border-zinc-800">
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-sm text-zinc-500">Project Progress</p>
-              <p className="text-2xl font-bold text-white">{Math.round(taskProgress)}%</p>
+      {/* Progress & Timeline */}
+      <div className="grid lg:grid-cols-3 gap-4">
+        <Card className="bg-zinc-900/50 border-zinc-800">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs text-zinc-500">Progress</p>
+              <p className="text-lg font-bold text-white">{Math.round(taskProgress)}%</p>
             </div>
-            <div className="text-right">
-              <p className="text-sm text-zinc-500">Tasks Completed</p>
-              <p className="text-2xl font-bold text-white">{completedTasks}/{tasks.length}</p>
-            </div>
-          </div>
-          <Progress value={taskProgress} className="h-2 bg-zinc-800" />
-        </CardContent>
-      </Card>
+            <Progress value={taskProgress} className="h-1.5 bg-zinc-800" />
+            <p className="text-xs text-zinc-500 mt-2">{completedTasks}/{tasks.length} tasks done</p>
+          </CardContent>
+        </Card>
+        <div className="lg:col-span-2">
+          <TimelineOverview checklists={checklists} />
+        </div>
+      </div>
 
       {/* Tabs */}
       <Tabs defaultValue="todos" className="space-y-6">
         <TabsList className="bg-zinc-900 border border-zinc-800 p-1 flex-wrap h-auto gap-1">
           <TabsTrigger value="todos" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             To-Do Lists ({checklists.length})
-          </TabsTrigger>
-          <TabsTrigger value="timeline" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-            Timeline
           </TabsTrigger>
           <TabsTrigger value="notes" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Notes
@@ -579,7 +619,10 @@ export default function ProjectDetail() {
             Chat
           </TabsTrigger>
           <TabsTrigger value="files" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-            Files ({files.length})
+            Audio Files
+          </TabsTrigger>
+          <TabsTrigger value="media" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Media
           </TabsTrigger>
           <TabsTrigger value="events" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Events ({events.length})
@@ -676,91 +719,96 @@ export default function ProjectDetail() {
                       <Progress value={progress} className="h-1.5 bg-zinc-800" />
                     </CardHeader>
                     <CardContent className="space-y-2">
-                      {checklist.items?.map((item, index) => (
-                        <div
-                          key={index}
-                          className="flex items-start gap-3 p-3 rounded-lg hover:bg-zinc-800/50 border border-transparent hover:border-zinc-700"
-                        >
-                          <Checkbox
-                            checked={item.is_done}
-                            onCheckedChange={() => toggleChecklistItem(checklist, index)}
-                            className="border-zinc-600 data-[state=checked]:bg-amber-500 data-[state=checked]:border-amber-500 mt-0.5"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <h4 className={cn(
-                              "text-sm font-medium",
-                              item.is_done ? "text-zinc-500 line-through" : "text-zinc-300"
-                            )}>
-                              {item.title}
-                            </h4>
-                            {item.description && (
-                              <p className="text-xs text-zinc-500 mt-1">{item.description}</p>
-                            )}
-                            <div className="flex items-center gap-3 mt-2 text-xs">
-                              {item.status && (
-                                <Badge className={cn("text-xs", getStatusColor(item.status))}>
-                                  {item.status.replace("_", " ")}
-                                </Badge>
-                              )}
-                              {item.priority && (
-                                <Badge className={cn("text-xs", getPriorityColor(item.priority))}>
-                                  {item.priority}
-                                </Badge>
-                              )}
-                              {item.assigned_to_name && (
-                                <span className="text-zinc-500">
-                                  Assigned to: {item.assigned_to_name}
-                                </span>
-                                )}
-                                {item.due_date && (
-                                <span className="text-zinc-500 flex items-center gap-1">
-                                  <Calendar className="h-3 w-3" />
-                                  {format(new Date(item.due_date), "MMM d")}
-                                </span>
-                                )}
-                                {item.depends_on && item.depends_on.length > 0 && (
-                                <span className="text-zinc-500">
-                                  Depends on: {item.depends_on.map(idx => `#${idx + 1}`).join(", ")}
-                                </span>
-                                )}
-                                </div>
-                          </div>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white h-8 w-8">
-                                <MoreVertical className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
-                              <DropdownMenuItem
-                                onClick={() => handleEditChecklistItem(checklist, index)}
-                                className="text-zinc-300 hover:text-white hover:bg-zinc-800"
-                              >
-                                <Edit className="h-4 w-4 mr-2" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => deleteChecklistItem(checklist, index)}
-                                className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
-                              >
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      ))}
+                      <DragDropContext onDragEnd={(result) => handleDragEnd(result, checklist.id)}>
+                        <Droppable droppableId={checklist.id}>
+                          {(provided) => (
+                            <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-2">
+                              {checklist.items?.map((item, index) => (
+                                <Draggable key={index} draggableId={`${checklist.id}-${index}`} index={index}>
+                                  {(provided) => (
+                                    <div
+                                      ref={provided.innerRef}
+                                      {...provided.draggableProps}
+                                      {...provided.dragHandleProps}
+                                      className="flex items-start gap-3 p-3 rounded-lg hover:bg-zinc-800/50 border border-transparent hover:border-zinc-700"
+                                    >
+                                      <Checkbox
+                                        checked={item.is_done}
+                                        onCheckedChange={() => toggleChecklistItem(checklist, index)}
+                                        className="border-zinc-600 data-[state=checked]:bg-amber-500 data-[state=checked]:border-amber-500 mt-0.5"
+                                      />
+                                      <div className="flex-1 min-w-0">
+                                        <h4 className={cn(
+                                          "text-sm font-medium",
+                                          item.is_done ? "text-zinc-500 line-through" : "text-zinc-300"
+                                        )}>
+                                          {item.title}
+                                        </h4>
+                                        {item.description && (
+                                          <p className="text-xs text-zinc-500 mt-1">{item.description}</p>
+                                        )}
+                                        <div className="flex items-center gap-3 mt-2 text-xs flex-wrap">
+                                          {item.status && (
+                                            <Badge className={cn("text-xs", getStatusColor(item.status))}>
+                                              {item.status.replace("_", " ")}
+                                            </Badge>
+                                          )}
+                                          {item.priority && (
+                                            <Badge className={cn("text-xs", getPriorityColor(item.priority))}>
+                                              {item.priority}
+                                            </Badge>
+                                          )}
+                                          {item.assigned_to_name && (
+                                            <span className="text-zinc-500">
+                                              {item.assigned_to_name}
+                                            </span>
+                                          )}
+                                          {item.due_date && (
+                                            <span className="text-zinc-500 flex items-center gap-1">
+                                              <Calendar className="h-3 w-3" />
+                                              {format(new Date(item.due_date), "MMM d")}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                          <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white h-8 w-8">
+                                            <MoreVertical className="h-4 w-4" />
+                                          </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
+                                          <DropdownMenuItem
+                                            onClick={() => handleEditChecklistItem(checklist, index)}
+                                            className="text-zinc-300 hover:text-white hover:bg-zinc-800"
+                                          >
+                                            <Edit className="h-4 w-4 mr-2" />
+                                            Edit
+                                          </DropdownMenuItem>
+                                          <DropdownMenuItem
+                                            onClick={() => deleteChecklistItem(checklist, index)}
+                                            className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
+                                          >
+                                            <Trash2 className="h-4 w-4 mr-2" />
+                                            Delete
+                                          </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                      </DropdownMenu>
+                                    </div>
+                                  )}
+                                </Draggable>
+                              ))}
+                              {provided.placeholder}
+                            </div>
+                          )}
+                        </Droppable>
+                      </DragDropContext>
                     </CardContent>
                   </Card>
                 );
               })}
             </div>
           )}
-        </TabsContent>
-
-        {/* Timeline Tab */}
-        <TabsContent value="timeline" className="space-y-4">
-          <GanttChart checklists={checklists} />
         </TabsContent>
 
         {/* Notes Tab */}
@@ -775,283 +823,17 @@ export default function ProjectDetail() {
 
         {/* Files Tab */}
         <TabsContent value="files" className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h2 className="text-lg font-semibold text-white">Files & Assets</h2>
-            <div className="flex items-center gap-3">
-              <Select value={fileCategory} onValueChange={setFileCategory}>
-                <SelectTrigger className="w-40 bg-zinc-800 border-zinc-700 text-white">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-zinc-900 border-zinc-800">
-                  <SelectItem value="DEMO" className="text-zinc-300">Demo</SelectItem>
-                  <SelectItem value="MIX" className="text-zinc-300">Mix</SelectItem>
-                  <SelectItem value="MASTER" className="text-zinc-300">Master</SelectItem>
-                  <SelectItem value="APPROVED" className="text-zinc-300">✓ Approved for Release</SelectItem>
-                  <SelectItem value="STEM" className="text-zinc-300">Stem</SelectItem>
-                  <SelectItem value="ARTWORK" className="text-zinc-300">Artwork</SelectItem>
-                  <SelectItem value="VIDEO" className="text-zinc-300">Video</SelectItem>
-                  <SelectItem value="OTHER" className="text-zinc-300">Other</SelectItem>
-                </SelectContent>
-              </Select>
-              <label>
-                <input
-                  type="file"
-                  multiple
-                  onChange={handleFileUpload}
-                  className="hidden"
-                  accept="audio/*,image/*,video/*,.pdf"
-                />
-                <Button className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black cursor-pointer">
-                  <Upload className="h-4 w-4 mr-2" />
-                  Upload
-                </Button>
-              </label>
-            </div>
-          </div>
+          <FileColumnsView 
+            files={files.filter(f => ["DEMO", "MIX", "MASTER", "APPROVED"].includes(f.type))} 
+            projectId={projectId} 
+            onUpload={handleFileUploadWrapper}
+            isUploading={isUploadingFile}
+          />
+        </TabsContent>
 
-          {files.length === 0 ? (
-            <Card className="bg-zinc-900/50 border-zinc-800">
-              <CardContent className="flex flex-col items-center justify-center py-12">
-                <FileText className="h-12 w-12 text-zinc-700 mb-3" />
-                <p className="text-zinc-500">No files uploaded</p>
-              </CardContent>
-            </Card>
-          ) : (
-            <>
-              {/* Demos Section */}
-              {files.filter(f => f.type === "DEMO").length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">Demos</h3>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {files.filter(f => f.type === "DEMO").map((file) => (
-                      <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700">
-                        <CardContent className="p-4 space-y-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-3 flex-1 min-w-0">
-                              <div className="p-2 rounded-lg bg-blue-500/10">
-                                <FileText className="h-5 w-5 text-blue-400" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-medium text-white truncate">{file.file_name}</p>
-                                <p className="text-xs text-zinc-500">{file.version_label || "v1"}</p>
-                                {file.notes && <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{file.notes}</p>}
-                              </div>
-                            </div>
-                            <a href={file.file_url} target="_blank" rel="noopener noreferrer">
-                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
-                                <ExternalLink className="h-4 w-4" />
-                              </Button>
-                            </a>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setShowComments(showComments === file.id ? null : file.id)}
-                              className="text-zinc-500 hover:text-white"
-                            >
-                              <MessageSquare className="h-4 w-4" />
-                            </Button>
-                          </div>
-                          <MediaPlayer file={file} />
-                          {showComments === file.id && (
-                            <div className="mt-3">
-                              <CommentSection fileId={file.id} projectId={projectId} />
-                            </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Mixes Section */}
-              {files.filter(f => f.type === "MIX").length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">Mixes</h3>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {files.filter(f => f.type === "MIX").map((file) => (
-                      <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700">
-                        <CardContent className="p-4 space-y-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-3 flex-1 min-w-0">
-                              <div className="p-2 rounded-lg bg-purple-500/10">
-                                <FileText className="h-5 w-5 text-purple-400" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-medium text-white truncate">{file.file_name}</p>
-                                <p className="text-xs text-zinc-500">{file.version_label || "v1"}</p>
-                                {file.notes && <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{file.notes}</p>}
-                              </div>
-                            </div>
-                            <a href={file.file_url} target="_blank" rel="noopener noreferrer">
-                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
-                                <ExternalLink className="h-4 w-4" />
-                              </Button>
-                            </a>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setShowComments(showComments === file.id ? null : file.id)}
-                              className="text-zinc-500 hover:text-white"
-                            >
-                              <MessageSquare className="h-4 w-4" />
-                            </Button>
-                          </div>
-                          <MediaPlayer file={file} />
-                          {showComments === file.id && (
-                            <div className="mt-3">
-                              <CommentSection fileId={file.id} projectId={projectId} />
-                            </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Masters Section */}
-              {files.filter(f => f.type === "MASTER").length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">Masters</h3>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {files.filter(f => f.type === "MASTER").map((file) => (
-                      <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-[#D4AF37]">
-                        <CardContent className="p-4 space-y-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-3 flex-1 min-w-0">
-                              <div className="p-2 rounded-lg bg-[#D4AF37]/10">
-                                <FileText className="h-5 w-5 text-[#D4AF37]" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-medium text-white truncate">{file.file_name}</p>
-                                <p className="text-xs text-zinc-500">{file.version_label || "v1"}</p>
-                                {file.notes && <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{file.notes}</p>}
-                              </div>
-                            </div>
-                            <a href={file.file_url} target="_blank" rel="noopener noreferrer">
-                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
-                                <ExternalLink className="h-4 w-4" />
-                              </Button>
-                            </a>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setShowComments(showComments === file.id ? null : file.id)}
-                              className="text-zinc-500 hover:text-white"
-                            >
-                              <MessageSquare className="h-4 w-4" />
-                            </Button>
-                          </div>
-                          <MediaPlayer file={file} />
-                          {showComments === file.id && (
-                            <div className="mt-3">
-                              <CommentSection fileId={file.id} projectId={projectId} />
-                            </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Approved for Release */}
-              {files.filter(f => f.type === "APPROVED").length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-emerald-400 uppercase tracking-wide flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4" />
-                    Approved for Release
-                  </h3>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {files.filter(f => f.type === "APPROVED").map((file) => (
-                      <Card key={file.id} className="bg-emerald-500/10 border-emerald-500/30 hover:border-emerald-500/50">
-                        <CardContent className="p-4 space-y-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-3 flex-1 min-w-0">
-                              <div className="p-2 rounded-lg bg-emerald-500/20">
-                                <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-medium text-white truncate">{file.file_name}</p>
-                                <p className="text-xs text-emerald-400">{file.version_label || "v1"}</p>
-                                {file.notes && <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{file.notes}</p>}
-                              </div>
-                            </div>
-                            <a href={file.file_url} target="_blank" rel="noopener noreferrer">
-                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
-                                <ExternalLink className="h-4 w-4" />
-                              </Button>
-                            </a>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setShowComments(showComments === file.id ? null : file.id)}
-                              className="text-zinc-500 hover:text-white"
-                            >
-                              <MessageSquare className="h-4 w-4" />
-                            </Button>
-                          </div>
-                          <MediaPlayer file={file} />
-                          {showComments === file.id && (
-                            <div className="mt-3">
-                              <CommentSection fileId={file.id} projectId={projectId} />
-                            </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Other Files */}
-              {files.filter(f => !["DEMO", "MIX", "MASTER"].includes(f.type)).length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">Other Files</h3>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {files.filter(f => !["DEMO", "MIX", "MASTER"].includes(f.type)).map((file) => (
-                      <Card key={file.id} className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700">
-                        <CardContent className="p-4 space-y-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-3 flex-1 min-w-0">
-                              <div className="p-2 rounded-lg bg-zinc-800">
-                                <FileText className="h-5 w-5 text-zinc-400" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-medium text-white truncate">{file.file_name}</p>
-                                <p className="text-xs text-zinc-500">{file.type} • {file.version_label || "v1"}</p>
-                                {file.notes && <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{file.notes}</p>}
-                              </div>
-                            </div>
-                            <a href={file.file_url} target="_blank" rel="noopener noreferrer">
-                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
-                                <ExternalLink className="h-4 w-4" />
-                              </Button>
-                            </a>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setShowComments(showComments === file.id ? null : file.id)}
-                              className="text-zinc-500 hover:text-white"
-                            >
-                              <MessageSquare className="h-4 w-4" />
-                            </Button>
-                          </div>
-                          <MediaPlayer file={file} />
-                          {showComments === file.id && (
-                            <div className="mt-3">
-                              <CommentSection fileId={file.id} projectId={projectId} />
-                            </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
+        {/* Media Tab */}
+        <TabsContent value="media" className="space-y-4">
+          <MediaTab projectId={projectId} artistId={project?.artist_id} />
         </TabsContent>
 
         {/* Collaborators Tab */}
