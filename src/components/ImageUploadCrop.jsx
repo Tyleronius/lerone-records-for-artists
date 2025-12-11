@@ -165,6 +165,11 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
       ctx.closePath();
       ctx.clip();
 
+      // Apply rotation
+      ctx.translate(size / 2, size / 2);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.translate(-size / 2, -size / 2);
+
       // Calculate scaled dimensions
       const scaledWidth = img.width * zoom;
       const scaledHeight = img.height * zoom;
@@ -176,6 +181,9 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
       // Draw the image (clipped to circle)
       ctx.drawImage(img, drawX, drawY, scaledWidth, scaledHeight);
       ctx.restore();
+
+      // Apply filters
+      applyFiltersToCanvas(ctx, size, size);
 
       canvas.toBlob(async (blob) => {
         const file = new File([blob], "profile.jpg", { type: "image/jpeg" });
