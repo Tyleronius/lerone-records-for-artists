@@ -41,6 +41,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import ImageUploadCrop from "@/components/ImageUploadCrop";
 
 export default function Team() {
   const [search, setSearch] = useState("");

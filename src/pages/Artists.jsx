@@ -42,6 +42,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import ImageUploadCrop from "@/components/ImageUploadCrop";
 
 export default function Artists() {
   const [search, setSearch] = useState("");
