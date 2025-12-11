@@ -279,23 +279,145 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
                 </svg>
               </div>
             </div>
-            <div className="space-y-3 max-w-md mx-auto">
-              <div className="flex items-center gap-3">
-                <ZoomOut className="h-4 w-4 text-zinc-400" />
-                <Slider
-                  value={[zoom]}
-                  onValueChange={(v) => setZoom(v[0])}
-                  min={0.1}
-                  max={5}
-                  step={0.05}
-                  className="flex-1"
-                />
-                <ZoomIn className="h-4 w-4 text-zinc-400" />
-              </div>
-              <p className="text-xs text-zinc-500 text-center">
-                Drag to reposition • Scroll or use slider to zoom
-              </p>
-            </div>
+            
+            <Tabs defaultValue="transform" className="w-full max-w-2xl mx-auto">
+              <TabsList className="grid w-full grid-cols-2 bg-zinc-800">
+                <TabsTrigger value="transform" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+                  Transform
+                </TabsTrigger>
+                <TabsTrigger value="filters" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+                  Filters
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="transform" className="space-y-4 mt-4">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-zinc-400 text-sm">Zoom</Label>
+                    <span className="text-xs text-zinc-500">{Math.round(zoom * 100)}%</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <ZoomOut className="h-4 w-4 text-zinc-400" />
+                    <Slider
+                      value={[zoom]}
+                      onValueChange={(v) => setZoom(v[0])}
+                      min={0.1}
+                      max={5}
+                      step={0.05}
+                      className="flex-1"
+                    />
+                    <ZoomIn className="h-4 w-4 text-zinc-400" />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2">
+                  <div className="flex items-center gap-2">
+                    <Label className="text-zinc-400 text-sm">Rotation</Label>
+                    <span className="text-xs text-zinc-500">{rotation}°</span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleRotate}
+                    className="border-zinc-700 text-zinc-300 hover:text-white hover:bg-zinc-800"
+                  >
+                    <RotateCw className="h-4 w-4 mr-2" />
+                    Rotate 90°
+                  </Button>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
+                  <Label className="text-zinc-400 text-sm">Aspect Ratio Lock</Label>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAspectRatioLock(!aspectRatioLock)}
+                    className={cn(
+                      "border-zinc-700 hover:bg-zinc-800",
+                      aspectRatioLock ? "text-amber-500" : "text-zinc-500"
+                    )}
+                  >
+                    {aspectRatioLock ? (
+                      <>
+                        <Lock className="h-4 w-4 mr-2" />
+                        Locked
+                      </>
+                    ) : (
+                      <>
+                        <Unlock className="h-4 w-4 mr-2" />
+                        Unlocked
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                <p className="text-xs text-zinc-500 text-center pt-2">
+                  Drag to reposition • Scroll to zoom • Aspect ratio {aspectRatioLock ? 'locked' : 'unlocked'}
+                </p>
+              </TabsContent>
+
+              <TabsContent value="filters" className="space-y-4 mt-4">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-zinc-400 text-sm">Brightness</Label>
+                    <span className="text-xs text-zinc-500">{brightness}%</span>
+                  </div>
+                  <Slider
+                    value={[brightness]}
+                    onValueChange={(v) => setBrightness(v[0])}
+                    min={0}
+                    max={200}
+                    step={1}
+                    className="flex-1"
+                  />
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-zinc-400 text-sm">Contrast</Label>
+                    <span className="text-xs text-zinc-500">{contrast}%</span>
+                  </div>
+                  <Slider
+                    value={[contrast]}
+                    onValueChange={(v) => setContrast(v[0])}
+                    min={0}
+                    max={200}
+                    step={1}
+                    className="flex-1"
+                  />
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-zinc-400 text-sm">Saturation</Label>
+                    <span className="text-xs text-zinc-500">{saturation}%</span>
+                  </div>
+                  <Slider
+                    value={[saturation]}
+                    onValueChange={(v) => setSaturation(v[0])}
+                    min={0}
+                    max={200}
+                    step={1}
+                    className="flex-1"
+                  />
+                </div>
+
+                <div className="flex justify-center pt-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setBrightness(100);
+                      setContrast(100);
+                      setSaturation(100);
+                    }}
+                    className="border-zinc-700 text-zinc-400 hover:text-white hover:bg-zinc-800"
+                  >
+                    Reset Filters
+                  </Button>
+                </div>
+              </TabsContent>
+            </Tabs>
           </div>
           <DialogFooter>
             <Button
