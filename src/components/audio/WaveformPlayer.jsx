@@ -128,24 +128,25 @@ export default function WaveformPlayer({
         </div>
       </div>
 
-      <div className="relative">
-        <div ref={waveformRef} className="w-full" />
+      <div className="relative" style={{ height: '80px' }}>
+        <div ref={waveformRef} className="w-full absolute inset-0" />
         
         {/* Comment Markers on Waveform */}
-        {comments.length > 0 && duration > 0 && (
-          <div className="absolute inset-0 pointer-events-none">
+        {comments.length > 0 && duration > 1 && (
+          <div className="absolute inset-0 pointer-events-none z-10">
             {comments.map((comment, idx) => {
               const position = (comment.timestamp / duration) * 100;
+              console.log('Rendering marker at position:', position, 'for timestamp:', comment.timestamp, 'duration:', duration);
               return (
                 <div
                   key={idx}
-                  className="absolute top-0 bottom-0 pointer-events-auto group"
-                  style={{ left: `${position}%` }}
+                  className="absolute top-0 h-full pointer-events-auto group"
+                  style={{ left: `${position}%`, width: '2px' }}
                 >
                   <div className="relative h-full">
-                    <div className="absolute top-0 bottom-0 w-0.5 bg-amber-500/60 group-hover:bg-amber-400" />
+                    <div className="absolute top-0 h-full w-0.5 bg-amber-500/80 group-hover:bg-amber-400 group-hover:w-1" />
                     <div 
-                      className="absolute -top-1 -left-2 w-4 h-4 cursor-pointer"
+                      className="absolute -top-2 -left-3 w-6 h-6 cursor-pointer z-20"
                       onClick={() => {
                         if (wavesurferRef.current && duration > 0) {
                           const seekValue = comment.timestamp / duration;
@@ -154,18 +155,21 @@ export default function WaveformPlayer({
                           }
                         }
                       }}
-                      title={`${comment.user_name}: ${comment.content}`}
                     >
-                      <MessageSquare className="h-4 w-4 text-amber-500 drop-shadow-lg group-hover:text-amber-400 group-hover:scale-110 transition-all" />
+                      <MessageSquare className="h-5 w-5 text-amber-500 drop-shadow-[0_2px_8px_rgba(217,119,6,0.5)] group-hover:text-amber-400 group-hover:scale-125 transition-all fill-amber-500/20" />
                     </div>
                     
                     {/* Tooltip on hover */}
-                    <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-48 p-2 bg-zinc-900 border border-amber-500/30 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 shadow-xl">
+                    <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-56 p-3 bg-zinc-900/95 backdrop-blur-sm border border-amber-500/50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-30 shadow-2xl">
                       <div className="text-xs">
-                        <p className="font-medium text-amber-400">{comment.user_name}</p>
-                        <p className="text-zinc-300 mt-1">{comment.content}</p>
-                        <p className="text-zinc-600 mt-1">{formatTime(comment.timestamp)}</p>
+                        <div className="flex items-center justify-between mb-1">
+                          <p className="font-semibold text-amber-400">{comment.user_name}</p>
+                          <p className="text-amber-500/70 font-mono">{formatTime(comment.timestamp)}</p>
+                        </div>
+                        <p className="text-zinc-200 leading-relaxed">{comment.content}</p>
                       </div>
+                      {/* Arrow pointing down */}
+                      <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-zinc-900/95 border-r border-b border-amber-500/50 rotate-45" />
                     </div>
                   </div>
                 </div>
