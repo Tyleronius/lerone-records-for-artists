@@ -177,7 +177,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
       </div>
 
       {/* Main Columns Row */}
-      <div className="flex flex-wrap gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-6 gap-4">
         {MAIN_COLUMNS.map((column) => {
           const columnFiles = files.filter(f => f.type === column.id);
           const isExpanded = expandedColumnId === column.id;
@@ -187,13 +187,13 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
             <Card 
               key={column.id} 
               className={cn(
-                "border-2 transition-all duration-2000 ease-in-out flex-shrink-0",
+                "border-2 transition-all duration-2000 ease-in-out",
                 column.color,
                 isExpanded 
-                  ? "w-full lg:w-[calc(66.666%-0.5rem)] min-h-[600px]" 
+                  ? "lg:col-span-4 min-h-[600px]" 
                   : isAnotherMainColumnExpanded 
-                    ? "w-full md:w-[calc(50%-0.5rem)] lg:w-[calc(16.666%-0.5rem)] opacity-60" 
-                    : "w-full md:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.5rem)]"
+                    ? "lg:col-span-1 opacity-60" 
+                    : "lg:col-span-2"
               )}
             >
               <CardHeader className="pb-3">
