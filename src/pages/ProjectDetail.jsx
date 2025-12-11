@@ -815,7 +815,7 @@ export default function ProjectDetail() {
         {/* Files Tab */}
         <TabsContent value="files" className="space-y-4">
           <FileColumnsView 
-            files={files.filter(f => ["DEMO", "MIX", "MASTER", "APPROVED"].includes(f.type))} 
+            files={files.filter(f => f && f.type && ["DEMO", "MIX", "MASTER", "APPROVED"].includes(f.type))} 
             projectId={projectId} 
             onUpload={handleFileUploadWrapper}
             isUploading={isUploadingFile}
