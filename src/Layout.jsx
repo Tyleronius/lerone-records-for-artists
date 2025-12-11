@@ -248,10 +248,12 @@ function LayoutContent({ children, currentPageName }) {
   );
 }
 
-export default function Layout({ children, currentPageName }) {
+const Layout = ({ children, currentPageName }) => {
   return (
     <AppContextProvider>
       <LayoutContent children={children} currentPageName={currentPageName} />
     </AppContextProvider>
   );
-}
+};
+
+export default Layout;
