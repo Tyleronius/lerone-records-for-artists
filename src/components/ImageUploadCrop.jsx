@@ -252,13 +252,14 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
                   src={previewUrl}
                   alt="Preview"
                   style={{
-                    transform: `translate(-50%, -50%) translate(${position.x}px, ${position.y}px) scale(${zoom})`,
+                    transform: `translate(-50%, -50%) translate(${position.x}px, ${position.y}px) scale(${zoom}) rotate(${rotation}deg)`,
                     position: 'absolute',
                     top: '50%',
                     left: '50%',
                     cursor: isDragging ? 'grabbing' : 'grab',
                     userSelect: 'none',
-                    pointerEvents: 'auto'
+                    pointerEvents: 'auto',
+                    filter: `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`
                   }}
                   className="select-none"
                   draggable={false}
