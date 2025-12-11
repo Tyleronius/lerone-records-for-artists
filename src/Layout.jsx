@@ -121,9 +121,9 @@ export default function Layout({ children, currentPageName }) {
             </Button>
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#D4AF37] to-[#C9A66C] flex items-center justify-center">
-                <span className="text-white font-bold text-sm">L</span>
+                <span className="text-white font-bold text-[10px]">CHIC</span>
               </div>
-              <span className="font-bold text-white tracking-tight">LERONE</span>
+              <span className="font-bold text-white tracking-tight">CHIC</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -152,10 +152,10 @@ export default function Layout({ children, currentPageName }) {
           <div className="p-6 border-b border-zinc-800">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#C9A66C] flex items-center justify-center shadow-lg shadow-[#D4AF37]/20">
-                <span className="text-white font-bold text-lg">L</span>
+                <span className="text-white font-bold text-xs">CHIC</span>
               </div>
               <div>
-                <h1 className="font-bold text-white tracking-tight text-lg">LERONE</h1>
+                <h1 className="font-bold text-white tracking-tight text-lg">CHIC</h1>
                 <p className="text-xs text-zinc-500 tracking-widest">RECORDS</p>
               </div>
             </div>
