@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Upload, Loader2, ThumbsUp, ThumbsDown, ExternalLink, Trash2 } from "lucide-react";
+import { Upload, Loader2, ThumbsUp, ExternalLink, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -13,8 +13,22 @@ export default function MediaTab({ projectId, artistId }) {
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isUploadingSocial, setIsUploadingSocial] = useState(false);
   const [socialCaption, setSocialCaption] = useState("");
+  const [user, setUser] = useState(null);
 
   const queryClient = useQueryClient();
+
+  React.useEffect(() => {
+    loadUser();
+  }, []);
+
+  const loadUser = async () => {
+    try {
+      const userData = await base44.auth.me();
+      setUser(userData);
+    } catch (e) {
+      console.log("Not logged in");
+    }
+  };
 
   const { data: coverArt = [] } = useQuery({
     queryKey: ["coverArt", projectId],
@@ -100,7 +114,8 @@ export default function MediaTab({ projectId, artistId }) {
           file_url,
           file_name: file.name,
           file_size: file.size,
-          notes: socialCaption
+          notes: socialCaption,
+          votes: []
         });
       }
       setSocialCaption("");
@@ -112,33 +127,38 @@ export default function MediaTab({ projectId, artistId }) {
     }
   };
 
-  const handleVote = async (file, voteType) => {
-    const votes = file.notes ? JSON.parse(file.notes).votes || {} : {};
+  const handleVote = async (file, vote) => {
     const user = await base44.auth.me();
-    const userVotes = votes[user.id] || {};
+    const votes = file.votes || [];
+    const existingVoteIndex = votes.findIndex(v => v.user_id === user.id);
     
-    // Toggle vote
-    const newUserVotes = { ...userVotes, [voteType]: !userVotes[voteType] };
-    const newVotes = { ...votes, [user.id]: newUserVotes };
-    
+    let newVotes;
+    if (existingVoteIndex !== -1) {
+      if (votes[existingVoteIndex].vote === vote) {
+        newVotes = votes.filter((_, i) => i !== existingVoteIndex);
+      } else {
+        newVotes = [...votes];
+        newVotes[existingVoteIndex] = { user_id: user.id, user_name: user.full_name || user.email, vote };
+      }
+    } else {
+      newVotes = [...votes, { user_id: user.id, user_name: user.full_name || user.email, vote }];
+    }
+
     await updateFileMutation.mutateAsync({
       id: file.id,
-      data: { ...file, notes: JSON.stringify({ votes: newVotes }) }
+      data: { votes: newVotes }
     });
   };
 
   const getVoteCounts = (file) => {
-    if (!file.notes) return { thumbsUp: 0, thumbsDown: 0, doubleThumbsUp: 0 };
-    const votes = JSON.parse(file.notes).votes || {};
-    
-    let thumbsUp = 0, thumbsDown = 0, doubleThumbsUp = 0;
-    Object.values(votes).forEach(userVotes => {
-      if (userVotes.thumbsUp) thumbsUp++;
-      if (userVotes.thumbsDown) thumbsDown++;
-      if (userVotes.doubleThumbsUp) doubleThumbsUp++;
-    });
-    
-    return { thumbsUp, thumbsDown, doubleThumbsUp };
+    const votes = file.votes || [];
+    const approved = votes.filter(v => v.vote === "approved").length;
+    return approved;
+  };
+
+  const hasUserVoted = (file, user) => {
+    if (!user || !file.votes) return false;
+    return file.votes.some(v => v.user_id === user.id && v.vote === "approved");
   };
 
   return (
@@ -183,7 +203,7 @@ export default function MediaTab({ projectId, artistId }) {
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {coverArt.map((file) => {
-                const counts = getVoteCounts(file);
+                const voteCount = getVoteCounts(file);
                 return (
                   <div key={file.id} className="relative group">
                     <div className="aspect-square overflow-hidden rounded-lg border-2 border-zinc-700 hover:border-zinc-600">
@@ -205,36 +225,24 @@ export default function MediaTab({ projectId, artistId }) {
                     </div>
                     <div className="mt-2 space-y-2">
                       <p className="text-xs text-zinc-400 truncate">{file.file_name}</p>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleVote(file, "doubleThumbsUp")}
-                          className="flex-1 h-8 border-zinc-700 hover:border-green-500 hover:bg-green-500/10"
-                        >
-                          <ThumbsUp className="h-3 w-3 mr-1" />
-                          <ThumbsUp className="h-3 w-3 mr-1 -ml-2" />
-                          <span className="text-xs">{counts.doubleThumbsUp}</span>
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleVote(file, "thumbsUp")}
-                          className="flex-1 h-8 border-zinc-700 hover:border-blue-500 hover:bg-blue-500/10"
-                        >
-                          <ThumbsUp className="h-3 w-3 mr-1" />
-                          <span className="text-xs">{counts.thumbsUp}</span>
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleVote(file, "thumbsDown")}
-                          className="flex-1 h-8 border-zinc-700 hover:border-red-500 hover:bg-red-500/10"
-                        >
-                          <ThumbsDown className="h-3 w-3 mr-1" />
-                          <span className="text-xs">{counts.thumbsDown}</span>
-                        </Button>
-                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          const user = await base44.auth.me();
+                          handleVote(file, "approved");
+                        }}
+                        className={cn(
+                          "w-full h-8",
+                          (async () => {
+                            const user = await base44.auth.me();
+                            return hasUserVoted(file, user);
+                          })() ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40" : "border-zinc-700 hover:border-emerald-500 hover:bg-emerald-500/10"
+                        )}
+                      >
+                        <ThumbsUp className="h-3 w-3 mr-1" />
+                        <span className="text-xs">{voteCount}</span>
+                      </Button>
                     </div>
                   </div>
                 );
@@ -291,47 +299,65 @@ export default function MediaTab({ projectId, artistId }) {
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {socialMedia.map((file) => (
-                <div key={file.id} className="relative group">
-                  <div className="aspect-square overflow-hidden rounded-lg border border-zinc-700 hover:border-zinc-600">
-                    {file.file_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-                      <img
-                        src={file.file_url}
-                        alt={file.file_name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <video
-                        src={file.file_url}
-                        className="w-full h-full object-cover"
-                        controls
-                      />
-                    )}
-                  </div>
-                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
-                    <a href={file.file_url} target="_blank" rel="noopener noreferrer">
+              {socialMedia.map((file) => {
+                const voteCount = getVoteCounts(file);
+                const userVoted = hasUserVoted(file, user);
+                return (
+                  <div key={file.id} className="relative group">
+                    <div className="aspect-square overflow-hidden rounded-lg border border-zinc-700 hover:border-zinc-600">
+                      {file.file_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
+                        <img
+                          src={file.file_url}
+                          alt={file.file_name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <video
+                          src={file.file_url}
+                          className="w-full h-full object-cover"
+                          controls
+                        />
+                      )}
+                    </div>
+                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                      <a href={file.file_url} target="_blank" rel="noopener noreferrer">
+                        <Button
+                          size="icon"
+                          variant="secondary"
+                          className="h-7 w-7 bg-zinc-900/90 hover:bg-zinc-800"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                        </Button>
+                      </a>
                       <Button
                         size="icon"
                         variant="secondary"
-                        className="h-7 w-7 bg-zinc-900/90 hover:bg-zinc-800"
+                        onClick={() => deleteFileMutation.mutate(file.id)}
+                        className="h-7 w-7 bg-zinc-900/90 hover:bg-red-500"
                       >
-                        <ExternalLink className="h-3 w-3" />
+                        <Trash2 className="h-3 w-3" />
                       </Button>
-                    </a>
-                    <Button
-                      size="icon"
-                      variant="secondary"
-                      onClick={() => deleteFileMutation.mutate(file.id)}
-                      className="h-7 w-7 bg-zinc-900/90 hover:bg-red-500"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
+                    </div>
+                    <div className="mt-2 space-y-2">
+                      {file.notes && (
+                        <p className="text-xs text-zinc-400 line-clamp-2">{file.notes}</p>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleVote(file, "approved")}
+                        className={cn(
+                          "w-full h-8",
+                          userVoted ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40" : "border-zinc-700 hover:border-emerald-500 hover:bg-emerald-500/10"
+                        )}
+                      >
+                        <ThumbsUp className="h-3 w-3 mr-1" />
+                        <span className="text-xs">{voteCount}</span>
+                      </Button>
+                    </div>
                   </div>
-                  {file.notes && (
-                    <p className="mt-2 text-xs text-zinc-400 line-clamp-2">{file.notes}</p>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>
