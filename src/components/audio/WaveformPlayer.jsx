@@ -23,6 +23,10 @@ export default function WaveformPlayer({
   const [showCommentMarkers, setShowCommentMarkers] = useState(true);
 
   useEffect(() => {
+    console.log('WaveformPlayer received comments:', comments, 'Duration:', duration);
+  }, [comments, duration]);
+
+  useEffect(() => {
     if (!waveformRef.current) return;
 
     const isWav = file.file_url.match(/\.wav$/i);
