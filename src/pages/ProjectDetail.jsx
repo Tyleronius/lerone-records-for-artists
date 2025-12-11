@@ -30,6 +30,7 @@ import ActivityFeed from "@/components/ActivityFeed";
 import GanttChart from "@/components/GanttChart";
 import ProjectNotes from "@/components/ProjectNotes";
 import ProjectChat from "@/components/ProjectChat";
+import CollaboratorManager from "@/components/project/CollaboratorManager";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -582,6 +583,9 @@ export default function ProjectDetail() {
           <TabsTrigger value="events" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Events ({events.length})
           </TabsTrigger>
+          <TabsTrigger value="collaborators" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Collaborators
+          </TabsTrigger>
           <TabsTrigger value="activity" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Activity
           </TabsTrigger>
@@ -1044,6 +1048,11 @@ export default function ProjectDetail() {
               )}
             </>
           )}
+        </TabsContent>
+
+        {/* Collaborators Tab */}
+        <TabsContent value="collaborators" className="space-y-4">
+          <CollaboratorManager projectId={projectId} artistId={project?.artist_id} />
         </TabsContent>
 
         {/* Activity Tab */}
