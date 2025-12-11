@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, MessageSquare, Upload, Loader2, ChevronDown, ChevronUp, ThumbsUp, GitCompare, Trash2, Plus } from "lucide-react";
+import { ExternalLink, MessageSquare, Upload, Loader2, ChevronDown, ChevronUp, ThumbsUp, ThumbsDown, GitCompare, Trash2, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import WaveformPlayer from "@/components/audio/WaveformPlayer";
@@ -95,14 +95,23 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
     },
   });
 
-  const getVoteCount = (file) => {
+  const getVoteCounts = (file) => {
     const votes = file.votes || [];
-    return votes.filter(v => v.vote === "approved").length;
+    const doubleThumbsUp = votes.filter(v => v.vote === "double_thumbs_up").length;
+    const thumbsUp = votes.filter(v => v.vote === "approved").length;
+    const thumbsDown = votes.filter(v => v.vote === "rejected").length;
+    return { doubleThumbsUp, thumbsUp, thumbsDown };
   };
 
-  const hasUserVoted = (file) => {
-    if (!user || !file.votes) return false;
-    return file.votes.some(v => v.user_id === user.id && v.vote === "approved");
+  const getUserVote = (file) => {
+    if (!user || !file.votes) return null;
+    const userVote = file.votes.find(v => v.user_id === user.id);
+    return userVote?.vote || null;
+  };
+
+  const getFileScore = (file) => {
+    const counts = getVoteCounts(file);
+    return (counts.doubleThumbsUp * 2) + counts.thumbsUp - counts.thumbsDown;
   };
 
   const deleteFileMutation = useMutation({
@@ -234,19 +243,46 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
           ) : null}
 
           {!isStem && user && (
-            <div className="p-2 rounded-lg bg-zinc-800/50 border border-zinc-700">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => voteOnFileMutation.mutate({ fileId: file.id, vote: "approved", file })}
-                className={cn(
-                  "w-full h-8 gap-2",
-                  hasUserVoted(file) ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "border-zinc-700 hover:border-emerald-500 hover:bg-emerald-500/10"
-                )}
-              >
-                <ThumbsUp className="h-4 w-4" />
-                <span className="text-xs">{getVoteCount(file)}</span>
-              </Button>
+            <div className="p-2 rounded-lg bg-zinc-800/50 border border-zinc-700 space-y-1">
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => voteOnFileMutation.mutate({ fileId: file.id, vote: "double_thumbs_up", file })}
+                  className={cn(
+                    "flex-1 h-7 gap-1",
+                    getUserVote(file) === "double_thumbs_up" ? "bg-amber-500/20 text-amber-400 border border-amber-500/40" : "hover:border-amber-500 hover:bg-amber-500/10"
+                  )}
+                >
+                  <ThumbsUp className="h-3 w-3" />
+                  <ThumbsUp className="h-3 w-3 -ml-2" />
+                  <span className="text-xs">{getVoteCounts(file).doubleThumbsUp}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => voteOnFileMutation.mutate({ fileId: file.id, vote: "approved", file })}
+                  className={cn(
+                    "flex-1 h-7 gap-1",
+                    getUserVote(file) === "approved" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "hover:border-emerald-500 hover:bg-emerald-500/10"
+                  )}
+                >
+                  <ThumbsUp className="h-3 w-3" />
+                  <span className="text-xs">{getVoteCounts(file).thumbsUp}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => voteOnFileMutation.mutate({ fileId: file.id, vote: "rejected", file })}
+                  className={cn(
+                    "flex-1 h-7 gap-1",
+                    getUserVote(file) === "rejected" ? "bg-red-500/20 text-red-400 border border-red-500/40" : "hover:border-red-500 hover:bg-red-500/10"
+                  )}
+                >
+                  <ThumbsDown className="h-3 w-3" />
+                  <span className="text-xs">{getVoteCounts(file).thumbsDown}</span>
+                </Button>
+              </div>
             </div>
           )}
         </div>
@@ -425,7 +461,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
                       No files yet
                     </div>
                   ) : (
-                    columnFiles.filter(f => f && f.file_name).map((file) => renderFileCard(file, column))
+                    [...columnFiles].sort((a, b) => getFileScore(b) - getFileScore(a)).filter(f => f && f.file_name).map((file) => renderFileCard(file, column))
                   )}
                 </div>
                 </CardContent>
@@ -515,7 +551,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
                   No stems yet
                 </div>
               ) : (
-                files.filter(f => f && f.type === STEM_COLUMN.id && f.file_name).map((file) => renderFileCard(file, STEM_COLUMN))
+                [...files].sort((a, b) => getFileScore(b) - getFileScore(a)).filter(f => f && f.type === STEM_COLUMN.id && f.file_name).map((file) => renderFileCard(file, STEM_COLUMN))
               )}
             </div>
           </CardContent>
