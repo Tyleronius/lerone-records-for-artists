@@ -168,12 +168,14 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
   };
 
   const renderFileCard = (file, column) => {
+    if (!file || !file.file_name) return null;
+    
     const votes = file.votes || [];
     const approvedVotes = votes.filter(v => v.vote === "approved").length;
     const rejectedVotes = votes.filter(v => v.vote === "rejected").length;
     const userVote = votes.find(v => v.user_id === user?.id);
     const isMastered = column.id === "MASTER";
-    const isAudio = file.file_name && file.file_name.match(/\.(mp3|wav|ogg|m4a)$/i);
+    const isAudio = file.file_name.match(/\.(mp3|wav|ogg|m4a)$/i);
     const fileComments = getFileComments(file.id);
     const allFileComments = comments.filter(c => c.file_id === file.id);
 
