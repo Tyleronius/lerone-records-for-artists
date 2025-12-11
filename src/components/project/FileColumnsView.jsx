@@ -378,7 +378,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
       {/* Main Columns Row */}
       <div className="grid grid-cols-1 lg:grid-cols-6 gap-4">
         {MAIN_COLUMNS.map((column) => {
-          const columnFiles = files.filter(f => f.type === column.id);
+          const columnFiles = files.filter(f => f && f.type === column.id && f.file_name);
           const isExpanded = expandedColumnId === column.id;
           const isAnotherMainColumnExpanded = expandedColumnId && !MAIN_COLUMNS.every(c => c.id !== expandedColumnId) && expandedColumnId !== column.id;
 
@@ -478,7 +478,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
                       No files yet
                     </div>
                   ) : (
-                    columnFiles.map((file) => renderFileCard(file, column))
+                    columnFiles.filter(f => f && f.file_name).map((file) => renderFileCard(file, column))
                   )}
                 </div>
                 </CardContent>
@@ -563,12 +563,12 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
 
             {/* Files Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-              {files.filter(f => f.type === STEM_COLUMN.id).length === 0 ? (
+              {files.filter(f => f && f.type === STEM_COLUMN.id && f.file_name).length === 0 ? (
                 <div className="col-span-full text-center py-8 text-zinc-600 text-xs">
                   No stems yet
                 </div>
               ) : (
-                files.filter(f => f.type === STEM_COLUMN.id).map((file) => renderFileCard(file, STEM_COLUMN))
+                files.filter(f => f && f.type === STEM_COLUMN.id && f.file_name).map((file) => renderFileCard(file, STEM_COLUMN))
               )}
             </div>
           </CardContent>
