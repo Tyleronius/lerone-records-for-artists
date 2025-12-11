@@ -165,24 +165,25 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
       ctx.closePath();
       ctx.clip();
 
-      // Apply rotation
+      // Move to center for transformations
       ctx.translate(size / 2, size / 2);
+      
+      // Apply rotation
       ctx.rotate((rotation * Math.PI) / 180);
-      ctx.translate(-size / 2, -size / 2);
+      
+      // Apply position offset (in rotated coordinate space)
+      ctx.translate(position.x, position.y);
 
       // Calculate scaled dimensions
       const scaledWidth = img.width * zoom;
       const scaledHeight = img.height * zoom;
       
-      // Calculate draw position to match the preview
-      const drawX = (size - scaledWidth) / 2 + position.x;
-      const drawY = (size - scaledHeight) / 2 + position.y;
-
-      // Draw the image (clipped to circle)
-      ctx.drawImage(img, drawX, drawY, scaledWidth, scaledHeight);
+      // Draw centered at origin (which is now at the transformed position)
+      ctx.drawImage(img, -scaledWidth / 2, -scaledHeight / 2, scaledWidth, scaledHeight);
+      
       ctx.restore();
 
-      // Apply filters
+      // Apply filters after drawing
       applyFiltersToCanvas(ctx, size, size);
 
       canvas.toBlob(async (blob) => {
