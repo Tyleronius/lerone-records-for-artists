@@ -119,11 +119,11 @@ export default function Layout({ children, currentPageName }) {
             >
               {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </Button>
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#D4AF37] to-[#C9A66C] flex items-center justify-center">
-                <span className="text-white font-bold text-[10px]">CHIC</span>
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#C9A66C] flex items-center justify-center border border-[#D4AF37]/20">
+                <span className="text-white font-light text-lg tracking-wider" style={{fontFamily: 'serif'}}>C</span>
               </div>
-              <span className="font-bold text-white tracking-tight">CHIC</span>
+              <span className="font-light text-white tracking-[0.15em] text-lg" style={{fontFamily: 'serif'}}>CHIC</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -149,14 +149,17 @@ export default function Layout({ children, currentPageName }) {
       >
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className="p-6 border-b border-zinc-800">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#C9A66C] flex items-center justify-center shadow-lg shadow-[#D4AF37]/20">
-                <span className="text-white font-bold text-xs">CHIC</span>
+          <div className="p-8 border-b border-zinc-800/50">
+            <div className="flex items-center gap-4">
+              <div className="relative w-12 h-12">
+                <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#D4AF37] via-[#E5C576] to-[#C9A66C] blur-md opacity-50"></div>
+                <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-[#D4AF37] to-[#C9A66C] flex items-center justify-center border border-[#D4AF37]/20">
+                  <span className="text-white font-light text-2xl tracking-wider" style={{fontFamily: 'serif'}}>C</span>
+                </div>
               </div>
               <div>
-                <h1 className="font-bold text-white tracking-tight text-lg">CHIC</h1>
-                <p className="text-xs text-zinc-500 tracking-widest">RECORDS</p>
+                <h1 className="font-light text-white tracking-[0.2em] text-xl" style={{fontFamily: 'serif'}}>CHIC</h1>
+                <p className="text-[10px] text-zinc-400 tracking-[0.3em] font-light mt-0.5">RECORDS</p>
               </div>
             </div>
           </div>
