@@ -18,6 +18,11 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
+  const [rotation, setRotation] = useState(0);
+  const [brightness, setBrightness] = useState(100);
+  const [contrast, setContrast] = useState(100);
+  const [saturation, setSaturation] = useState(100);
+  const [aspectRatioLock, setAspectRatioLock] = useState(true);
   const fileInputRef = useRef(null);
   const containerRef = useRef(null);
 
