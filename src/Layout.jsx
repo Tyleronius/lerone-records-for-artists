@@ -152,14 +152,12 @@ export default function Layout({ children, currentPageName }) {
           <div className="p-8 border-b border-zinc-800/50">
             <div className="flex items-center gap-4">
               <div className="relative w-12 h-12">
-                <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#D4AF37] via-[#E5C576] to-[#C9A66C] blur-md opacity-50"></div>
-                <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-[#D4AF37] to-[#C9A66C] flex items-center justify-center border border-[#D4AF37]/20">
-                  <span className="text-white font-light text-2xl tracking-wider" style={{fontFamily: 'serif'}}>C</span>
+                <div className="relative w-12 h-12 rounded-2xl bg-zinc-800 flex items-center justify-center border border-zinc-700">
+                  <span className="text-white font-light text-xl tracking-wider" style={{fontFamily: 'serif'}}>LR</span>
                 </div>
               </div>
               <div>
-                <h1 className="font-light text-white tracking-[0.2em] text-xl" style={{fontFamily: 'serif'}}>CHIC</h1>
-                <p className="text-[10px] text-zinc-400 tracking-[0.3em] font-light mt-0.5">RECORDS</p>
+                <h1 className="font-light text-white tracking-[0.2em] text-xl" style={{fontFamily: 'serif'}}>LERONE RECORDS</h1>
               </div>
             </div>
           </div>
