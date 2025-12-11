@@ -247,3 +247,11 @@ function LayoutContent({ children, currentPageName }) {
     </div>
   );
 }
+
+export default function Layout({ children, currentPageName }) {
+  return (
+    <AppContextProvider>
+      <LayoutContent children={children} currentPageName={currentPageName} />
+    </AppContextProvider>
+  );
+}
