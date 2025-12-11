@@ -332,7 +332,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
   };
 
   const handleCompareVersions = (columnType) => {
-    const columnFiles = files.filter(f => f.type === columnType);
+    const columnFiles = files.filter(f => f && f.type === columnType && f.file_name && f.file_url);
     if (columnFiles.length >= 2) {
       setComparisonFiles(columnFiles);
       setShowComparison(true);
