@@ -207,10 +207,6 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
     }
   };
 
-  const getFileComments = (fileId) => {
-    return comments.filter(c => c.file_id === fileId);
-  };
-
   const renderFileCard = (file, column) => {
     if (!file || !file.file_name) return null;
 
