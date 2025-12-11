@@ -18,7 +18,7 @@ export default function WaveformPlayer({
   const wavesurferRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [duration, setDuration] = useState(1);
 
   useEffect(() => {
     if (!waveformRef.current) return;
@@ -39,13 +39,18 @@ export default function WaveformPlayer({
     wavesurfer.load(file.file_url);
 
     wavesurfer.on("ready", () => {
-      setDuration(wavesurfer.getDuration());
+      const dur = wavesurfer.getDuration();
+      if (isFinite(dur) && dur > 0) {
+        setDuration(dur);
+      }
     });
 
     wavesurfer.on("audioprocess", () => {
       const time = wavesurfer.getCurrentTime();
-      setCurrentTime(time);
-      if (onTimeUpdate) onTimeUpdate(time);
+      if (isFinite(time)) {
+        setCurrentTime(time);
+        if (onTimeUpdate) onTimeUpdate(time);
+      }
     });
 
     wavesurfer.on("play", () => setIsPlaying(true));
@@ -146,8 +151,8 @@ export default function WaveformPlayer({
         <span className="text-xs text-zinc-400 w-12">{formatTime(currentTime)}</span>
 
         <Slider
-          value={[currentTime]}
-          max={duration || 100}
+          value={[isFinite(currentTime) ? currentTime : 0]}
+          max={isFinite(duration) && duration > 0 ? duration : 100}
           step={0.1}
           onValueChange={handleSeek}
           className="flex-1"

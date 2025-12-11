@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export default function MediaPlayer({ file }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [duration, setDuration] = useState(1);
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const mediaRef = useRef(null);
