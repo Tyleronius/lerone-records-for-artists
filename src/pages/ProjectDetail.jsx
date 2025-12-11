@@ -465,6 +465,15 @@ export default function ProjectDetail() {
     return colors[status] || colors.NOT_STARTED;
   };
 
+  const getPriorityColor = (priority) => {
+    const colors = {
+      HIGH: "bg-red-500/20 text-red-400 border-red-500/30",
+      MEDIUM: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+      LOW: "bg-green-500/20 text-green-400 border-green-500/30",
+    };
+    return colors[priority] || colors.MEDIUM;
+  };
+
   const getStatusIcon = (status) => {
     switch (status) {
       case "DONE":
@@ -564,7 +573,7 @@ export default function ProjectDetail() {
         {/* To-Do Lists Tab */}
         <TabsContent value="todos" className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
-            <h2 className="text-lg font-semibold text-white">Checklists</h2>
+            <h2 className="text-lg font-semibold text-white">To-Do Lists</h2>
             <div className="flex items-center gap-2">
               <Button
                 onClick={generateAIChecklist}
