@@ -132,34 +132,6 @@ function LayoutContent({ children, currentPageName }) {
             </div>
           </div>
 
-          {/* Artist Selector (for non-admins or quick access) */}
-          {artists.length > 0 && (
-                            <div className="px-4 py-4 border-b border-zinc-800">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    className="w-full justify-between bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-800"
-                                  >
-                                    <span className="truncate">{selectedArtist?.stage_name || "Select Artist"}</span>
-                                    <ChevronDown className="h-4 w-4 text-zinc-500" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent className="w-64 bg-zinc-900 border-zinc-800">
-                                  {artists.map((artist) => (
-                                    <DropdownMenuItem
-                                      key={artist.id}
-                                      onClick={() => setSelectedArtist(artist)}
-                                      className="text-zinc-300 hover:text-white hover:bg-zinc-800 cursor-pointer"
-                                    >
-                                      {artist.stage_name}
-                                    </DropdownMenuItem>
-                                  ))}
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                          )}
-
           {/* Navigation */}
           <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
             {filteredNav.map((item) => {
