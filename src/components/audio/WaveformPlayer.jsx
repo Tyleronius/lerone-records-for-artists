@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
-import { Play, Pause, Plus } from "lucide-react";
+import { Play, Pause } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
@@ -10,8 +10,6 @@ export default function WaveformPlayer({
   isActive, 
   onTimeUpdate, 
   syncTime,
-  onAddComment,
-  comments = [],
   color = "#D4AF37"
 }) {
   const waveformRef = useRef(null);
@@ -86,15 +84,9 @@ export default function WaveformPlayer({
         wavesurferRef.current.seekTo(seekValue);
       }
     }
-  };
+    };
 
-  const handleAddCommentClick = () => {
-    if (onAddComment) {
-      onAddComment(currentTime);
-    }
-  };
-
-  const formatTime = (seconds) => {
+    const formatTime = (seconds) => {
     if (!seconds || isNaN(seconds)) return "0:00";
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
@@ -120,27 +112,6 @@ export default function WaveformPlayer({
 
       <div ref={waveformRef} className="w-full" />
 
-      {/* Timeline Comments */}
-      {comments.length > 0 && (
-        <div className="relative h-6">
-          {comments.map((comment, idx) => {
-            const position = (comment.timestamp / duration) * 100;
-            return (
-              <div
-                key={idx}
-                className="absolute top-0 bottom-0 w-0.5 bg-amber-500 cursor-pointer group"
-                style={{ left: `${position}%` }}
-                title={comment.content}
-              >
-                <div className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-white whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none z-10">
-                  {formatTime(comment.timestamp)}: {comment.content}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
       <div className="flex items-center gap-3">
         <Button
           variant="ghost"
@@ -162,17 +133,7 @@ export default function WaveformPlayer({
         />
 
         <span className="text-xs text-zinc-400 w-12">{formatTime(duration)}</span>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={handleAddCommentClick}
-          className="text-zinc-400 hover:text-amber-500"
-          title="Add comment at current time"
-        >
-          <Plus className="h-4 w-4" />
-        </Button>
-      </div>
+        </div>
     </div>
   );
 }

@@ -105,14 +105,13 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
   });
 
   const createCommentMutation = useMutation({
-    mutationFn: async ({ fileId, content, timestamp }) => {
+    mutationFn: async ({ fileId, content }) => {
       return base44.entities.Comment.create({
         file_id: fileId,
         project_id: projectId,
         user_id: user?.id,
         user_name: user?.full_name || user?.email || "User",
-        content,
-        metadata: { timestamp }
+        content
       });
     },
     onSuccess: () => {
@@ -152,19 +151,13 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
     if (commentText.trim() && selectedFileForComment) {
       createCommentMutation.mutate({
         fileId: selectedFileForComment,
-        content: commentText,
-        timestamp: commentTimestamp
+        content: commentText
       });
     }
   };
 
   const getFileComments = (fileId) => {
-    return comments
-      .filter(c => c.file_id === fileId && c.metadata?.timestamp !== undefined)
-      .map(c => ({
-        ...c,
-        timestamp: c.metadata.timestamp
-      }));
+    return comments.filter(c => c.file_id === fileId);
   };
 
   const renderFileCard = (file, column) => {
@@ -230,8 +223,6 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
             <WaveformPlayer 
               file={file}
               isActive={false}
-              onAddComment={(timestamp) => handleAddComment(file.id, timestamp)}
-              comments={fileComments}
               color="#D4AF37"
             />
           ) : null}
@@ -266,40 +257,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
           )}
         </div>
 
-        {selectedFileForComment === file.id && (
-          <div className="border-t border-zinc-800 p-3 bg-zinc-800/50 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-zinc-400">
-                Add comment at {Math.floor(commentTimestamp / 60)}:{String(Math.floor(commentTimestamp % 60)).padStart(2, "0")}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setSelectedFileForComment(null);
-                  setCommentText("");
-                }}
-                className="h-6 text-zinc-500 hover:text-white"
-              >
-                Cancel
-              </Button>
-            </div>
-            <Textarea
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              placeholder="Your feedback..."
-              className="bg-zinc-900 border-zinc-700 text-white text-xs min-h-[60px]"
-            />
-            <Button
-              onClick={submitComment}
-              disabled={!commentText.trim()}
-              size="sm"
-              className="w-full bg-amber-500 hover:bg-amber-600 text-black h-7"
-            >
-              Add Comment
-            </Button>
-          </div>
-        )}
+
 
         {allFileComments.length > 0 && (
           <div className="border-t border-zinc-800 p-3 bg-zinc-900/80 space-y-2">
@@ -312,11 +270,6 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
                 <div key={comment.id} className="p-2 rounded bg-zinc-800/50 border border-zinc-700">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-medium text-white">{comment.user_name}</span>
-                    {comment.metadata?.timestamp !== undefined && (
-                      <Badge variant="outline" className="text-xs border-amber-500/30 text-amber-400 h-4 px-1">
-                        {Math.floor(comment.metadata.timestamp / 60)}:{String(Math.floor(comment.metadata.timestamp % 60)).padStart(2, "0")}
-                      </Badge>
-                    )}
                   </div>
                   <p className="text-xs text-zinc-300">{comment.content}</p>
                   <span className="text-xs text-zinc-600 mt-1 block">
