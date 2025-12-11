@@ -1,17 +1,17 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, MessageSquare, Upload, Loader2, ChevronDown, ChevronUp, ThumbsUp, ThumbsDown, GitCompare, Trash2, Plus } from "lucide-react";
+import { Upload, Loader2, ChevronDown, ChevronUp, GitCompare } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import WaveformPlayer from "@/components/audio/WaveformPlayer";
 import AudioComparison from "@/components/audio/AudioComparison";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
-import { format } from "date-fns";
 import { notifyFileUpload, notifyNewComment } from "@/components/notifications/NotificationHelper";
+import { useAppContext } from "@/components/contexts/AppContext";
+import FileCard from "@/components/file/FileCard";
+import CommentInputForm from "@/components/file/CommentInputForm";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,29 +36,15 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
   const [uploadColumn, setUploadColumn] = useState("DEMO");
   const [versionLabel, setVersionLabel] = useState("");
   const [notes, setNotes] = useState("");
-  const [user, setUser] = useState(null);
   const [showComparison, setShowComparison] = useState(false);
   const [comparisonFiles, setComparisonFiles] = useState([]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [fileToDelete, setFileToDelete] = useState(null);
   const [commentTimestamp, setCommentTimestamp] = useState(null);
   const [selectedFileForComment, setSelectedFileForComment] = useState(null);
-  const [commentText, setCommentText] = useState("");
 
+  const { user } = useAppContext();
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    loadUser();
-  }, []);
-
-  const loadUser = async () => {
-    try {
-      const userData = await base44.auth.me();
-      setUser(userData);
-    } catch (e) {
-      console.log("Not logged in");
-    }
-  };
 
   const toggleColumn = (columnId) => {
     setExpandedColumnId(prevId => (prevId === columnId ? null : columnId));
@@ -132,12 +118,11 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
         user_id: user?.id,
         user_name: user?.full_name || user?.email || "User",
         content,
-        metadata: timestamp !== null ? { timestamp } : undefined
+        metadata: timestamp !== null && timestamp !== undefined ? { timestamp } : undefined
       });
     },
     onSuccess: async (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["fileComments"] });
-      setCommentText("");
       setCommentTimestamp(null);
       setSelectedFileForComment(null);
 
@@ -197,7 +182,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
     }));
   };
 
-  const submitComment = () => {
+  const submitComment = (commentText) => {
     if (commentText.trim() && selectedFileForComment) {
       createCommentMutation.mutate({
         fileId: selectedFileForComment,
@@ -207,140 +192,29 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
     }
   };
 
+  const handleVote = (fileId, vote, file) => {
+    voteOnFileMutation.mutate({ fileId, vote, file });
+  };
+
   const renderFileCard = (file, column) => {
     if (!file || !file.file_name) return null;
 
     const isStem = column.id === "STEM";
-    const isAudio = file.file_name.match(/\.(mp3|wav|ogg|m4a)$/i);
     const fileComments = getFileComments(file.id);
     const allFileComments = comments.filter(c => c.file_id === file.id);
 
     return (
-      <div
+      <FileCard
         key={file.id}
-        className="rounded-lg bg-zinc-900/50 border border-zinc-800 transition-all duration-200"
-      >
-        <div className="p-3 space-y-2">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-white truncate">
-                {file.file_name}
-              </p>
-              <div className="flex items-center gap-2 mt-1">
-                <Badge variant="outline" className="border-zinc-700 text-zinc-400 text-xs h-4 px-1">
-                  {file.version_label || "v1"}
-                </Badge>
-                {file.uploaded_by_name && (
-                  <span className="text-xs text-zinc-600">by {file.uploaded_by_name}</span>
-                )}
-              </div>
-            </div>
-            <div className="flex gap-1">
-              <a href={file.file_url} target="_blank" rel="noopener noreferrer">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-6 w-6 text-zinc-500 hover:text-white"
-                >
-                  <ExternalLink className="h-3 w-3" />
-                </Button>
-              </a>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => handleDeleteFile(file)}
-                className="h-6 w-6 text-zinc-500 hover:text-red-400"
-              >
-                <Trash2 className="h-3 w-3" />
-              </Button>
-            </div>
-          </div>
-
-          {file.notes && (
-            <div className="p-2 rounded bg-zinc-800/50 border border-zinc-700">
-              <p className="text-xs text-zinc-400">{file.notes}</p>
-            </div>
-          )}
-
-          {isAudio ? (
-            <WaveformPlayer 
-              file={file}
-              isActive={false}
-              color="#D4AF37"
-              onAddComment={(timestamp) => handleAddComment(file.id, timestamp)}
-              comments={getFileComments(file.id)}
-            />
-          ) : null}
-
-          {!isStem && user && (
-            <div className="p-2 rounded-lg bg-zinc-800/50 border border-zinc-700 space-y-1">
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => voteOnFileMutation.mutate({ fileId: file.id, vote: "double_thumbs_up", file })}
-                  className={cn(
-                    "flex-1 h-7 gap-1",
-                    getUserVote(file) === "double_thumbs_up" ? "bg-amber-500/20 text-amber-400 border border-amber-500/40" : "hover:border-amber-500 hover:bg-amber-500/10"
-                  )}
-                >
-                  <ThumbsUp className="h-3 w-3" />
-                  <ThumbsUp className="h-3 w-3 -ml-2" />
-                  <span className="text-xs">{getVoteCounts(file).doubleThumbsUp}</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => voteOnFileMutation.mutate({ fileId: file.id, vote: "approved", file })}
-                  className={cn(
-                    "flex-1 h-7 gap-1",
-                    getUserVote(file) === "approved" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "hover:border-emerald-500 hover:bg-emerald-500/10"
-                  )}
-                >
-                  <ThumbsUp className="h-3 w-3" />
-                  <span className="text-xs">{getVoteCounts(file).thumbsUp}</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => voteOnFileMutation.mutate({ fileId: file.id, vote: "rejected", file })}
-                  className={cn(
-                    "flex-1 h-7 gap-1",
-                    getUserVote(file) === "rejected" ? "bg-red-500/20 text-red-400 border border-red-500/40" : "hover:border-red-500 hover:bg-red-500/10"
-                  )}
-                >
-                  <ThumbsDown className="h-3 w-3" />
-                  <span className="text-xs">{getVoteCounts(file).thumbsDown}</span>
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
-
-
-
-        {allFileComments.length > 0 && (
-          <div className="border-t border-zinc-800 p-3 bg-zinc-900/80 space-y-2">
-            <div className="flex items-center gap-2 mb-2">
-              <MessageSquare className="h-4 w-4 text-zinc-500" />
-              <span className="text-xs font-medium text-zinc-400">Comments ({allFileComments.length})</span>
-            </div>
-            <div className="space-y-2 max-h-48 overflow-y-auto">
-              {allFileComments.map((comment) => (
-                <div key={comment.id} className="p-2 rounded bg-zinc-800/50 border border-zinc-700">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-medium text-white">{comment.user_name}</span>
-                  </div>
-                  <p className="text-xs text-zinc-300">{comment.content}</p>
-                  <span className="text-xs text-zinc-600 mt-1 block">
-                    {format(new Date(comment.created_date), "MMM d 'at' h:mm a")}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+        file={file}
+        user={user}
+        isStem={isStem}
+        onVote={handleVote}
+        onDelete={handleDeleteFile}
+        onAddComment={handleAddComment}
+        comments={fileComments}
+        allComments={allFileComments}
+      />
     );
   };
 
@@ -390,42 +264,15 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
 
       {/* Add Comment Form */}
       {selectedFileForComment && (
-        <Card className="bg-zinc-900/50 border-amber-500/30">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm text-white flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-amber-500" />
-              Add Comment at {Math.floor(commentTimestamp / 60)}:{String(Math.floor(commentTimestamp % 60)).padStart(2, "0")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Textarea
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              placeholder="What do you think about this moment?"
-              className="bg-zinc-800 border-zinc-700 text-white"
-              rows={2}
-            />
-            <div className="flex gap-2 justify-end">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setSelectedFileForComment(null);
-                  setCommentText("");
-                }}
-                className="border-zinc-700 text-zinc-400"
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={submitComment}
-                disabled={!commentText.trim()}
-                className="bg-amber-500 hover:bg-amber-600 text-black"
-              >
-                Add Comment
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <CommentInputForm
+          timestamp={commentTimestamp}
+          onSubmit={submitComment}
+          onCancel={() => {
+            setSelectedFileForComment(null);
+            setCommentTimestamp(null);
+          }}
+          isSubmitting={createCommentMutation.isPending}
+        />
       )}
 
       {/* Main Columns Row */}

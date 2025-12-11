@@ -1,21 +1,15 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { format, isToday, isTomorrow, parseISO, isThisWeek } from "date-fns";
+import { format, isToday, isTomorrow, parseISO } from "date-fns";
 import {
-  Music,
   FolderOpen,
   Calendar,
   CheckCircle2,
-  Clock,
   AlertTriangle,
   ArrowRight,
-  TrendingUp,
-  Users,
-  Sparkles,
-  Play
+  Sparkles
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -23,30 +17,10 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { useAppContext } from "@/components/contexts/AppContext";
 
 export default function Dashboard() {
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    loadUser();
-  }, []);
-
-  const loadUser = async () => {
-    try {
-      const userData = await base44.auth.me();
-      setUser(userData);
-    } catch (e) {
-      console.log("Not logged in");
-    }
-  };
-
-  const { data: bandMembers = [] } = useQuery({
-    queryKey: ["bandMembers"],
-    queryFn: () => base44.entities.BandMember.list(),
-  });
-
-  const isAdmin = user?.user_role === "LABEL_ADMIN" || !user?.user_role;
-  const userArtistIds = isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
+  const { user, isAdmin, userArtistIds } = useAppContext();
 
   const { data: artists = [] } = useQuery({
     queryKey: ["artists", userArtistIds],

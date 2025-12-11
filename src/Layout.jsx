@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "./utils";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useAppContext } from "@/components/contexts/AppContext";
 import {
   LayoutDashboard,
   Users,
@@ -35,45 +35,8 @@ import PWASetup from "@/components/PWASetup";
 import InstallPrompt from "@/components/InstallPrompt";
 
 export default function Layout({ children, currentPageName }) {
-  const [user, setUser] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [artists, setArtists] = useState([]);
-  const [selectedArtist, setSelectedArtist] = useState(null);
-
-  const { data: bandMembers = [] } = useQuery({
-    queryKey: ["bandMembers"],
-    queryFn: () => base44.entities.BandMember.list(),
-  });
-
-  useEffect(() => {
-    loadUser();
-    loadArtists();
-  }, []);
-
-  const loadUser = async () => {
-    try {
-      const userData = await base44.auth.me();
-      setUser(userData);
-    } catch (e) {
-      console.log("Not logged in");
-    }
-  };
-
-  const loadArtists = async () => {
-    try {
-      const artistList = await base44.entities.Artist.list();
-      setArtists(artistList);
-      if (artistList.length > 0 && !selectedArtist) {
-        setSelectedArtist(artistList[0]);
-      }
-    } catch (e) {
-      console.log("Error loading artists");
-    }
-  };
-
-  const isAdmin = user?.user_role === "LABEL_ADMIN" || !user?.user_role;
-  const userArtistIds = isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
-  const isBandMember = isAdmin || userArtistIds.length > 0;
+  const { user, selectedArtist, setSelectedArtist, artists, isAdmin, isBandMember } = useAppContext();
 
   const navigation = [
     { name: "Dashboard", icon: LayoutDashboard, page: "Dashboard" },
@@ -171,31 +134,31 @@ export default function Layout({ children, currentPageName }) {
 
           {/* Artist Selector (for non-admins or quick access) */}
           {artists.length > 0 && (
-            <div className="px-4 py-4 border-b border-zinc-800">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-between bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-800"
-                  >
-                    <span className="truncate">{selectedArtist?.stage_name || "Select Artist"}</span>
-                    <ChevronDown className="h-4 w-4 text-zinc-500" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-64 bg-zinc-900 border-zinc-800">
-                  {artists.map((artist) => (
-                    <DropdownMenuItem
-                      key={artist.id}
-                      onClick={() => setSelectedArtist(artist)}
-                      className="text-zinc-300 hover:text-white hover:bg-zinc-800 cursor-pointer"
-                    >
-                      {artist.stage_name}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          )}
+                            <div className="px-4 py-4 border-b border-zinc-800">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    className="w-full justify-between bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-800"
+                                  >
+                                    <span className="truncate">{selectedArtist?.stage_name || "Select Artist"}</span>
+                                    <ChevronDown className="h-4 w-4 text-zinc-500" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent className="w-64 bg-zinc-900 border-zinc-800">
+                                  {artists.map((artist) => (
+                                    <DropdownMenuItem
+                                      key={artist.id}
+                                      onClick={() => setSelectedArtist(artist)}
+                                      className="text-zinc-300 hover:text-white hover:bg-zinc-800 cursor-pointer"
+                                    >
+                                      {artist.stage_name}
+                                    </DropdownMenuItem>
+                                  ))}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          )}
 
           {/* Navigation */}
           <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">

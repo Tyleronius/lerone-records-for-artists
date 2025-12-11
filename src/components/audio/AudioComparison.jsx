@@ -1,16 +1,16 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { X, RefreshCw, MessageSquare, ThumbsUp, ThumbsDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import WaveformPlayer from "./WaveformPlayer";
+import CommentInputForm from "@/components/file/CommentInputForm";
+import { useAppContext } from "@/components/contexts/AppContext";
 import { cn } from "@/lib/utils";
 
 const COLORS = ["#D4AF37", "#60A5FA", "#34D399", "#F87171", "#A78BFA"];
@@ -19,25 +19,11 @@ export default function AudioComparison({ files, onClose, projectId }) {
   const [abMode, setAbMode] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [syncTime, setSyncTime] = useState(null);
-  const [commentText, setCommentText] = useState("");
   const [commentTimestamp, setCommentTimestamp] = useState(null);
   const [selectedFileForComment, setSelectedFileForComment] = useState(null);
-  const [user, setUser] = useState(null);
 
+  const { user } = useAppContext();
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    loadUser();
-  }, []);
-
-  const loadUser = async () => {
-    try {
-      const userData = await base44.auth.me();
-      setUser(userData);
-    } catch (e) {
-      console.log("Not logged in");
-    }
-  };
 
   const { data: comments = [] } = useQuery({
     queryKey: ["audioComments", files.map(f => f.id)],
@@ -60,12 +46,11 @@ export default function AudioComparison({ files, onClose, projectId }) {
         user_id: user?.id,
         user_name: user?.full_name || user?.email || "User",
         content,
-        metadata: { timestamp }
+        metadata: timestamp !== null && timestamp !== undefined ? { timestamp } : undefined
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["audioComments"] });
-      setCommentText("");
       setCommentTimestamp(null);
       setSelectedFileForComment(null);
     },
@@ -113,7 +98,7 @@ export default function AudioComparison({ files, onClose, projectId }) {
     setCommentTimestamp(timestamp);
   };
 
-  const submitComment = () => {
+  const submitComment = (commentText) => {
     if (commentText.trim() && selectedFileForComment) {
       createCommentMutation.mutate({
         fileId: selectedFileForComment,
@@ -199,42 +184,15 @@ export default function AudioComparison({ files, onClose, projectId }) {
 
               {/* Add Comment Form */}
               {selectedFileForComment && (
-                <Card className="bg-zinc-900/50 border-amber-500/30">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-sm text-white flex items-center gap-2">
-                      <MessageSquare className="h-4 w-4 text-amber-500" />
-                      Add Comment at {Math.floor(commentTimestamp / 60)}:{String(Math.floor(commentTimestamp % 60)).padStart(2, "0")}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <Textarea
-                      value={commentText}
-                      onChange={(e) => setCommentText(e.target.value)}
-                      placeholder="What do you think about this moment?"
-                      className="bg-zinc-800 border-zinc-700 text-white"
-                      rows={2}
-                    />
-                    <div className="flex gap-2 justify-end">
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setSelectedFileForComment(null);
-                          setCommentText("");
-                        }}
-                        className="border-zinc-700 text-zinc-400"
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        onClick={submitComment}
-                        disabled={!commentText.trim()}
-                        className="bg-amber-500 hover:bg-amber-600 text-black"
-                      >
-                        Add Comment
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
+                <CommentInputForm
+                  timestamp={commentTimestamp}
+                  onSubmit={submitComment}
+                  onCancel={() => {
+                    setSelectedFileForComment(null);
+                    setCommentTimestamp(null);
+                  }}
+                  isSubmitting={createCommentMutation.isPending}
+                />
               )}
 
               {/* Voting */}
