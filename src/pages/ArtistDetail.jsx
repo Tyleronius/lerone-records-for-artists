@@ -15,7 +15,14 @@ import {
   Youtube,
   Music2,
   Globe,
-  Loader2
+  Loader2,
+  Upload,
+  Camera,
+  Image as ImageIcon,
+  Download,
+  Trash2,
+  Edit,
+  Plus
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,11 +30,29 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function ArtistDetail() {
   const urlParams = new URLSearchParams(window.location.search);
   const artistId = urlParams.get("id");
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const [isUploadingPressPhoto, setIsUploadingPressPhoto] = useState(false);
+  const [isPressPhotoDialogOpen, setIsPressPhotoDialogOpen] = useState(false);
+  const [pressPhotoForm, setPressPhotoForm] = useState({ title: "", description: "" });
+  const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState("");
+  
+  const queryClient = useQueryClient();
 
   const { data: artist, isLoading } = useQuery({
     queryKey: ["artist", artistId],
@@ -65,6 +90,78 @@ export default function ArtistDetail() {
     select: (data) => data[0],
     enabled: !!artistId,
   });
+
+  const updateArtistMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Artist.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["artist", artistId] });
+      toast.success("Updated successfully!");
+    },
+  });
+
+  const handleLogoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingLogo(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      await updateArtistMutation.mutateAsync({ 
+        id: artistId, 
+        data: { ...artist, logo_image: file_url }
+      });
+    } catch (error) {
+      toast.error("Failed to upload logo");
+    } finally {
+      setIsUploadingLogo(false);
+    }
+  };
+
+  const handlePressPhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingPressPhoto(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setUploadedPhotoUrl(file_url);
+      setIsPressPhotoDialogOpen(true);
+    } catch (error) {
+      toast.error("Failed to upload photo");
+    } finally {
+      setIsUploadingPressPhoto(false);
+    }
+  };
+
+  const savePressPhoto = async () => {
+    if (!uploadedPhotoUrl) return;
+    
+    const newPressPhotos = [
+      ...(artist.press_photos || []),
+      {
+        url: uploadedPhotoUrl,
+        title: pressPhotoForm.title || "Press Photo",
+        description: pressPhotoForm.description
+      }
+    ];
+    
+    await updateArtistMutation.mutateAsync({
+      id: artistId,
+      data: { ...artist, press_photos: newPressPhotos }
+    });
+    
+    setIsPressPhotoDialogOpen(false);
+    setPressPhotoForm({ title: "", description: "" });
+    setUploadedPhotoUrl("");
+  };
+
+  const deletePressPhoto = async (index) => {
+    const newPressPhotos = artist.press_photos.filter((_, i) => i !== index);
+    await updateArtistMutation.mutateAsync({
+      id: artistId,
+      data: { ...artist, press_photos: newPressPhotos }
+    });
+  };
 
   if (isLoading) {
     return (
@@ -246,9 +343,12 @@ export default function ArtistDetail() {
 
       {/* Tabs */}
       <Tabs defaultValue="projects" className="space-y-6">
-        <TabsList className="bg-zinc-900 border border-zinc-800 p-1">
-          <TabsTrigger value="projects" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-            Projects
+        <TabsList className="bg-zinc-900 border border-zinc-800 p-1 flex-wrap h-auto gap-1">
+          <TabsTrigger value="overview" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="discography" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Discography
           </TabsTrigger>
           <TabsTrigger value="team" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Band Members
@@ -256,18 +356,78 @@ export default function ArtistDetail() {
           <TabsTrigger value="schedule" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Schedule
           </TabsTrigger>
+          <TabsTrigger value="branding" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Branding Assets
+          </TabsTrigger>
           <TabsTrigger value="brand" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-            Brand
+            Brand Profile
           </TabsTrigger>
         </TabsList>
 
-        {/* Projects Tab */}
-        <TabsContent value="projects" className="space-y-4">
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-6">
+          {/* Biography Section */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-white">Biography</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {artist.bio ? (
+                <p className="text-zinc-300 leading-relaxed whitespace-pre-line">{artist.bio}</p>
+              ) : (
+                <div className="text-center py-8">
+                  <p className="text-zinc-500 mb-4">No biography added yet</p>
+                  <Link to={createPageUrl("Artists")}>
+                    <Button variant="outline" className="border-zinc-700 text-zinc-400 hover:text-white">
+                      <Edit className="h-4 w-4 mr-2" />
+                      Add Biography
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Recent Projects */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="text-white">Recent Projects</CardTitle>
+              <Link to={createPageUrl("Projects")} className="text-sm text-amber-500 hover:text-amber-400">
+                View All →
+              </Link>
+            </CardHeader>
+            <CardContent>
+              {projects.length === 0 ? (
+                <p className="text-zinc-500 text-center py-4">No projects yet</p>
+              ) : (
+                <div className="space-y-2">
+                  {projects.slice(0, 5).map((project) => (
+                    <Link key={project.id} to={createPageUrl("ProjectDetail") + `?id=${project.id}`}>
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-800/50 hover:bg-zinc-800 transition-colors">
+                        <div>
+                          <h4 className="font-medium text-white">{project.name}</h4>
+                          <p className="text-sm text-zinc-500">{project.type}</p>
+                        </div>
+                        <Badge className={getStatusColor(project.status)}>
+                          {project.status}
+                        </Badge>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Discography Tab */}
+        <TabsContent value="discography" className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-white">Projects</h2>
+            <h2 className="text-lg font-semibold text-white">Discography</h2>
             <Link to={createPageUrl("Projects") + "?new=true"}>
               <Button className="bg-amber-500 hover:bg-amber-600 text-black">
-                New Project
+                <Plus className="h-4 w-4 mr-2" />
+                New Release
               </Button>
             </Link>
           </div>
@@ -401,6 +561,153 @@ export default function ArtistDetail() {
           )}
         </TabsContent>
 
+        {/* Branding Assets Tab */}
+        <TabsContent value="branding" className="space-y-6">
+          {/* Logo Section */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="text-white">Artist Logo</CardTitle>
+              <label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleLogoUpload}
+                  className="hidden"
+                  disabled={isUploadingLogo}
+                />
+                <Button
+                  variant="outline"
+                  className="border-zinc-700 text-zinc-400 hover:text-white"
+                  disabled={isUploadingLogo}
+                  asChild
+                >
+                  <span className="cursor-pointer">
+                    {isUploadingLogo ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-4 w-4 mr-2" />
+                        {artist.logo_image ? "Replace Logo" : "Upload Logo"}
+                      </>
+                    )}
+                  </span>
+                </Button>
+              </label>
+            </CardHeader>
+            <CardContent>
+              {artist.logo_image ? (
+                <div className="flex items-center gap-6">
+                  <img
+                    src={artist.logo_image}
+                    alt="Artist Logo"
+                    className="h-32 w-auto object-contain bg-zinc-800 rounded-lg p-4 border border-zinc-700"
+                  />
+                  <div className="flex-1">
+                    <p className="text-zinc-400 text-sm mb-4">Use this logo for press materials, social media, and promotional content.</p>
+                    <a href={artist.logo_image} download target="_blank" rel="noopener noreferrer">
+                      <Button variant="outline" size="sm" className="border-zinc-700 text-zinc-400 hover:text-white">
+                        <Download className="h-4 w-4 mr-2" />
+                        Download
+                      </Button>
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-12 border-2 border-dashed border-zinc-800 rounded-lg">
+                  <ImageIcon className="h-12 w-12 text-zinc-700 mx-auto mb-3" />
+                  <p className="text-zinc-500 mb-2">No logo uploaded</p>
+                  <p className="text-sm text-zinc-600">Upload a high-quality PNG or SVG logo</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Press Photos Section */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-white">Press Photos</CardTitle>
+                <p className="text-sm text-zinc-500 mt-1">High-resolution photos for media and promotional use</p>
+              </div>
+              <label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePressPhotoUpload}
+                  className="hidden"
+                  disabled={isUploadingPressPhoto}
+                />
+                <Button
+                  className="bg-amber-500 hover:bg-amber-600 text-black"
+                  disabled={isUploadingPressPhoto}
+                  asChild
+                >
+                  <span className="cursor-pointer">
+                    {isUploadingPressPhoto ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add Photo
+                      </>
+                    )}
+                  </span>
+                </Button>
+              </label>
+            </CardHeader>
+            <CardContent>
+              {artist.press_photos?.length > 0 ? (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {artist.press_photos.map((photo, index) => (
+                    <div key={index} className="group relative">
+                      <div className="aspect-square overflow-hidden rounded-lg bg-zinc-800 border border-zinc-700">
+                        <img
+                          src={photo.url}
+                          alt={photo.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="mt-2">
+                        <p className="font-medium text-white text-sm">{photo.title}</p>
+                        {photo.description && (
+                          <p className="text-xs text-zinc-500 mt-1">{photo.description}</p>
+                        )}
+                      </div>
+                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
+                        <a href={photo.url} download target="_blank" rel="noopener noreferrer">
+                          <Button size="icon" variant="secondary" className="h-8 w-8 bg-zinc-900/90 hover:bg-zinc-800">
+                            <Download className="h-4 w-4" />
+                          </Button>
+                        </a>
+                        <Button
+                          size="icon"
+                          variant="secondary"
+                          className="h-8 w-8 bg-zinc-900/90 hover:bg-red-500 hover:text-white"
+                          onClick={() => deletePressPhoto(index)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12 border-2 border-dashed border-zinc-800 rounded-lg">
+                  <Camera className="h-12 w-12 text-zinc-700 mx-auto mb-3" />
+                  <p className="text-zinc-500 mb-2">No press photos uploaded</p>
+                  <p className="text-sm text-zinc-600">Add high-quality photos for press kits and promotional materials</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         {/* Brand Tab */}
         <TabsContent value="brand" className="space-y-4">
           <div className="flex items-center justify-between">
@@ -501,6 +808,63 @@ export default function ArtistDetail() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Press Photo Dialog */}
+      <Dialog open={isPressPhotoDialogOpen} onOpenChange={setIsPressPhotoDialogOpen}>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white">
+          <DialogHeader>
+            <DialogTitle>Add Press Photo Details</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            {uploadedPhotoUrl && (
+              <div className="aspect-video overflow-hidden rounded-lg bg-zinc-800">
+                <img
+                  src={uploadedPhotoUrl}
+                  alt="Preview"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Photo Title</Label>
+              <Input
+                value={pressPhotoForm.title}
+                onChange={(e) => setPressPhotoForm({ ...pressPhotoForm, title: e.target.value })}
+                placeholder="e.g., Studio Session 2024"
+                className="bg-zinc-800 border-zinc-700 text-white"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Description (optional)</Label>
+              <Input
+                value={pressPhotoForm.description}
+                onChange={(e) => setPressPhotoForm({ ...pressPhotoForm, description: e.target.value })}
+                placeholder="Brief description..."
+                className="bg-zinc-800 border-zinc-700 text-white"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsPressPhotoDialogOpen(false);
+                setPressPhotoForm({ title: "", description: "" });
+                setUploadedPhotoUrl("");
+              }}
+              className="border-zinc-700 text-zinc-400 hover:text-white"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={savePressPhoto}
+              className="bg-amber-500 hover:bg-amber-600 text-black"
+            >
+              Save Photo
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
