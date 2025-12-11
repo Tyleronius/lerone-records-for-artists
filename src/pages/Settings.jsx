@@ -11,7 +11,9 @@ import {
   Edit,
   Trash2,
   ListChecks,
-  Loader2
+  Loader2,
+  Upload,
+  Camera
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -107,10 +109,12 @@ const DEFAULT_TEMPLATES = [
 export default function Settings() {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [profileData, setProfileData] = useState({
     full_name: "",
     phone: "",
-    user_role: "BAND_MEMBER"
+    user_role: "BAND_MEMBER",
+    profile_image: ""
   });
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
@@ -136,7 +140,8 @@ export default function Settings() {
       setProfileData({
         full_name: userData.full_name || "",
         phone: userData.phone || "",
-        user_role: userData.user_role || "BAND_MEMBER"
+        user_role: userData.user_role || "BAND_MEMBER",
+        profile_image: userData.profile_image || ""
       });
     } catch (e) {
       console.log("Not logged in");
@@ -237,6 +242,22 @@ export default function Settings() {
     toast.success("Default templates imported!");
   };
 
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingImage(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setProfileData({ ...profileData, profile_image: file_url });
+      toast.success("Image uploaded!");
+    } catch (error) {
+      toast.error("Failed to upload image");
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
   const saveProfile = async () => {
     try {
       await base44.auth.updateMe(profileData);
@@ -286,12 +307,30 @@ export default function Settings() {
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center gap-6">
-                <Avatar className="h-20 w-20 border-2 border-zinc-700">
-                  <AvatarImage src={user?.profile_image} />
-                  <AvatarFallback className="bg-zinc-800 text-amber-500 text-2xl">
-                    {user?.full_name?.charAt(0) || user?.email?.charAt(0)}
-                  </AvatarFallback>
-                </Avatar>
+                <div className="relative">
+                  <Avatar className="h-20 w-20 border-2 border-zinc-700">
+                    <AvatarImage src={profileData.profile_image || user?.profile_image} />
+                    <AvatarFallback className="bg-zinc-800 text-amber-500 text-2xl">
+                      {user?.full_name?.charAt(0) || user?.email?.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <label className="absolute bottom-0 right-0 cursor-pointer">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="hidden"
+                      disabled={isUploadingImage}
+                    />
+                    <div className="h-7 w-7 rounded-full bg-amber-500 hover:bg-amber-600 text-black flex items-center justify-center border-2 border-zinc-900 transition-colors">
+                      {isUploadingImage ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Camera className="h-3 w-3" />
+                      )}
+                    </div>
+                  </label>
+                </div>
                 <div>
                   <h3 className="font-semibold text-white">{user?.full_name || "User"}</h3>
                   <p className="text-sm text-zinc-500">{user?.email}</p>

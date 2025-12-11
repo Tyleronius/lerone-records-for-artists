@@ -12,7 +12,9 @@ import {
   Trash2,
   ExternalLink,
   Users,
-  FolderOpen
+  FolderOpen,
+  Upload,
+  Loader2
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -48,12 +50,14 @@ export default function Artists() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingArtist, setEditingArtist] = useState(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [formData, setFormData] = useState({
     stage_name: "",
     real_name: "",
     primary_genre: "",
     bio: "",
     status: "active",
+    profile_image: "",
     social_links: {}
   });
 
@@ -106,6 +110,7 @@ export default function Artists() {
       primary_genre: "",
       bio: "",
       status: "active",
+      profile_image: "",
       social_links: {}
     });
   };
@@ -117,9 +122,25 @@ export default function Artists() {
       primary_genre: artist.primary_genre || "",
       bio: artist.bio || "",
       status: artist.status || "active",
+      profile_image: artist.profile_image || "",
       social_links: artist.social_links || {}
     });
     setEditingArtist(artist);
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingImage(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setFormData({ ...formData, profile_image: file_url });
+    } catch (error) {
+      console.error("Failed to upload image:", error);
+    } finally {
+      setIsUploadingImage(false);
+    }
   };
 
   const handleSubmit = () => {
@@ -324,6 +345,44 @@ export default function Artists() {
             <DialogTitle>{editingArtist ? "Edit Artist" : "Add New Artist"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
+            <div className="flex items-center gap-4">
+              <Avatar className="h-20 w-20 border-2 border-zinc-700">
+                <AvatarImage src={formData.profile_image} />
+                <AvatarFallback className="bg-zinc-800 text-amber-500 text-2xl">
+                  {formData.stage_name?.charAt(0) || "A"}
+                </AvatarFallback>
+              </Avatar>
+              <label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="hidden"
+                  disabled={isUploadingImage}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="border-zinc-700 text-zinc-400 hover:text-white"
+                  disabled={isUploadingImage}
+                  asChild
+                >
+                  <span className="cursor-pointer">
+                    {isUploadingImage ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-4 w-4 mr-2" />
+                        Upload Photo
+                      </>
+                    )}
+                  </span>
+                </Button>
+              </label>
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="text-zinc-400">Stage Name *</Label>
