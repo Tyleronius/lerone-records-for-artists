@@ -40,9 +40,12 @@ export default function MediaPlayer({ file }) {
   };
 
   const handleSeek = (value) => {
-    if (mediaRef.current) {
-      mediaRef.current.currentTime = value[0];
-      setCurrentTime(value[0]);
+    if (mediaRef.current && duration > 0) {
+      const seekValue = value[0];
+      if (isFinite(seekValue) && seekValue >= 0 && seekValue <= duration) {
+        mediaRef.current.currentTime = seekValue;
+        setCurrentTime(seekValue);
+      }
     }
   };
 
