@@ -27,7 +27,7 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
       reader.onload = (e) => {
         setPreviewUrl(e.target.result);
         setIsOpen(true);
-        setZoom(1);
+        setZoom(0.8);
         setPosition({ x: 0, y: 0 });
       };
       reader.readAsDataURL(file);
@@ -67,12 +67,13 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
       canvas.height = size;
       const ctx = canvas.getContext("2d");
 
-      const scale = Math.max(size / img.width, size / img.height) * zoom;
+      const baseScale = Math.min(size / img.width, size / img.height);
+      const scale = baseScale * zoom;
       const scaledWidth = img.width * scale;
       const scaledHeight = img.height * scale;
       
-      const offsetX = (size - scaledWidth) / 2 + position.x * zoom;
-      const offsetY = (size - scaledHeight) / 2 + position.y * zoom;
+      const offsetX = (size - scaledWidth) / 2 + position.x;
+      const offsetY = (size - scaledHeight) / 2 + position.y;
 
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, size, size);
@@ -162,9 +163,9 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
               <Slider
                 value={[zoom]}
                 onValueChange={(v) => setZoom(v[0])}
-                min={0.5}
+                min={0.3}
                 max={3}
-                step={0.1}
+                step={0.05}
                 className="cursor-pointer"
               />
             </div>
