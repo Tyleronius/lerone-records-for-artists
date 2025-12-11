@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, MessageSquare, Upload, Loader2, ChevronDown, ChevronUp, CheckCircle, XCircle, GitCompare, Trash2, Plus } from "lucide-react";
+import { ExternalLink, MessageSquare, Upload, Loader2, ChevronDown, ChevronUp, ThumbsUp, GitCompare, Trash2, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import WaveformPlayer from "@/components/audio/WaveformPlayer";
@@ -75,7 +75,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
     mutationFn: async ({ fileId, vote, file }) => {
       const votes = file.votes || [];
       const existingVoteIndex = votes.findIndex(v => v.user_id === user.id);
-      
+
       let newVotes;
       if (existingVoteIndex !== -1) {
         if (votes[existingVoteIndex].vote === vote) {
@@ -94,6 +94,16 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
       queryClient.invalidateQueries({ queryKey: ["files", projectId] });
     },
   });
+
+  const getVoteCount = (file) => {
+    const votes = file.votes || [];
+    return votes.filter(v => v.vote === "approved").length;
+  };
+
+  const hasUserVoted = (file) => {
+    if (!user || !file.votes) return false;
+    return file.votes.some(v => v.user_id === user.id && v.vote === "approved");
+  };
 
   const deleteFileMutation = useMutation({
     mutationFn: (fileId) => base44.entities.FileAsset.delete(fileId),
@@ -162,12 +172,8 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
 
   const renderFileCard = (file, column) => {
     if (!file || !file.file_name) return null;
-    
-    const votes = file.votes || [];
-    const approvedVotes = votes.filter(v => v.vote === "approved").length;
-    const rejectedVotes = votes.filter(v => v.vote === "rejected").length;
-    const userVote = votes.find(v => v.user_id === user?.id);
-    const isMastered = column.id === "MASTER";
+
+    const isStem = column.id === "STEM";
     const isAudio = file.file_name.match(/\.(mp3|wav|ogg|m4a)$/i);
     const fileComments = getFileComments(file.id);
     const allFileComments = comments.filter(c => c.file_id === file.id);
@@ -227,31 +233,19 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
             />
           ) : null}
 
-          {isMastered && user && (
-            <div className="flex items-center gap-2 p-2 rounded-lg bg-zinc-800/50 border border-zinc-700">
+          {!isStem && user && (
+            <div className="p-2 rounded-lg bg-zinc-800/50 border border-zinc-700">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => voteOnFileMutation.mutate({ fileId: file.id, vote: "approved", file })}
                 className={cn(
-                  "flex-1 h-8 gap-2",
-                  userVote?.vote === "approved" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "text-zinc-400 hover:text-emerald-400"
+                  "w-full h-8 gap-2",
+                  hasUserVoted(file) ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "border-zinc-700 hover:border-emerald-500 hover:bg-emerald-500/10"
                 )}
               >
-                <CheckCircle className="h-4 w-4" />
-                <span className="text-xs">{approvedVotes}</span>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => voteOnFileMutation.mutate({ fileId: file.id, vote: "rejected", file })}
-                className={cn(
-                  "flex-1 h-8 gap-2",
-                  userVote?.vote === "rejected" ? "bg-red-500/20 text-red-400 border border-red-500/40" : "text-zinc-400 hover:text-red-400"
-                )}
-              >
-                <XCircle className="h-4 w-4" />
-                <span className="text-xs">{rejectedVotes}</span>
+                <ThumbsUp className="h-4 w-4" />
+                <span className="text-xs">{getVoteCount(file)}</span>
               </Button>
             </div>
           )}
