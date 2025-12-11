@@ -66,6 +66,8 @@ export default function ProjectDetail() {
   
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
+  const [editingChecklistId, setEditingChecklistId] = useState(null);
+  const [editingItemIndex, setEditingItemIndex] = useState(null);
   const [isGeneratingChecklist, setIsGeneratingChecklist] = useState(false);
   const [isUploadingFile, setIsUploadingFile] = useState(false);
   const [fileCategory, setFileCategory] = useState("DEMO");
@@ -106,6 +108,11 @@ export default function ProjectDetail() {
     queryKey: ["checklists", projectId],
     queryFn: () => base44.entities.AppliedChecklist.filter({ project_id: projectId }),
     enabled: !!projectId,
+  });
+
+  const { data: bandMembers = [] } = useQuery({
+    queryKey: ["bandMembers"],
+    queryFn: () => base44.entities.BandMember.list(),
   });
 
   const { data: events = [] } = useQuery({
@@ -285,7 +292,45 @@ export default function ProjectDetail() {
   };
 
   const handleTaskSubmit = () => {
-    if (editingTask) {
+    if (editingChecklistId !== null) {
+      // Update checklist item
+      const checklist = checklists.find(c => c.id === editingChecklistId);
+      const newItems = [...checklist.items];
+      
+      if (editingItemIndex !== null) {
+        // Edit existing item
+        newItems[editingItemIndex] = {
+          ...newItems[editingItemIndex],
+          title: taskFormData.title,
+          description: taskFormData.description,
+          status: taskFormData.status,
+          priority: taskFormData.priority,
+          due_date: taskFormData.due_date,
+          assigned_to_name: taskFormData.assigned_to_name
+        };
+      } else {
+        // Add new item
+        newItems.push({
+          title: taskFormData.title,
+          description: taskFormData.description,
+          status: taskFormData.status,
+          priority: taskFormData.priority,
+          due_date: taskFormData.due_date,
+          assigned_to_name: taskFormData.assigned_to_name,
+          is_done: false
+        });
+      }
+      
+      updateChecklistMutation.mutate({
+        id: editingChecklistId,
+        data: { ...checklist, items: newItems }
+      });
+      
+      setIsTaskDialogOpen(false);
+      setEditingChecklistId(null);
+      setEditingItemIndex(null);
+      resetTaskForm();
+    } else if (editingTask) {
       updateTaskMutation.mutate({ id: editingTask.id, data: taskFormData });
     } else {
       createTaskMutation.mutate(taskFormData);
@@ -309,12 +354,45 @@ export default function ProjectDetail() {
     });
   };
 
+  const deleteChecklistItem = (checklist, itemIndex) => {
+    const newItems = checklist.items.filter((_, i) => i !== itemIndex);
+    updateChecklistMutation.mutate({
+      id: checklist.id,
+      data: { ...checklist, items: newItems }
+    });
+  };
+
+  const handleEditChecklistItem = (checklist, itemIndex) => {
+    const item = checklist.items[itemIndex];
+    setTaskFormData({
+      title: item.title || "",
+      description: item.description || "",
+      status: item.status || "NOT_STARTED",
+      priority: item.priority || "MEDIUM",
+      due_date: item.due_date || "",
+      assigned_to_name: item.assigned_to_name || ""
+    });
+    setEditingChecklistId(checklist.id);
+    setEditingItemIndex(itemIndex);
+    setIsTaskDialogOpen(true);
+  };
+
+  const handleAddToChecklist = (checklist) => {
+    setEditingChecklistId(checklist.id);
+    setEditingItemIndex(null);
+    resetTaskForm();
+    setIsTaskDialogOpen(true);
+  };
+
   const applyTemplate = async (template) => {
     const items = template.items.map(item => ({
-      label: item.label,
+      title: item.label,
+      description: "",
       is_done: false,
       assigned_to_name: "",
-      due_date: ""
+      due_date: "",
+      status: "NOT_STARTED",
+      priority: "MEDIUM"
     }));
     
     await createChecklistMutation.mutateAsync({
@@ -352,10 +430,13 @@ export default function ProjectDetail() {
 
       if (response.items) {
         const checklistItems = response.items.map(item => ({
-          label: item.label,
+          title: item.label,
+          description: "",
           is_done: false,
           assigned_to_name: "",
-          due_date: ""
+          due_date: "",
+          status: "NOT_STARTED",
+          priority: "MEDIUM"
         }));
 
         await createChecklistMutation.mutateAsync({
@@ -464,13 +545,10 @@ export default function ProjectDetail() {
       </Card>
 
       {/* Tabs */}
-      <Tabs defaultValue="tasks" className="space-y-6">
+      <Tabs defaultValue="todos" className="space-y-6">
         <TabsList className="bg-zinc-900 border border-zinc-800 p-1">
-          <TabsTrigger value="tasks" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-            Tasks ({tasks.length})
-          </TabsTrigger>
-          <TabsTrigger value="checklists" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-            Checklists ({checklists.length})
+          <TabsTrigger value="todos" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            To-Do Lists ({checklists.length})
           </TabsTrigger>
           <TabsTrigger value="files" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Files ({files.length})
@@ -483,109 +561,8 @@ export default function ProjectDetail() {
           </TabsTrigger>
         </TabsList>
 
-        {/* Tasks Tab */}
-        <TabsContent value="tasks" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-white">Tasks</h2>
-            <Button
-              onClick={() => setIsTaskDialogOpen(true)}
-              className="bg-amber-500 hover:bg-amber-600 text-black"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Add Task
-            </Button>
-          </div>
-
-          {tasks.length === 0 ? (
-            <Card className="bg-zinc-900/50 border-zinc-800">
-              <CardContent className="flex flex-col items-center justify-center py-12">
-                <ListChecks className="h-12 w-12 text-zinc-700 mb-3" />
-                <p className="text-zinc-500">No tasks yet</p>
-                <Button
-                  onClick={() => setIsTaskDialogOpen(true)}
-                  variant="outline"
-                  size="sm"
-                  className="mt-3 border-zinc-700 text-zinc-400 hover:text-white"
-                >
-                  Create First Task
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="space-y-2">
-              {tasks.map((task) => (
-                <Card
-                  key={task.id}
-                  className={cn(
-                    "bg-zinc-900/50 border-zinc-800 hover:border-zinc-700 transition-all",
-                    task.status === "DONE" && "opacity-60"
-                  )}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-4">
-                      <button
-                        onClick={() => toggleTaskStatus(task)}
-                        className="mt-0.5"
-                      >
-                        {getStatusIcon(task.status)}
-                      </button>
-                      <div className="flex-1 min-w-0">
-                        <h3 className={cn(
-                          "font-medium text-white",
-                          task.status === "DONE" && "line-through text-zinc-500"
-                        )}>
-                          {task.title}
-                        </h3>
-                        {task.description && (
-                          <p className="text-sm text-zinc-500 mt-1 line-clamp-2">{task.description}</p>
-                        )}
-                        <div className="flex items-center gap-3 mt-2">
-                          {task.assigned_to_name && (
-                            <span className="text-xs text-zinc-500">
-                              Assigned to: {task.assigned_to_name}
-                            </span>
-                          )}
-                          {task.due_date && (
-                            <span className="text-xs text-zinc-500 flex items-center gap-1">
-                              <Calendar className="h-3 w-3" />
-                              {format(new Date(task.due_date), "MMM d")}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
-                          <DropdownMenuItem
-                            onClick={() => handleEditTask(task)}
-                            className="text-zinc-300 hover:text-white hover:bg-zinc-800"
-                          >
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => deleteTaskMutation.mutate(task.id)}
-                            className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </TabsContent>
-
-        {/* Checklists Tab */}
-        <TabsContent value="checklists" className="space-y-4">
+        {/* To-Do Lists Tab */}
+        <TabsContent value="todos" className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <h2 className="text-lg font-semibold text-white">Checklists</h2>
             <div className="flex items-center gap-2">
@@ -634,7 +611,7 @@ export default function ProjectDetail() {
             <Card className="bg-zinc-900/50 border-zinc-800">
               <CardContent className="flex flex-col items-center justify-center py-12">
                 <ListChecks className="h-12 w-12 text-zinc-700 mb-3" />
-                <p className="text-zinc-500">No checklists applied</p>
+                <p className="text-zinc-500">No to-do lists yet</p>
                 <p className="text-sm text-zinc-600 mt-1">Apply a template or generate with AI</p>
               </CardContent>
             </Card>
@@ -649,8 +626,18 @@ export default function ProjectDetail() {
                   <Card key={checklist.id} className="bg-zinc-900/50 border-zinc-800">
                     <CardHeader className="pb-3">
                       <div className="flex items-center justify-between">
-                        <CardTitle className="text-lg text-white">{checklist.template_name || "Checklist"}</CardTitle>
-                        <span className="text-sm text-zinc-500">{completed}/{total}</span>
+                        <CardTitle className="text-lg text-white">{checklist.template_name || "To-Do List"}</CardTitle>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-zinc-500">{completed}/{total}</span>
+                          <Button
+                            onClick={() => handleAddToChecklist(checklist)}
+                            size="sm"
+                            variant="ghost"
+                            className="text-zinc-400 hover:text-white h-8"
+                          >
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
                       <Progress value={progress} className="h-1.5 bg-zinc-800" />
                     </CardHeader>
@@ -658,19 +645,70 @@ export default function ProjectDetail() {
                       {checklist.items?.map((item, index) => (
                         <div
                           key={index}
-                          className="flex items-center gap-3 p-2 rounded-lg hover:bg-zinc-800/50"
+                          className="flex items-start gap-3 p-3 rounded-lg hover:bg-zinc-800/50 border border-transparent hover:border-zinc-700"
                         >
                           <Checkbox
                             checked={item.is_done}
                             onCheckedChange={() => toggleChecklistItem(checklist, index)}
-                            className="border-zinc-600 data-[state=checked]:bg-amber-500 data-[state=checked]:border-amber-500"
+                            className="border-zinc-600 data-[state=checked]:bg-amber-500 data-[state=checked]:border-amber-500 mt-0.5"
                           />
-                          <span className={cn(
-                            "flex-1 text-sm",
-                            item.is_done ? "text-zinc-500 line-through" : "text-zinc-300"
-                          )}>
-                            {item.label}
-                          </span>
+                          <div className="flex-1 min-w-0">
+                            <h4 className={cn(
+                              "text-sm font-medium",
+                              item.is_done ? "text-zinc-500 line-through" : "text-zinc-300"
+                            )}>
+                              {item.title}
+                            </h4>
+                            {item.description && (
+                              <p className="text-xs text-zinc-500 mt-1">{item.description}</p>
+                            )}
+                            <div className="flex items-center gap-3 mt-2 text-xs">
+                              {item.status && (
+                                <Badge className={cn("text-xs", getStatusColor(item.status))}>
+                                  {item.status.replace("_", " ")}
+                                </Badge>
+                              )}
+                              {item.priority && (
+                                <Badge className={cn("text-xs", getPriorityColor(item.priority))}>
+                                  {item.priority}
+                                </Badge>
+                              )}
+                              {item.assigned_to_name && (
+                                <span className="text-zinc-500">
+                                  Assigned to: {item.assigned_to_name}
+                                </span>
+                              )}
+                              {item.due_date && (
+                                <span className="text-zinc-500 flex items-center gap-1">
+                                  <Calendar className="h-3 w-3" />
+                                  {format(new Date(item.due_date), "MMM d")}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white h-8 w-8">
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
+                              <DropdownMenuItem
+                                onClick={() => handleEditChecklistItem(checklist, index)}
+                                className="text-zinc-300 hover:text-white hover:bg-zinc-800"
+                              >
+                                <Edit className="h-4 w-4 mr-2" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => deleteChecklistItem(checklist, index)}
+                                className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       ))}
                     </CardContent>
@@ -1045,12 +1083,14 @@ export default function ProjectDetail() {
         if (!open) {
           setIsTaskDialogOpen(false);
           setEditingTask(null);
+          setEditingChecklistId(null);
+          setEditingItemIndex(null);
           resetTaskForm();
         }
       }}>
         <DialogContent className="bg-zinc-900 border-zinc-800 text-white">
           <DialogHeader>
-            <DialogTitle>{editingTask ? "Edit Task" : "Add Task"}</DialogTitle>
+            <DialogTitle>{editingChecklistId !== null ? (editingItemIndex !== null ? "Edit To-Do" : "Add To-Do") : (editingTask ? "Edit Task" : "Add Task")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
