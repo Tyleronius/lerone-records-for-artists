@@ -107,6 +107,7 @@ export default function Artists() {
       primary_genre: "",
       bio: "",
       status: "active",
+      profile_image: "",
       social_links: {}
     });
   };
@@ -118,6 +119,7 @@ export default function Artists() {
       primary_genre: artist.primary_genre || "",
       bio: artist.bio || "",
       status: artist.status || "active",
+      profile_image: artist.profile_image || "",
       social_links: artist.social_links || {}
     });
     setEditingArtist(artist);
@@ -370,6 +372,24 @@ export default function Artists() {
                     <SelectItem value="developing" className="text-zinc-300">Developing</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Profile Image</Label>
+              <div className="flex items-center gap-4">
+                <ImageUploadCrop
+                  currentImage={formData.profile_image}
+                  onImageUploaded={(url) => setFormData({ ...formData, profile_image: url })}
+                  className="h-24 w-24"
+                />
+                <div className="flex-1">
+                  <Input
+                    value={formData.profile_image}
+                    onChange={(e) => setFormData({ ...formData, profile_image: e.target.value })}
+                    placeholder="Or paste image URL"
+                    className="bg-zinc-800 border-zinc-700 text-white"
+                  />
+                </div>
               </div>
             </div>
             <div className="space-y-2">
