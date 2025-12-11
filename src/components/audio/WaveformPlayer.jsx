@@ -21,6 +21,8 @@ export default function WaveformPlayer({
   useEffect(() => {
     if (!waveformRef.current) return;
 
+    const isWav = file.file_url.match(/\.wav$/i);
+
     const wavesurfer = WaveSurfer.create({
       container: waveformRef.current,
       waveColor: "#52525b",
@@ -32,6 +34,7 @@ export default function WaveformPlayer({
       height: 80,
       barGap: 2,
       normalize: true,
+      backend: isWav ? 'MediaElement' : 'WebAudio',
     });
 
     wavesurfer.load(file.file_url);
