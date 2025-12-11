@@ -177,10 +177,11 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
       </div>
 
       {/* Main Columns Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
         {MAIN_COLUMNS.map((column) => {
           const columnFiles = files.filter(f => f.type === column.id);
           const isExpanded = expandedColumnId === column.id;
+          const isCollapsed = expandedColumnId && expandedColumnId !== column.id;
           
           return (
             <Card 
@@ -188,7 +189,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
               className={cn(
                 "border-2 transition-all duration-300",
                 column.color,
-                isExpanded ? "md:col-span-2 lg:col-span-2" : "lg:col-span-1"
+                isExpanded ? "md:col-span-2 lg:col-span-4" : isCollapsed ? "lg:col-span-1" : "lg:col-span-2"
               )}
             >
               <CardHeader className="pb-3">
