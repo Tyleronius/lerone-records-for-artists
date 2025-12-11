@@ -120,10 +120,10 @@ export default function Layout({ children, currentPageName }) {
               {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </Button>
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#C9A66C] flex items-center justify-center border border-[#D4AF37]/20">
-                <span className="text-white font-light text-lg tracking-wider" style={{fontFamily: 'serif'}}>C</span>
+              <div className="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center border border-zinc-700">
+                <span className="text-white font-light text-base tracking-wider" style={{fontFamily: 'serif'}}>LR</span>
               </div>
-              <span className="font-light text-white tracking-[0.15em] text-lg" style={{fontFamily: 'serif'}}>CHIC</span>
+              <span className="font-light text-white tracking-[0.15em] text-lg" style={{fontFamily: 'serif'}}>LERONE RECORDS</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
