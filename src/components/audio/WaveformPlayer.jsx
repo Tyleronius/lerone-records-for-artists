@@ -23,7 +23,7 @@ export default function WaveformPlayer({
   const [showCommentMarkers, setShowCommentMarkers] = useState(true);
 
   useEffect(() => {
-    console.log('WaveformPlayer received comments:', comments, 'Duration:', duration);
+    console.log('WaveformPlayer - Comments:', comments.length, 'Duration:', duration, 'Comments data:', comments);
   }, [comments, duration]);
 
   useEffect(() => {
@@ -49,6 +49,7 @@ export default function WaveformPlayer({
 
     wavesurfer.on("ready", () => {
       const dur = wavesurfer.getDuration();
+      console.log('Wavesurfer ready, duration:', dur);
       if (isFinite(dur) && dur > 0) {
         setDuration(dur);
       }
