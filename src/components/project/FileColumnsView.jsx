@@ -187,7 +187,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
             <Card 
               key={column.id} 
               className={cn(
-                "border-2 transition-all duration-700 ease-in-out",
+                "border-2 transition-all duration-1000 ease-in-out",
                 column.color,
                 isExpanded 
                   ? "md:col-span-2 lg:col-span-4" 
