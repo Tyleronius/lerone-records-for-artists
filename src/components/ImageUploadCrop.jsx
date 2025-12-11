@@ -30,10 +30,17 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
           setImageSize({ width: img.width, height: img.height });
           setPreviewUrl(e.target.result);
           setIsOpen(true);
-          // Start with image fitted to container
-          const containerSize = 400;
-          const scale = Math.min(containerSize / img.width, containerSize / img.height);
-          setZoom(scale);
+          
+          // Calculate initial zoom to ensure the image covers the circular mask
+          const maskRadius = 180; // Radius from the SVG circle
+          const maskDiameter = maskRadius * 2; // 360px
+          
+          // Scale so the smaller dimension of the image covers the mask diameter
+          const scaleX = maskDiameter / img.width;
+          const scaleY = maskDiameter / img.height;
+          const initialScale = Math.max(scaleX, scaleY);
+          
+          setZoom(initialScale);
           setPosition({ x: 0, y: 0 });
         };
         img.src = e.target.result;
@@ -93,12 +100,13 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
       const scaledWidth = img.width * zoom;
       const scaledHeight = img.height * zoom;
       
-      // Center the image and apply position offset
-      const offsetX = (size - scaledWidth) / 2 + position.x;
-      const offsetY = (size - scaledHeight) / 2 + position.y;
+      // Calculate draw position to match the preview
+      // Center the image, then apply the user's drag offset
+      const drawX = (size - scaledWidth) / 2 + position.x;
+      const drawY = (size - scaledHeight) / 2 + position.y;
 
       // Draw the image
-      ctx.drawImage(img, offsetX, offsetY, scaledWidth, scaledHeight);
+      ctx.drawImage(img, drawX, drawY, scaledWidth, scaledHeight);
 
       canvas.toBlob(async (blob) => {
         const file = new File([blob], "profile.jpg", { type: "image/jpeg" });
@@ -167,13 +175,10 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
                   src={previewUrl}
                   alt="Preview"
                   style={{
-                    transform: `translate(${position.x}px, ${position.y}px) scale(${zoom})`,
-                    transformOrigin: 'center',
+                    transform: `translate(-50%, -50%) translate(${position.x}px, ${position.y}px) scale(${zoom})`,
                     position: 'absolute',
                     top: '50%',
                     left: '50%',
-                    marginLeft: `-${(imageSize.width * zoom) / 2}px`,
-                    marginTop: `-${(imageSize.height * zoom) / 2}px`,
                     cursor: isDragging ? 'grabbing' : 'grab',
                     userSelect: 'none',
                     pointerEvents: 'auto'
