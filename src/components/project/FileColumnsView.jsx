@@ -18,7 +18,6 @@ const COLUMNS = [
 ];
 
 export default function FileColumnsView({ files, projectId, onUpload, isUploading }) {
-  const [expandedFile, setExpandedFile] = useState(null);
   const [expandedColumnId, setExpandedColumnId] = useState(null);
   const [uploadColumn, setUploadColumn] = useState("DEMO");
   const [versionLabel, setVersionLabel] = useState("");
@@ -129,74 +128,57 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
                       No files yet
                     </div>
                   ) : (
-                    columnFiles.map((file) => {
-                      const isExpanded = expandedFile === file.id;
-                      return (
-                        <div
-                          key={file.id}
-                          className="rounded-lg bg-zinc-900/50 border border-zinc-800 hover:border-zinc-700 transition-colors"
-                        >
-                          <div className="p-3 space-y-2">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex-1 min-w-0">
-                                <p className="text-xs font-medium text-white truncate">
-                                  {file.file_name}
-                                </p>
-                                <div className="flex items-center gap-2 mt-1">
-                                  <Badge variant="outline" className="border-zinc-700 text-zinc-400 text-xs h-4 px-1">
-                                    {file.version_label || "v1"}
-                                  </Badge>
-                                  {file.uploaded_by_name && (
-                                    <span className="text-xs text-zinc-600">by {file.uploaded_by_name}</span>
-                                  )}
-                                </div>
+                    columnFiles.map((file) => (
+                      <div
+                        key={file.id}
+                        className="rounded-lg bg-zinc-900/50 border border-zinc-800 transition-all duration-200"
+                      >
+                        <div className="p-3 space-y-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-medium text-white truncate">
+                                {file.file_name}
+                              </p>
+                              <div className="flex items-center gap-2 mt-1">
+                                <Badge variant="outline" className="border-zinc-700 text-zinc-400 text-xs h-4 px-1">
+                                  {file.version_label || "v1"}
+                                </Badge>
+                                {file.uploaded_by_name && (
+                                  <span className="text-xs text-zinc-600">by {file.uploaded_by_name}</span>
+                                )}
                               </div>
-                              <div className="flex gap-1">
-                                <a href={file.file_url} target="_blank" rel="noopener noreferrer">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-6 w-6 text-zinc-500 hover:text-white"
-                                  >
-                                    <ExternalLink className="h-3 w-3" />
-                                  </Button>
-                                </a>
+                            </div>
+                            <div className="flex gap-1">
+                              <a href={file.file_url} target="_blank" rel="noopener noreferrer">
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  onClick={() => setExpandedFile(isExpanded ? null : file.id)}
                                   className="h-6 w-6 text-zinc-500 hover:text-white"
                                 >
-                                  {isExpanded ? (
-                                    <ChevronUp className="h-3 w-3" />
-                                  ) : (
-                                    <ChevronDown className="h-3 w-3" />
-                                  )}
+                                  <ExternalLink className="h-3 w-3" />
                                 </Button>
-                              </div>
+                              </a>
                             </div>
-
-                            {file.notes && (
-                              <div className="p-2 rounded bg-zinc-800/50 border border-zinc-700">
-                                <p className="text-xs text-zinc-400 line-clamp-2">{file.notes}</p>
-                              </div>
-                            )}
-
-                            <MediaPlayer file={file} />
                           </div>
 
-                          {isExpanded && (
-                            <div className="border-t border-zinc-800 p-3 bg-zinc-900/80">
-                              <div className="flex items-center gap-2 mb-3">
-                                <MessageSquare className="h-4 w-4 text-zinc-500" />
-                                <span className="text-xs font-medium text-zinc-400">Team Feedback</span>
-                              </div>
-                              <CommentSection fileId={file.id} projectId={projectId} />
+                          {file.notes && (
+                            <div className="p-2 rounded bg-zinc-800/50 border border-zinc-700">
+                              <p className="text-xs text-zinc-400">{file.notes}</p>
                             </div>
                           )}
+
+                          <MediaPlayer file={file} />
                         </div>
-                      );
-                    })
+
+                        <div className="border-t border-zinc-800 p-3 bg-zinc-900/80">
+                          <div className="flex items-center gap-2 mb-3">
+                            <MessageSquare className="h-4 w-4 text-zinc-500" />
+                            <span className="text-xs font-medium text-zinc-400">Team Feedback</span>
+                          </div>
+                          <CommentSection fileId={file.id} projectId={projectId} />
+                        </div>
+                      </div>
+                    ))
                   )}
                 </div>
                 </CardContent>
