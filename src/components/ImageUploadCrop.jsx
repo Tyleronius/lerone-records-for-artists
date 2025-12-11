@@ -32,10 +32,9 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
           setIsOpen(true);
           
           // Calculate initial zoom to ensure the image covers the circular mask
-          const maskRadius = 180; // Radius from the SVG circle
-          const maskDiameter = maskRadius * 2; // 360px
+          const maskRadius = 180;
+          const maskDiameter = maskRadius * 2;
           
-          // Scale so the smaller dimension of the image covers the mask diameter
           const scaleX = maskDiameter / img.width;
           const scaleY = maskDiameter / img.height;
           const initialScale = Math.max(scaleX, scaleY);
@@ -88,6 +87,7 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
 
       const canvas = document.createElement("canvas");
       const size = 400;
+      const maskRadius = 180;
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext("2d");
@@ -96,17 +96,24 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, size, size);
 
+      // Save state and create circular clipping path
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, maskRadius, 0, Math.PI * 2, true);
+      ctx.closePath();
+      ctx.clip();
+
       // Calculate scaled dimensions
       const scaledWidth = img.width * zoom;
       const scaledHeight = img.height * zoom;
       
       // Calculate draw position to match the preview
-      // Center the image, then apply the user's drag offset
       const drawX = (size - scaledWidth) / 2 + position.x;
       const drawY = (size - scaledHeight) / 2 + position.y;
 
-      // Draw the image
+      // Draw the image (clipped to circle)
       ctx.drawImage(img, drawX, drawY, scaledWidth, scaledHeight);
+      ctx.restore();
 
       canvas.toBlob(async (blob) => {
         const file = new File([blob], "profile.jpg", { type: "image/jpeg" });
