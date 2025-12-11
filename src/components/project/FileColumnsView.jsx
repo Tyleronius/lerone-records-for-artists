@@ -2,15 +2,25 @@ import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, MessageSquare, Upload, Loader2, ChevronDown, ChevronUp, CheckCircle, XCircle, GitCompare } from "lucide-react";
+import { ExternalLink, MessageSquare, Upload, Loader2, ChevronDown, ChevronUp, CheckCircle, XCircle, GitCompare, Trash2, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import MediaPlayer from "@/components/MediaPlayer";
-import CommentSection from "@/components/CommentSection";
+import WaveformPlayer from "@/components/audio/WaveformPlayer";
 import AudioComparison from "@/components/audio/AudioComparison";
 import { base44 } from "@/api/base44Client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const MAIN_COLUMNS = [
   { id: "DEMO", label: "Demo", color: "bg-blue-500/10 border-blue-500/30" },
@@ -28,6 +38,11 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
   const [user, setUser] = useState(null);
   const [showComparison, setShowComparison] = useState(false);
   const [comparisonFiles, setComparisonFiles] = useState([]);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [fileToDelete, setFileToDelete] = useState(null);
+  const [commentTimestamp, setCommentTimestamp] = useState(null);
+  const [selectedFileForComment, setSelectedFileForComment] = useState(null);
+  const [commentText, setCommentText] = useState("");
 
   const queryClient = useQueryClient();
 
@@ -48,6 +63,14 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
     setExpandedColumnId(prevId => (prevId === columnId ? null : columnId));
   };
 
+  const { data: comments = [] } = useQuery({
+    queryKey: ["fileComments", projectId],
+    queryFn: async () => {
+      return base44.entities.Comment.filter({ project_id: projectId }, "-created_date");
+    },
+    refetchInterval: 5000,
+  });
+
   const voteOnFileMutation = useMutation({
     mutationFn: async ({ fileId, vote, file }) => {
       const votes = file.votes || [];
@@ -56,15 +79,12 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
       let newVotes;
       if (existingVoteIndex !== -1) {
         if (votes[existingVoteIndex].vote === vote) {
-          // Remove vote if clicking same button
           newVotes = votes.filter((_, i) => i !== existingVoteIndex);
         } else {
-          // Update vote
           newVotes = [...votes];
           newVotes[existingVoteIndex] = { user_id: user.id, user_name: user.full_name || user.email, vote };
         }
       } else {
-        // Add new vote
         newVotes = [...votes, { user_id: user.id, user_name: user.full_name || user.email, vote }];
       }
 
@@ -72,6 +92,34 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["files", projectId] });
+    },
+  });
+
+  const deleteFileMutation = useMutation({
+    mutationFn: (fileId) => base44.entities.FileAsset.delete(fileId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["files", projectId] });
+      setDeleteDialogOpen(false);
+      setFileToDelete(null);
+    },
+  });
+
+  const createCommentMutation = useMutation({
+    mutationFn: async ({ fileId, content, timestamp }) => {
+      return base44.entities.Comment.create({
+        file_id: fileId,
+        project_id: projectId,
+        user_id: user?.id,
+        user_name: user?.full_name || user?.email || "User",
+        content,
+        metadata: { timestamp }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["fileComments"] });
+      setCommentText("");
+      setCommentTimestamp(null);
+      setSelectedFileForComment(null);
     },
   });
 
@@ -84,12 +132,50 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
     setNotes("");
   };
 
+  const handleDeleteFile = (file) => {
+    setFileToDelete(file);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (fileToDelete) {
+      deleteFileMutation.mutate(fileToDelete.id);
+    }
+  };
+
+  const handleAddComment = (fileId, timestamp) => {
+    setSelectedFileForComment(fileId);
+    setCommentTimestamp(timestamp);
+  };
+
+  const submitComment = () => {
+    if (commentText.trim() && selectedFileForComment) {
+      createCommentMutation.mutate({
+        fileId: selectedFileForComment,
+        content: commentText,
+        timestamp: commentTimestamp
+      });
+    }
+  };
+
+  const getFileComments = (fileId) => {
+    return comments
+      .filter(c => c.file_id === fileId && c.metadata?.timestamp !== undefined)
+      .map(c => ({
+        ...c,
+        timestamp: c.metadata.timestamp
+      }));
+  };
+
   const renderFileCard = (file, column) => {
     const votes = file.votes || [];
     const approvedVotes = votes.filter(v => v.vote === "approved").length;
     const rejectedVotes = votes.filter(v => v.vote === "rejected").length;
     const userVote = votes.find(v => v.user_id === user?.id);
     const isMastered = column.id === "MASTER";
+    const isAudio = file.file_name && file.file_name.match(/\.(mp3|wav|ogg|m4a)$/i);
+    const fileComments = getFileComments(file.id);
+    const allFileComments = comments.filter(c => c.file_id === file.id);
 
     return (
       <div
@@ -121,6 +207,14 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
                   <ExternalLink className="h-3 w-3" />
                 </Button>
               </a>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => handleDeleteFile(file)}
+                className="h-6 w-6 text-zinc-500 hover:text-red-400"
+              >
+                <Trash2 className="h-3 w-3" />
+              </Button>
             </div>
           </div>
 
@@ -130,7 +224,15 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
             </div>
           )}
 
-          <MediaPlayer file={file} />
+          {isAudio ? (
+            <WaveformPlayer 
+              file={file}
+              isActive={false}
+              onAddComment={(timestamp) => handleAddComment(file.id, timestamp)}
+              comments={fileComments}
+              color="#D4AF37"
+            />
+          ) : null}
 
           {isMastered && user && (
             <div className="flex items-center gap-2 p-2 rounded-lg bg-zinc-800/50 border border-zinc-700">
@@ -162,13 +264,67 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
           )}
         </div>
 
-        <div className="border-t border-zinc-800 p-3 bg-zinc-900/80">
-          <div className="flex items-center gap-2 mb-3">
-            <MessageSquare className="h-4 w-4 text-zinc-500" />
-            <span className="text-xs font-medium text-zinc-400">Team Feedback</span>
+        {selectedFileForComment === file.id && (
+          <div className="border-t border-zinc-800 p-3 bg-zinc-800/50 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-zinc-400">
+                Add comment at {Math.floor(commentTimestamp / 60)}:{String(Math.floor(commentTimestamp % 60)).padStart(2, "0")}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSelectedFileForComment(null);
+                  setCommentText("");
+                }}
+                className="h-6 text-zinc-500 hover:text-white"
+              >
+                Cancel
+              </Button>
+            </div>
+            <Textarea
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder="Your feedback..."
+              className="bg-zinc-900 border-zinc-700 text-white text-xs min-h-[60px]"
+            />
+            <Button
+              onClick={submitComment}
+              disabled={!commentText.trim()}
+              size="sm"
+              className="w-full bg-amber-500 hover:bg-amber-600 text-black h-7"
+            >
+              Add Comment
+            </Button>
           </div>
-          <CommentSection fileId={file.id} projectId={projectId} />
-        </div>
+        )}
+
+        {allFileComments.length > 0 && (
+          <div className="border-t border-zinc-800 p-3 bg-zinc-900/80 space-y-2">
+            <div className="flex items-center gap-2 mb-2">
+              <MessageSquare className="h-4 w-4 text-zinc-500" />
+              <span className="text-xs font-medium text-zinc-400">Comments ({allFileComments.length})</span>
+            </div>
+            <div className="space-y-2 max-h-48 overflow-y-auto">
+              {allFileComments.map((comment) => (
+                <div key={comment.id} className="p-2 rounded bg-zinc-800/50 border border-zinc-700">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs font-medium text-white">{comment.user_name}</span>
+                    {comment.metadata?.timestamp !== undefined && (
+                      <Badge variant="outline" className="text-xs border-amber-500/30 text-amber-400 h-4 px-1">
+                        {Math.floor(comment.metadata.timestamp / 60)}:{String(Math.floor(comment.metadata.timestamp % 60)).padStart(2, "0")}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-zinc-300">{comment.content}</p>
+                  <span className="text-xs text-zinc-600 mt-1 block">
+                    {format(new Date(comment.created_date), "MMM d 'at' h:mm a")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -190,6 +346,28 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
           onClose={() => setShowComparison(false)}
         />
       )}
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent className="bg-zinc-900 border-zinc-800">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-white">Delete File</AlertDialogTitle>
+            <AlertDialogDescription className="text-zinc-400">
+              Are you sure you want to delete "{fileToDelete?.file_name}"? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-zinc-800 border-zinc-700 text-zinc-400 hover:bg-zinc-700 hover:text-white">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-red-500 hover:bg-red-600 text-white"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-white">Audio Files</h3>
