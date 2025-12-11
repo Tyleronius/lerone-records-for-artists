@@ -29,13 +29,19 @@ export default function MediaPlayer({ file }) {
 
   const handleTimeUpdate = () => {
     if (mediaRef.current) {
-      setCurrentTime(mediaRef.current.currentTime);
+      const time = mediaRef.current.currentTime;
+      if (isFinite(time)) {
+        setCurrentTime(time);
+      }
     }
   };
 
   const handleLoadedMetadata = () => {
     if (mediaRef.current) {
-      setDuration(mediaRef.current.duration);
+      const dur = mediaRef.current.duration;
+      if (isFinite(dur)) {
+        setDuration(dur);
+      }
     }
   };
 
@@ -120,8 +126,8 @@ export default function MediaPlayer({ file }) {
           <span className="text-xs text-zinc-400 w-12">{formatTime(currentTime)}</span>
 
           <Slider
-            value={[currentTime]}
-            max={duration || 100}
+            value={[isFinite(currentTime) ? currentTime : 0]}
+            max={isFinite(duration) && duration > 0 ? duration : 100}
             step={0.1}
             onValueChange={handleSeek}
             className="flex-1"
