@@ -19,17 +19,13 @@ const COLUMNS = [
 
 export default function FileColumnsView({ files, projectId, onUpload, isUploading }) {
   const [expandedFile, setExpandedFile] = useState(null);
-  const [collapsedColumns, setCollapsedColumns] = useState([]);
+  const [expandedColumnId, setExpandedColumnId] = useState(null);
   const [uploadColumn, setUploadColumn] = useState("DEMO");
   const [versionLabel, setVersionLabel] = useState("");
   const [notes, setNotes] = useState("");
 
   const toggleColumn = (columnId) => {
-    setCollapsedColumns(prev => 
-      prev.includes(columnId) 
-        ? prev.filter(id => id !== columnId)
-        : [...prev, columnId]
-    );
+    setExpandedColumnId(prevId => (prevId === columnId ? null : columnId));
   };
 
   const handleUpload = async (e, columnType) => {
@@ -50,15 +46,15 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         {COLUMNS.map((column) => {
           const columnFiles = files.filter(f => f.type === column.id);
-          const isCollapsed = collapsedColumns.includes(column.id);
+          const isExpanded = expandedColumnId === column.id;
           
           return (
             <Card 
               key={column.id} 
               className={cn(
-                "border-2 transition-all",
+                "border-2 transition-all duration-300",
                 column.color,
-                isCollapsed && "lg:col-span-1"
+                isExpanded ? "lg:col-span-3" : "lg:col-span-1"
               )}
             >
               <CardHeader className="pb-3">
@@ -74,16 +70,16 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
                       onClick={() => toggleColumn(column.id)}
                       className="h-6 w-6 text-zinc-500 hover:text-white"
                     >
-                      {isCollapsed ? (
-                        <ChevronDown className="h-3 w-3" />
-                      ) : (
+                      {isExpanded ? (
                         <ChevronUp className="h-3 w-3" />
+                      ) : (
+                        <ChevronDown className="h-3 w-3" />
                       )}
                     </Button>
                   </div>
                 </div>
               </CardHeader>
-              {!isCollapsed && (
+              {isExpanded && (
                 <CardContent className="space-y-3">
                   {/* Upload Section */}
                   <div className="p-3 rounded-lg bg-zinc-800/50 border border-zinc-700 space-y-2">
