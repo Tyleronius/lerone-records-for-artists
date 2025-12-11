@@ -177,23 +177,23 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
       </div>
 
       {/* Main Columns Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
+      <div className="flex flex-wrap gap-4">
         {MAIN_COLUMNS.map((column) => {
           const columnFiles = files.filter(f => f.type === column.id);
           const isExpanded = expandedColumnId === column.id;
           const isAnotherMainColumnExpanded = expandedColumnId && !MAIN_COLUMNS.every(c => c.id !== expandedColumnId) && expandedColumnId !== column.id;
-          
+
           return (
             <Card 
               key={column.id} 
               className={cn(
-                "border-2 transition-all duration-1000 ease-in-out",
+                "border-2 transition-all duration-2000 ease-in-out flex-shrink-0",
                 column.color,
                 isExpanded 
-                  ? "md:col-span-2 lg:col-span-4" 
+                  ? "w-full lg:w-[calc(66.666%-0.5rem)] min-h-[600px]" 
                   : isAnotherMainColumnExpanded 
-                    ? "lg:col-span-1 opacity-60" 
-                    : "lg:col-span-2"
+                    ? "w-full md:w-[calc(50%-0.5rem)] lg:w-[calc(16.666%-0.5rem)] opacity-60" 
+                    : "w-full md:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.5rem)]"
               )}
             >
               <CardHeader className="pb-3">
@@ -219,7 +219,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
                 </div>
               </CardHeader>
               {isExpanded && (
-                <CardContent className="space-y-3">
+                <CardContent className="space-y-3 max-h-[500px] overflow-y-auto">
                   {/* Upload Section */}
                   <div className="p-3 rounded-lg bg-zinc-800/50 border border-zinc-700 space-y-2">
                   <Input
@@ -281,8 +281,9 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
       {/* Stems Row */}
       <Card 
         className={cn(
-          "border-2 transition-all duration-300",
-          STEM_COLUMN.color
+          "border-2 transition-all duration-2000 ease-in-out",
+          STEM_COLUMN.color,
+          expandedColumnId === STEM_COLUMN.id && "min-h-[600px]"
         )}
       >
         <CardHeader className="pb-3">
@@ -308,7 +309,7 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
           </div>
         </CardHeader>
         {expandedColumnId === STEM_COLUMN.id && (
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-3 max-h-[500px] overflow-y-auto">
             {/* Upload Section */}
             <div className="p-3 rounded-lg bg-zinc-800/50 border border-zinc-700 space-y-2">
               <Input
