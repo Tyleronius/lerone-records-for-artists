@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import { base44 } from "@/api/base44Client";
-import { Upload, Loader2, X, Check } from "lucide-react";
+import { Upload, Loader2, X, Check, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
@@ -15,9 +15,9 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
   const fileInputRef = useRef(null);
-  const canvasRef = useRef(null);
-  const imageRef = useRef(null);
+  const containerRef = useRef(null);
 
   const handleFileSelect = (e) => {
     const file = e.target.files?.[0];
@@ -25,18 +25,29 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
       setSelectedFile(file);
       const reader = new FileReader();
       reader.onload = (e) => {
-        setPreviewUrl(e.target.result);
-        setIsOpen(true);
-        setZoom(0.8);
-        setPosition({ x: 0, y: 0 });
+        const img = new Image();
+        img.onload = () => {
+          setImageSize({ width: img.width, height: img.height });
+          setPreviewUrl(e.target.result);
+          setIsOpen(true);
+          // Start with image fitted to container
+          const containerSize = 400;
+          const scale = Math.min(containerSize / img.width, containerSize / img.height);
+          setZoom(scale);
+          setPosition({ x: 0, y: 0 });
+        };
+        img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
   };
 
   const handleMouseDown = (e) => {
-    setIsDragging(true);
-    setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
+    if (e.target.tagName === 'IMG') {
+      setIsDragging(true);
+      setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
+      e.preventDefault();
+    }
   };
 
   const handleMouseMove = (e) => {
@@ -52,6 +63,13 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
     setIsDragging(false);
   };
 
+  const handleWheel = (e) => {
+    e.preventDefault();
+    const delta = e.deltaY * -0.001;
+    const newZoom = Math.min(Math.max(0.1, zoom + delta), 5);
+    setZoom(newZoom);
+  };
+
   const cropAndUpload = async () => {
     if (!selectedFile || !previewUrl) return;
 
@@ -62,21 +80,24 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
       await new Promise((resolve) => { img.onload = resolve; });
 
       const canvas = document.createElement("canvas");
-      const size = 300;
+      const size = 400;
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext("2d");
 
-      const baseScale = Math.min(size / img.width, size / img.height);
-      const scale = baseScale * zoom;
-      const scaledWidth = img.width * scale;
-      const scaledHeight = img.height * scale;
+      // Fill white background
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+
+      // Calculate scaled dimensions
+      const scaledWidth = img.width * zoom;
+      const scaledHeight = img.height * zoom;
       
+      // Center the image and apply position offset
       const offsetX = (size - scaledWidth) / 2 + position.x;
       const offsetY = (size - scaledHeight) / 2 + position.y;
 
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, size, size);
+      // Draw the image
       ctx.drawImage(img, offsetX, offsetY, scaledWidth, scaledHeight);
 
       canvas.toBlob(async (blob) => {
@@ -87,7 +108,7 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
         setSelectedFile(null);
         setPreviewUrl(null);
         setIsUploading(false);
-      }, "image/jpeg", 0.9);
+      }, "image/jpeg", 0.95);
     } catch (error) {
       console.error("Error uploading image:", error);
       setIsUploading(false);
@@ -96,7 +117,7 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
 
   return (
     <>
-      <div className={cn("relative group", className)}>
+      <div className={cn("relative group cursor-pointer", className)}>
         <input
           ref={fileInputRef}
           type="file"
@@ -106,74 +127,102 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
         />
         <div
           onClick={() => fileInputRef.current?.click()}
-          className="relative cursor-pointer"
+          className="relative w-full h-full rounded-full overflow-hidden bg-zinc-800 border-2 border-zinc-700 hover:border-amber-500 transition-all"
         >
           {currentImage ? (
             <img
               src={currentImage}
               alt="Profile"
-              className="w-full h-full object-cover rounded-full"
+              className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full rounded-full bg-zinc-800 flex items-center justify-center">
+            <div className="w-full h-full flex items-center justify-center">
               <Upload className="h-8 w-8 text-zinc-600" />
             </div>
           )}
-          <div className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
             <Upload className="h-6 w-6 text-white" />
           </div>
         </div>
       </div>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-md">
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Crop Profile Picture</DialogTitle>
+            <DialogTitle>Adjust Profile Picture</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="relative bg-zinc-950 rounded-lg overflow-hidden aspect-square">
-              <div
-                className="absolute inset-0 flex items-center justify-center cursor-move"
-                onMouseDown={handleMouseDown}
-                onMouseMove={handleMouseMove}
-                onMouseUp={handleMouseUp}
-                onMouseLeave={handleMouseUp}
-              >
-                {previewUrl && (
-                  <img
-                    ref={imageRef}
-                    src={previewUrl}
-                    alt="Preview"
-                    style={{
-                      transform: `translate(${position.x}px, ${position.y}px) scale(${zoom})`,
-                      maxWidth: "none",
-                      maxHeight: "none"
-                    }}
-                    className="select-none"
-                    draggable={false}
-                  />
-                )}
-              </div>
+            <div 
+              ref={containerRef}
+              className="relative bg-zinc-950 rounded-lg overflow-hidden"
+              style={{ width: "400px", height: "400px", margin: "0 auto" }}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onMouseLeave={handleMouseUp}
+              onWheel={handleWheel}
+            >
+              {previewUrl && (
+                <img
+                  src={previewUrl}
+                  alt="Preview"
+                  style={{
+                    transform: `translate(${position.x}px, ${position.y}px) scale(${zoom})`,
+                    transformOrigin: 'center',
+                    position: 'absolute',
+                    top: '50%',
+                    left: '50%',
+                    marginLeft: `-${(imageSize.width * zoom) / 2}px`,
+                    marginTop: `-${(imageSize.height * zoom) / 2}px`,
+                    cursor: isDragging ? 'grabbing' : 'grab',
+                    userSelect: 'none',
+                    pointerEvents: 'auto'
+                  }}
+                  className="select-none"
+                  draggable={false}
+                />
+              )}
+              {/* Circular overlay to show crop area */}
               <div className="absolute inset-0 pointer-events-none">
-                <div className="absolute inset-0 border-2 border-white/30 rounded-full" style={{ margin: "10%" }} />
+                <svg width="400" height="400" className="absolute inset-0">
+                  <defs>
+                    <mask id="circleMask">
+                      <rect width="400" height="400" fill="white" />
+                      <circle cx="200" cy="200" r="180" fill="black" />
+                    </mask>
+                  </defs>
+                  <rect width="400" height="400" fill="black" opacity="0.6" mask="url(#circleMask)" />
+                  <circle cx="200" cy="200" r="180" fill="none" stroke="white" strokeWidth="2" strokeDasharray="5,5" opacity="0.8" />
+                </svg>
               </div>
             </div>
-            <div className="space-y-2">
-              <label className="text-sm text-zinc-400">Zoom</label>
-              <Slider
-                value={[zoom]}
-                onValueChange={(v) => setZoom(v[0])}
-                min={0.3}
-                max={3}
-                step={0.05}
-                className="cursor-pointer"
-              />
+            <div className="space-y-3 max-w-md mx-auto">
+              <div className="flex items-center gap-3">
+                <ZoomOut className="h-4 w-4 text-zinc-400" />
+                <Slider
+                  value={[zoom]}
+                  onValueChange={(v) => setZoom(v[0])}
+                  min={0.1}
+                  max={5}
+                  step={0.05}
+                  className="flex-1"
+                />
+                <ZoomIn className="h-4 w-4 text-zinc-400" />
+              </div>
+              <p className="text-xs text-zinc-500 text-center">
+                Drag to reposition • Scroll or use slider to zoom
+              </p>
             </div>
           </div>
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => setIsOpen(false)}
+              onClick={() => {
+                setIsOpen(false);
+                setSelectedFile(null);
+                setPreviewUrl(null);
+              }}
+              disabled={isUploading}
               className="border-zinc-700 text-zinc-400 hover:text-white"
             >
               Cancel
@@ -188,7 +237,7 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
               ) : (
                 <Check className="h-4 w-4 mr-2" />
               )}
-              Save
+              Save Profile Picture
             </Button>
           </DialogFooter>
         </DialogContent>
