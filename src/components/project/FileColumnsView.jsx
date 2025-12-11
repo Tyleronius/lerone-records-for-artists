@@ -189,12 +189,12 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
   };
 
   const getFileComments = (fileId) => {
-    return comments
-      .filter(c => c.file_id === fileId && c.metadata?.timestamp !== undefined)
-      .map(c => ({
-        ...c,
-        timestamp: c.metadata.timestamp
-      }));
+    const fileComments = comments.filter(c => c.file_id === fileId && c.metadata?.timestamp !== undefined);
+    console.log('Getting comments for file:', fileId, 'Found:', fileComments.length, fileComments);
+    return fileComments.map(c => ({
+      ...c,
+      timestamp: c.metadata.timestamp
+    }));
   };
 
   const submitComment = () => {
