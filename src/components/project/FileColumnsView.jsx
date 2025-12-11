@@ -388,6 +388,46 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
         <h3 className="text-lg font-semibold text-white">Audio Files</h3>
       </div>
 
+      {/* Add Comment Form */}
+      {selectedFileForComment && (
+        <Card className="bg-zinc-900/50 border-amber-500/30">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm text-white flex items-center gap-2">
+              <MessageSquare className="h-4 w-4 text-amber-500" />
+              Add Comment at {Math.floor(commentTimestamp / 60)}:{String(Math.floor(commentTimestamp % 60)).padStart(2, "0")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Textarea
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder="What do you think about this moment?"
+              className="bg-zinc-800 border-zinc-700 text-white"
+              rows={2}
+            />
+            <div className="flex gap-2 justify-end">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSelectedFileForComment(null);
+                  setCommentText("");
+                }}
+                className="border-zinc-700 text-zinc-400"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={submitComment}
+                disabled={!commentText.trim()}
+                className="bg-amber-500 hover:bg-amber-600 text-black"
+              >
+                Add Comment
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Main Columns Row */}
       <div className="grid grid-cols-1 lg:grid-cols-6 gap-4">
         {MAIN_COLUMNS.map((column) => {
