@@ -13,14 +13,24 @@ const COLUMNS = [
   { id: "DEMO", label: "Demo", color: "bg-blue-500/10 border-blue-500/30" },
   { id: "MIX", label: "Mixed", color: "bg-purple-500/10 border-purple-500/30" },
   { id: "MASTER", label: "Mastered", color: "bg-amber-500/10 border-amber-500/30" },
+  { id: "STEM", label: "Stems", color: "bg-cyan-500/10 border-cyan-500/30" },
   { id: "APPROVED", label: "✓ Approved", color: "bg-emerald-500/10 border-emerald-500/30" }
 ];
 
 export default function FileColumnsView({ files, projectId, onUpload, isUploading }) {
   const [expandedFile, setExpandedFile] = useState(null);
+  const [collapsedColumns, setCollapsedColumns] = useState([]);
   const [uploadColumn, setUploadColumn] = useState("DEMO");
   const [versionLabel, setVersionLabel] = useState("");
   const [notes, setNotes] = useState("");
+
+  const toggleColumn = (columnId) => {
+    setCollapsedColumns(prev => 
+      prev.includes(columnId) 
+        ? prev.filter(id => id !== columnId)
+        : [...prev, columnId]
+    );
+  };
 
   const handleUpload = async (e, columnType) => {
     const uploadedFiles = Array.from(e.target.files);
@@ -37,23 +47,46 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
         <h3 className="text-lg font-semibold text-white">Audio Files</h3>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         {COLUMNS.map((column) => {
           const columnFiles = files.filter(f => f.type === column.id);
+          const isCollapsed = collapsedColumns.includes(column.id);
           
           return (
-            <Card key={column.id} className={cn("border-2", column.color)}>
+            <Card 
+              key={column.id} 
+              className={cn(
+                "border-2 transition-all",
+                column.color,
+                isCollapsed && "lg:col-span-1"
+              )}
+            >
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base text-white">{column.label}</CardTitle>
-                  <Badge variant="outline" className="border-zinc-700 text-zinc-400">
-                    {columnFiles.length}
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="border-zinc-700 text-zinc-400">
+                      {columnFiles.length}
+                    </Badge>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => toggleColumn(column.id)}
+                      className="h-6 w-6 text-zinc-500 hover:text-white"
+                    >
+                      {isCollapsed ? (
+                        <ChevronDown className="h-3 w-3" />
+                      ) : (
+                        <ChevronUp className="h-3 w-3" />
+                      )}
+                    </Button>
+                  </div>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-3">
-                {/* Upload Section */}
-                <div className="p-3 rounded-lg bg-zinc-800/50 border border-zinc-700 space-y-2">
+              {!isCollapsed && (
+                <CardContent className="space-y-3">
+                  {/* Upload Section */}
+                  <div className="p-3 rounded-lg bg-zinc-800/50 border border-zinc-700 space-y-2">
                   <Input
                     placeholder="Version (e.g., v1)"
                     value={uploadColumn === column.id ? versionLabel : ""}
@@ -170,7 +203,8 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
                     })
                   )}
                 </div>
-              </CardContent>
+                </CardContent>
+              )}
             </Card>
           );
         })}
