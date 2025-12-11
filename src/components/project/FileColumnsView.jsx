@@ -2,11 +2,12 @@ import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, MessageSquare, Upload, Loader2, ChevronDown, ChevronUp, CheckCircle, XCircle } from "lucide-react";
+import { ExternalLink, MessageSquare, Upload, Loader2, ChevronDown, ChevronUp, CheckCircle, XCircle, GitCompare } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import MediaPlayer from "@/components/MediaPlayer";
 import CommentSection from "@/components/CommentSection";
+import AudioComparison from "@/components/audio/AudioComparison";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,8 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
   const [versionLabel, setVersionLabel] = useState("");
   const [notes, setNotes] = useState("");
   const [user, setUser] = useState(null);
+  const [showComparison, setShowComparison] = useState(false);
+  const [comparisonFiles, setComparisonFiles] = useState([]);
 
   const queryClient = useQueryClient();
 
@@ -170,8 +173,24 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
     );
   };
 
+  const handleCompareVersions = (columnType) => {
+    const columnFiles = files.filter(f => f.type === columnType);
+    if (columnFiles.length >= 2) {
+      setComparisonFiles(columnFiles);
+      setShowComparison(true);
+    }
+  };
+
   return (
     <div className="space-y-4">
+      {showComparison && (
+        <AudioComparison
+          files={comparisonFiles}
+          projectId={projectId}
+          onClose={() => setShowComparison(false)}
+        />
+      )}
+
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-white">Audio Files</h3>
       </div>
@@ -203,6 +222,17 @@ export default function FileColumnsView({ files, projectId, onUpload, isUploadin
                     <Badge variant="outline" className="border-zinc-700 text-zinc-400">
                       {columnFiles.length}
                     </Badge>
+                    {columnFiles.length >= 2 && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleCompareVersions(column.id)}
+                        className="h-6 w-6 text-zinc-500 hover:text-amber-500"
+                        title="Compare versions"
+                      >
+                        <GitCompare className="h-3 w-3" />
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon"
