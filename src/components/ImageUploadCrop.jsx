@@ -84,8 +84,58 @@ export default function ImageUploadCrop({ currentImage, onImageUploaded, classNa
   const handleWheel = (e) => {
     e.preventDefault();
     const delta = e.deltaY * -0.001;
-    const newZoom = Math.min(Math.max(0.1, zoom + delta), 5);
-    setZoom(newZoom);
+    
+    if (aspectRatioLock) {
+      // When aspect ratio is locked, maintain uniform scaling
+      const newZoom = Math.min(Math.max(0.1, zoom + delta), 5);
+      setZoom(newZoom);
+    } else {
+      const newZoom = Math.min(Math.max(0.1, zoom + delta), 5);
+      setZoom(newZoom);
+    }
+  };
+
+  const handleRotate = () => {
+    setRotation((prev) => (prev + 90) % 360);
+  };
+
+  const applyFiltersToCanvas = (ctx, width, height) => {
+    if (brightness === 100 && contrast === 100 && saturation === 100) return;
+
+    const imageData = ctx.getImageData(0, 0, width, height);
+    const data = imageData.data;
+
+    const brightnessMultiplier = brightness / 100;
+    const contrastFactor = (contrast / 100) * 2;
+    const saturationMultiplier = saturation / 100;
+
+    for (let i = 0; i < data.length; i += 4) {
+      let r = data[i];
+      let g = data[i + 1];
+      let b = data[i + 2];
+
+      // Apply brightness
+      r *= brightnessMultiplier;
+      g *= brightnessMultiplier;
+      b *= brightnessMultiplier;
+
+      // Apply contrast
+      r = ((r / 255 - 0.5) * contrastFactor + 0.5) * 255;
+      g = ((g / 255 - 0.5) * contrastFactor + 0.5) * 255;
+      b = ((b / 255 - 0.5) * contrastFactor + 0.5) * 255;
+
+      // Apply saturation
+      const gray = 0.2989 * r + 0.587 * g + 0.114 * b;
+      r = gray + (r - gray) * saturationMultiplier;
+      g = gray + (g - gray) * saturationMultiplier;
+      b = gray + (b - gray) * saturationMultiplier;
+
+      data[i] = Math.max(0, Math.min(255, r));
+      data[i + 1] = Math.max(0, Math.min(255, g));
+      data[i + 2] = Math.max(0, Math.min(255, b));
+    }
+
+    ctx.putImageData(imageData, 0, 0);
   };
 
   const cropAndUpload = async () => {
