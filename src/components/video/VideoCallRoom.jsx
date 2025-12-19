@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Video, VideoOff, Mic, MicOff, PhoneOff, Monitor, Users, Settings, MessageSquare, Send } from "lucide-react";
+import { Video, VideoOff, Mic, MicOff, PhoneOff, Monitor, Users, Settings, MessageSquare, Send, Hand, UserCog, UserCheck, Shield, Clock } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -7,19 +8,30 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-export default function VideoCallRoom({ roomId, userName, onLeave }) {
+export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
   const [isVideoEnabled, setIsVideoEnabled] = useState(true);
   const [isAudioEnabled, setIsAudioEnabled] = useState(true);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
   const [isNoiseSuppressionEnabled, setIsNoiseSuppressionEnabled] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showParticipants, setShowParticipants] = useState(false);
   const [chatMessage, setChatMessage] = useState("");
   const [chatMessages, setChatMessages] = useState([]);
   const [participants, setParticipants] = useState([]);
+  const [lobbyParticipants, setLobbyParticipants] = useState([]);
+  const [handRaised, setHandRaised] = useState(false);
+  const [isHost, setIsHost] = useState(false);
+  const [myRole, setMyRole] = useState("participant");
   const [stream, setStream] = useState(null);
   const [screenStream, setScreenStream] = useState(null);
   
@@ -164,13 +176,74 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
       id: Date.now(),
       userName,
       content: chatMessage,
-      timestamp: new Date().toLocaleTimeString()
+      timestamp: new Date().toLocaleTimeString(),
+      type: "message"
     };
     
     setChatMessages([...chatMessages, newMessage]);
     setChatMessage("");
     // In production: broadcast via WebRTC data channel
   };
+
+  const addSystemMessage = (content) => {
+    const systemMessage = {
+      id: Date.now(),
+      userName: "System",
+      content,
+      timestamp: new Date().toLocaleTimeString(),
+      type: "system"
+    };
+    setChatMessages(prev => [...prev, systemMessage]);
+  };
+
+  const toggleRaiseHand = () => {
+    setHandRaised(!handRaised);
+    toast.success(handRaised ? "Hand lowered" : "Hand raised");
+    // In production: notify host
+  };
+
+  const muteAllParticipants = () => {
+    if (!isHost) return;
+    toast.success("All participants muted");
+    addSystemMessage("Host muted all participants");
+    // In production: broadcast mute command
+  };
+
+  const admitFromLobby = (participantId) => {
+    setLobbyParticipants(prev => prev.filter(p => p.user_id !== participantId));
+    const admitted = lobbyParticipants.find(p => p.user_id === participantId);
+    if (admitted) {
+      setParticipants(prev => [...prev, { ...admitted, role: "participant", hand_raised: false }]);
+      addSystemMessage(`${admitted.user_name} joined the call`);
+    }
+  };
+
+  const changeParticipantRole = (participantId, newRole) => {
+    setParticipants(prev => prev.map(p => 
+      p.user_id === participantId ? { ...p, role: newRole } : p
+    ));
+    const participant = participants.find(p => p.user_id === participantId);
+    if (participant) {
+      addSystemMessage(`${participant.user_name} is now a ${newRole}`);
+    }
+  };
+
+  const removeParticipant = (participantId) => {
+    const participant = participants.find(p => p.user_id === participantId);
+    setParticipants(prev => prev.filter(p => p.user_id !== participantId));
+    if (participant) {
+      addSystemMessage(`${participant.user_name} was removed from the call`);
+    }
+  };
+
+  useEffect(() => {
+    // Add call started message
+    addSystemMessage("Call started");
+    return () => {
+      // Add call ended message when component unmounts
+      addSystemMessage("Call ended");
+    };
+  }, []);
 
   return (
     <div className="fixed inset-0 bg-zinc-950 z-50 flex flex-col">
@@ -187,6 +260,23 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
           </Badge>
         </div>
         <div className="flex items-center gap-2">
+          {lobbyParticipants.length > 0 && isHost && (
+            <Badge className="bg-amber-500 text-black">
+              <Clock className="h-3 w-3 mr-1" />
+              {lobbyParticipants.length} waiting
+            </Badge>
+          )}
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setShowParticipants(!showParticipants)}
+            className={cn(
+              "border-zinc-700 hover:text-white",
+              showParticipants ? "text-amber-500" : "text-zinc-400"
+            )}
+          >
+            <Users className="h-4 w-4" />
+          </Button>
           <Button
             variant="outline"
             size="icon"
@@ -212,7 +302,7 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Video Grid */}
-        <div className={cn("flex-1 p-4 overflow-auto", isChatOpen && "lg:mr-80")}>
+        <div className={cn("flex-1 p-4 overflow-auto", (isChatOpen || showParticipants) && "lg:mr-80")}>
           <div className={cn(
             "grid gap-4 h-full",
             participants.length === 0 ? "grid-cols-1" : 
@@ -240,7 +330,14 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
             <div className="absolute bottom-3 left-3 flex items-center gap-2">
               <Badge className="bg-zinc-900/90 text-white border-zinc-700">
                 You {!isAudioEnabled && "🔇"}
+                {myRole === "host" && " (Host)"}
+                {myRole === "presenter" && " (Presenter)"}
               </Badge>
+              {handRaised && (
+                <Badge className="bg-amber-500 text-black animate-pulse">
+                  <Hand className="h-3 w-3" />
+                </Badge>
+              )}
             </div>
           </Card>
 
@@ -250,14 +347,21 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
               <div className="w-full h-full flex items-center justify-center">
                 <div className="w-16 h-16 rounded-full bg-blue-500/20 flex items-center justify-center">
                   <span className="text-2xl text-blue-500 font-bold">
-                    {participant.name?.charAt(0)?.toUpperCase()}
+                    {participant.user_name?.charAt(0)?.toUpperCase()}
                   </span>
                 </div>
               </div>
-              <div className="absolute bottom-3 left-3">
+              <div className="absolute bottom-3 left-3 flex items-center gap-2">
                 <Badge className="bg-zinc-900/90 text-white border-zinc-700">
-                  {participant.name}
+                  {participant.user_name} {participant.is_muted && "🔇"}
+                  {participant.role === "host" && " (Host)"}
+                  {participant.role === "presenter" && " (Presenter)"}
                 </Badge>
+                {participant.hand_raised && (
+                  <Badge className="bg-amber-500 text-black animate-pulse">
+                    <Hand className="h-3 w-3" />
+                  </Badge>
+                )}
               </div>
             </Card>
           ))}
@@ -281,6 +385,135 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
           )}
         </div>
 
+        {/* Participants Panel */}
+        {showParticipants && (
+          <div className="w-80 bg-zinc-900 border-l border-zinc-800 flex flex-col">
+            <div className="p-4 border-b border-zinc-800">
+              <h3 className="font-medium text-white">Participants ({participants.length + 1})</h3>
+            </div>
+            <ScrollArea className="flex-1 p-4">
+              <div className="space-y-3">
+                {/* Lobby Section */}
+                {isHost && lobbyParticipants.length > 0 && (
+                  <div className="mb-4">
+                    <h4 className="text-xs font-medium text-zinc-500 mb-2">Waiting Room</h4>
+                    {lobbyParticipants.map((p) => (
+                      <div key={p.user_id} className="flex items-center justify-between p-2 rounded-lg bg-zinc-800/50 mb-2">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center">
+                            <span className="text-sm text-amber-500 font-medium">
+                              {p.user_name?.charAt(0)?.toUpperCase()}
+                            </span>
+                          </div>
+                          <span className="text-sm text-zinc-300">{p.user_name}</span>
+                        </div>
+                        <Button
+                          size="sm"
+                          onClick={() => admitFromLobby(p.user_id)}
+                          className="bg-green-500 hover:bg-green-600 text-white h-7 text-xs"
+                        >
+                          Admit
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Current Participant (You) */}
+                <div className="flex items-center justify-between p-2 rounded-lg bg-zinc-800/50">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center">
+                      <span className="text-sm text-amber-500 font-medium">
+                        {userName?.charAt(0)?.toUpperCase()}
+                      </span>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1">
+                        <span className="text-sm text-white font-medium">You</span>
+                        {myRole === "host" && <Shield className="h-3 w-3 text-amber-500" />}
+                      </div>
+                      <span className="text-xs text-zinc-500">{myRole}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {!isAudioEnabled && <MicOff className="h-3 w-3 text-red-400" />}
+                    {!isVideoEnabled && <VideoOff className="h-3 w-3 text-red-400" />}
+                    {handRaised && <Hand className="h-3 w-3 text-amber-500" />}
+                  </div>
+                </div>
+
+                {/* Other Participants */}
+                {participants.map((p) => (
+                  <div key={p.user_id} className="flex items-center justify-between p-2 rounded-lg hover:bg-zinc-800/50 group">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center">
+                        <span className="text-sm text-blue-500 font-medium">
+                          {p.user_name?.charAt(0)?.toUpperCase()}
+                        </span>
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1">
+                          <span className="text-sm text-white">{p.user_name}</span>
+                          {p.role === "host" && <Shield className="h-3 w-3 text-amber-500" />}
+                        </div>
+                        <span className="text-xs text-zinc-500">{p.role}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {p.is_muted && <MicOff className="h-3 w-3 text-red-400" />}
+                      {p.is_video_off && <VideoOff className="h-3 w-3 text-red-400" />}
+                      {p.hand_raised && <Hand className="h-3 w-3 text-amber-500" />}
+                      {isHost && (
+                        <div className="opacity-0 group-hover:opacity-100">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-6 w-6">
+                                <UserCog className="h-3 w-3" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
+                              <DropdownMenuItem
+                                onClick={() => changeParticipantRole(p.user_id, "presenter")}
+                                className="text-zinc-300 hover:text-white hover:bg-zinc-800"
+                              >
+                                Make Presenter
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => changeParticipantRole(p.user_id, "participant")}
+                                className="text-zinc-300 hover:text-white hover:bg-zinc-800"
+                              >
+                                Make Participant
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => removeParticipant(p.user_id)}
+                                className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
+                              >
+                                Remove
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
+            {isHost && (
+              <div className="p-4 border-t border-zinc-800">
+                <Button
+                  onClick={muteAllParticipants}
+                  variant="outline"
+                  className="w-full border-zinc-700 text-zinc-400 hover:text-white"
+                >
+                  <MicOff className="h-4 w-4 mr-2" />
+                  Mute All
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* In-Call Chat Panel */}
         {isChatOpen && (
           <div className="w-80 bg-zinc-900 border-l border-zinc-800 flex flex-col">
@@ -290,14 +523,22 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
             <ScrollArea className="flex-1 p-4">
               <div className="space-y-3">
                 {chatMessages.map((msg) => (
-                  <div key={msg.id} className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium text-zinc-400">{msg.userName}</span>
-                      <span className="text-xs text-zinc-600">{msg.timestamp}</span>
-                    </div>
-                    <div className="bg-zinc-800 rounded-lg p-2">
-                      <p className="text-sm text-zinc-300">{msg.content}</p>
-                    </div>
+                  <div key={msg.id} className={cn("space-y-1", msg.type === "system" && "text-center")}>
+                    {msg.type === "system" ? (
+                      <div className="py-2">
+                        <span className="text-xs text-zinc-500 italic">{msg.content}</span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-medium text-zinc-400">{msg.userName}</span>
+                          <span className="text-xs text-zinc-600">{msg.timestamp}</span>
+                        </div>
+                        <div className="bg-zinc-800 rounded-lg p-2">
+                          <p className="text-sm text-zinc-300">{msg.content}</p>
+                        </div>
+                      </>
+                    )}
                   </div>
                 ))}
                 <div ref={chatEndRef} />
@@ -381,6 +622,18 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
             )}
           >
             <Monitor className="h-5 w-5" />
+          </Button>
+
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={toggleRaiseHand}
+            className={cn(
+              "h-12 w-12 rounded-full",
+              handRaised ? "bg-amber-500 hover:bg-amber-600 border-amber-500 text-black" : "border-zinc-700 text-zinc-400 hover:text-white"
+            )}
+          >
+            <Hand className="h-5 w-5" />
           </Button>
 
           <Button

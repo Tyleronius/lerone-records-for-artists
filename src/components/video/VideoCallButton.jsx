@@ -6,28 +6,32 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "sonner";
 import VideoCallRoom from "./VideoCallRoom";
 
-export default function VideoCallButton({ threadId, artistId, userId, userName, participants = [] }) {
+export default function VideoCallButton({ threadId, artistId, userId, userName, participants = [], scheduledRoomId = null }) {
   const [isInCall, setIsInCall] = useState(false);
   const [roomId, setRoomId] = useState(null);
 
   const startCall = async () => {
     try {
-      const newRoomId = `room_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      const newRoomId = scheduledRoomId || `room_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
       
       // Create video call record
       await base44.entities.VideoCall.create({
         room_id: newRoomId,
         artist_id: artistId,
+        host_id: userId,
         initiated_by: userId,
         participants: [{
           user_id: userId,
           user_name: userName,
           joined_at: new Date().toISOString(),
           is_muted: false,
-          is_video_off: false
+          is_video_off: false,
+          role: "host",
+          hand_raised: false
         }],
         status: "active",
-        started_at: new Date().toISOString()
+        started_at: new Date().toISOString(),
+        lobby_enabled: false
       });
 
       setRoomId(newRoomId);
@@ -67,6 +71,7 @@ export default function VideoCallButton({ threadId, artistId, userId, userName, 
       <VideoCallRoom
         roomId={roomId}
         userName={userName}
+        userId={userId}
         onLeave={endCall}
       />
     );

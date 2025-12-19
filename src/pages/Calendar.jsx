@@ -27,7 +27,9 @@ import {
   Loader2,
   Sparkles,
   Eye,
-  EyeOff
+  EyeOff,
+  Video,
+  Copy
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -57,8 +59,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { createPageUrl } from "@/utils";
+import { toast } from "sonner";
 
-const EVENT_TYPES = ["REHEARSAL", "STUDIO", "SHOW", "MEETING", "CONTENT_DAY", "OTHER"];
+const EVENT_TYPES = ["REHEARSAL", "STUDIO", "SHOW", "MEETING", "VIRTUAL_MEETING", "CONTENT_DAY", "OTHER"];
 
 export default function Calendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -76,7 +80,9 @@ export default function Calendar() {
     location: "",
     artist_id: "",
     visibility: "TEAM",
-    reminder_minutes: null
+    reminder_minutes: null,
+    is_virtual_meeting: false,
+    lobby_enabled: false
   });
 
   const queryClient = useQueryClient();
@@ -178,7 +184,9 @@ export default function Calendar() {
       location: "",
       artist_id: artists[0]?.id || "",
       visibility: "TEAM",
-      reminder_minutes: null
+      reminder_minutes: null,
+      is_virtual_meeting: false,
+      lobby_enabled: false
     });
   };
 
@@ -204,7 +212,9 @@ export default function Calendar() {
       location: event.location || "",
       artist_id: event.artist_id || "",
       visibility: event.visibility || "TEAM",
-      reminder_minutes: event.reminder_minutes || null
+      reminder_minutes: event.reminder_minutes || null,
+      is_virtual_meeting: event.is_virtual_meeting || false,
+      lobby_enabled: event.lobby_enabled || false
     });
     setEditingEvent(event);
     setSelectedEvent(null);
@@ -217,6 +227,11 @@ export default function Calendar() {
       created_by_user_id: editingEvent?.created_by_user_id || user?.id,
       reminder_sent: false
     };
+    
+    // Generate room ID for virtual meetings
+    if (formData.is_virtual_meeting && !editingEvent?.meeting_room_id) {
+      eventData.meeting_room_id = `room_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    }
     
     if (editingEvent) {
       updateMutation.mutate({ id: editingEvent.id, data: eventData });
@@ -578,6 +593,38 @@ export default function Calendar() {
                 <div className="flex items-center gap-2 text-amber-400 text-sm">
                   <EyeOff className="h-4 w-4" />
                   <span>Personal Event</span>
+                </div>
+              )}
+              {selectedEvent.is_virtual_meeting && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-blue-400 text-sm">
+                    <Video className="h-4 w-4" />
+                    <span>Virtual Meeting</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      className="bg-blue-500 hover:bg-blue-600 text-white"
+                      onClick={() => {
+                        window.open(`${window.location.origin}${createPageUrl("Messages")}?call=${selectedEvent.meeting_room_id}`, '_blank');
+                      }}
+                    >
+                      <Video className="h-3 w-3 mr-2" />
+                      Join Call
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-zinc-700"
+                      onClick={() => {
+                        navigator.clipboard.writeText(`${window.location.origin}${createPageUrl("Messages")}?call=${selectedEvent.meeting_room_id}`);
+                        toast.success("Meeting link copied!");
+                      }}
+                    >
+                      <Copy className="h-3 w-3 mr-2" />
+                      Copy Link
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
