@@ -350,22 +350,22 @@ export default function Messages() {
                       participants={selectedThread.participant_ids || []}
                     />
                     <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="text-zinc-400 hover:text-white">
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
-                      <DropdownMenuItem
-                        onClick={() => deleteThreadMutation.mutate(selectedThread.id)}
-                        className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
-                      >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Delete Thread
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-zinc-400 hover:text-white">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
+                        <DropdownMenuItem
+                          onClick={() => deleteThreadMutation.mutate(selectedThread.id)}
+                          className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete Thread
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
               </CardHeader>
               <CardContent className="flex-1 overflow-hidden p-0">
                 <ScrollArea className="h-full p-4">
