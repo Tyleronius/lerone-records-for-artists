@@ -35,7 +35,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import CollaboratorTrackSelector from "./CollaboratorTrackSelector";
 
 const COLLABORATOR_ROLES = [
   { value: "FEATURED_ARTIST", label: "Featured Artist" },
@@ -58,11 +57,9 @@ const ACCESS_LEVELS = [
   { value: "VIEWER", label: "Viewer", description: "View only" }
 ];
 
-export default function CollaboratorManager({ projectId, artistId, projectType, tracks = [] }) {
+export default function CollaboratorManager({ projectId, artistId }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCollaborator, setEditingCollaborator] = useState(null);
-  const [trackSelectorOpen, setTrackSelectorOpen] = useState(false);
-  const [selectedCollaborator, setSelectedCollaborator] = useState(null);
   const [formData, setFormData] = useState({
     name: "",
     user_email: "",
@@ -262,19 +259,6 @@ export default function CollaboratorManager({ projectId, artistId, projectType, 
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  {projectType === "ALBUM" && tracks.length > 0 && !collaborator.has_full_project_access && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setSelectedCollaborator(collaborator);
-                        setTrackSelectorOpen(true);
-                      }}
-                      className="border-zinc-700 text-zinc-400 hover:text-white text-xs"
-                    >
-                      Assign Tracks
-                    </Button>
-                  )}
                   <Button
                     variant="ghost"
                     size="icon"
@@ -470,21 +454,6 @@ export default function CollaboratorManager({ projectId, artistId, projectType, 
               {editingCollaborator ? "Save Changes" : "Add Collaborator"}
             </Button>
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={trackSelectorOpen} onOpenChange={setTrackSelectorOpen}>
-        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Assign Tracks</DialogTitle>
-          </DialogHeader>
-          {selectedCollaborator && (
-            <CollaboratorTrackSelector
-              collaborator={selectedCollaborator}
-              tracks={tracks}
-              onSuccess={() => setTrackSelectorOpen(false)}
-            />
-          )}
         </DialogContent>
       </Dialog>
     </Card>
