@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAppContext } from "@/components/contexts/AppContext";
 import {
   Plus,
   Search,
@@ -43,6 +44,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 export default function Team() {
+  const { user } = useAppContext();
   const [search, setSearch] = useState("");
   const [artistFilter, setArtistFilter] = useState("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -73,13 +75,17 @@ export default function Team() {
     queryFn: () => base44.entities.User.list(),
   });
 
-  const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.BandMember.create(data),
-    onSuccess: () => {
+  const inviteMutation = useMutation({
+    mutationFn: (data) => base44.functions.invoke('inviteBandMember', data),
+    onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["bandMembers"] });
       setIsCreateOpen(false);
       resetForm();
+      alert(response.data.message);
     },
+    onError: (error) => {
+      alert("Failed to invite/add member: " + error.message);
+    }
   });
 
   const updateMutation = useMutation({
@@ -103,6 +109,41 @@ export default function Team() {
       setFormData(prev => ({ ...prev, artist_id: artists[0].id }));
     }
   }, [artists]);
+
+  // Auto-add band member from invite URL parameters
+  useEffect(() => {
+    if (!user || bandMembers.length === 0) return;
+    
+    const urlParams = new URLSearchParams(window.location.search);
+    const inviteEmail = urlParams.get('inviteEmail');
+    const inviteArtistId = urlParams.get('inviteArtistId');
+    const inviteName = urlParams.get('inviteName');
+    const inviteRole = urlParams.get('inviteRole');
+
+    if (inviteEmail && inviteArtistId && inviteName && inviteRole) {
+      // Check if already a member
+      const alreadyMember = bandMembers.some(bm => 
+        bm.user_id === user.id && bm.artist_id === inviteArtistId
+      );
+      
+      if (!alreadyMember) {
+        inviteMutation.mutate({
+          email: user.email,
+          artist_id: inviteArtistId,
+          name: user.full_name || user.email,
+          instrument_role: inviteRole
+        }, {
+          onSuccess: () => {
+            // Clear URL params
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+        });
+      } else {
+        // Clear params if already member
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+  }, [user, bandMembers]);
 
   const resetForm = () => {
     setFormData({
@@ -131,7 +172,7 @@ export default function Team() {
     if (editingMember) {
       updateMutation.mutate({ id: editingMember.id, data: formData });
     } else {
-      createMutation.mutate(formData);
+      inviteMutation.mutate(formData);
     }
   };
 
@@ -446,7 +487,7 @@ export default function Team() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-zinc-400">Email</Label>
+                <Label className="text-zinc-400">Email {!editingMember && "*"}</Label>
                 <Input
                   type="email"
                   value={formData.email}
@@ -489,10 +530,10 @@ export default function Team() {
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={!formData.name || !formData.artist_id || !formData.instrument_role}
+              disabled={!formData.name || !formData.artist_id || !formData.instrument_role || (!formData.email && !editingMember) || inviteMutation.isPending}
               className="bg-amber-500 hover:bg-amber-600 text-black"
             >
-              {editingMember ? "Save Changes" : "Add Member"}
+              {editingMember ? "Save Changes" : (inviteMutation.isPending ? "Sending..." : "Invite Member")}
             </Button>
           </DialogFooter>
         </DialogContent>
