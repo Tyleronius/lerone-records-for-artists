@@ -28,6 +28,33 @@ export default function AcceptInvite() {
       return;
     }
 
+    // Check if user just signed up with pending invite
+    const pendingInviteData = sessionStorage.getItem("pendingInvite");
+    if (pendingInviteData) {
+      try {
+        const inviteData = JSON.parse(pendingInviteData);
+        sessionStorage.removeItem("pendingInvite");
+        
+        // Complete the invite acceptance after signup
+        const completeResponse = await base44.functions.invoke("completeInviteSignup", {
+          inviteId: inviteData.inviteId,
+          artistId: inviteData.artistId,
+          role: inviteData.role
+        });
+
+        if (completeResponse.data.success) {
+          setStatus("success");
+          setMessage(completeResponse.data.message);
+          // Force full page reload to refresh user data
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          window.location.href = window.location.origin + '/#' + createPageUrl("Dashboard");
+          return;
+        }
+      } catch (error) {
+        console.error("Error completing invite after signup:", error);
+      }
+    }
+
     try {
       console.log("AcceptInvite: Calling processInviteAcceptance with token");
       const response = await base44.functions.invoke("processInviteAcceptance", { token });
@@ -40,9 +67,9 @@ export default function AcceptInvite() {
       } else if (response.data.valid && response.data.userExists) {
         setStatus("success");
         setMessage(response.data.message);
-        setTimeout(() => {
-          navigate(createPageUrl("Dashboard"));
-        }, 2000);
+        // Force full page reload to refresh user data
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        window.location.href = window.location.origin + '/#' + createPageUrl("Dashboard");
       } else if (response.data.requiresLogin) {
         setStatus("error");
         setMessage(`Please log in with the email ${response.data.invitedEmail} to accept this invitation.`);
@@ -60,8 +87,12 @@ export default function AcceptInvite() {
   const handleSignup = () => {
     if (inviteData) {
       sessionStorage.setItem("pendingInvite", JSON.stringify(inviteData));
+      // Redirect back to this page after signup to complete the process
+      const currentUrl = window.location.href;
+      base44.auth.redirectToLogin(currentUrl);
+    } else {
+      base44.auth.redirectToLogin();
     }
-    base44.auth.redirectToLogin();
   };
 
   return (
