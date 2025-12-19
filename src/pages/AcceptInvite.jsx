@@ -1,153 +1,181 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { useNavigate } from "react-router-dom";
-import { createPageUrl } from "../utils";
-import { CheckCircle2, XCircle, Loader2, Mail, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Loader2, CheckCircle2, XCircle, Mail, LogIn } from "lucide-react";
+import { createPageUrl } from "@/utils";
 
 export default function AcceptInvite() {
-  const [status, setStatus] = useState("loading");
+  const [status, setStatus] = useState("loading"); // loading, login_required, processing, success, error
   const [message, setMessage] = useState("");
-  const [inviteData, setInviteData] = useState(null);
-  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
-    processInvite();
+    checkAuthAndProcess();
   }, []);
 
-  const processInvite = async () => {
-    const urlParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
-    const token = urlParams.get("token");
-
-    console.log("AcceptInvite: Token from URL:", token);
-
-    if (!token) {
-      setStatus("error");
-      setMessage("Invalid invitation link. No token provided.");
-      return;
-    }
-
-    // Check if user just signed up with pending invite
-    const pendingInviteData = sessionStorage.getItem("pendingInvite");
-    if (pendingInviteData) {
-      try {
-        const inviteData = JSON.parse(pendingInviteData);
-        sessionStorage.removeItem("pendingInvite");
-        
-        // Complete the invite acceptance after signup
-        const completeResponse = await base44.functions.invoke("completeInviteSignup", {
-          inviteId: inviteData.inviteId,
-          artistId: inviteData.artistId,
-          role: inviteData.role
-        });
-
-        if (completeResponse.data.success) {
-          setStatus("success");
-          setMessage(completeResponse.data.message);
-          // Force full page reload to refresh user data
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          window.location.href = window.location.origin + '/#' + createPageUrl("Dashboard");
-          return;
-        }
-      } catch (error) {
-        console.error("Error completing invite after signup:", error);
-      }
-    }
-
+  const checkAuthAndProcess = async () => {
     try {
-      console.log("AcceptInvite: Calling processInviteAcceptance with token");
-      const response = await base44.functions.invoke("processInviteAcceptance", { token });
-      console.log("AcceptInvite: Response received:", response.data);
+      // Check if user is logged in
+      const currentUser = await base44.auth.me();
+      setUser(currentUser);
 
-      if (response.data.valid && response.data.requiresSignup) {
-        setStatus("signup");
-        setInviteData(response.data.inviteData);
-        setMessage("Please sign up to accept this invitation.");
-      } else if (response.data.valid && response.data.userExists) {
-        setStatus("success");
-        setMessage(response.data.message);
-        // Force full page reload to refresh user data
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        window.location.href = window.location.origin + '/#' + createPageUrl("Dashboard");
-      } else if (response.data.requiresLogin) {
+      // Get token from URL
+      const urlParams = new URLSearchParams(window.location.search);
+      const token = urlParams.get("token");
+
+      if (!token) {
         setStatus("error");
-        setMessage(`Please log in with the email ${response.data.invitedEmail} to accept this invitation.`);
+        setMessage("Invalid invite link - no token provided");
+        return;
+      }
+
+      // If logged in, process the invite
+      if (currentUser) {
+        await processInvite(token);
       } else {
-        setStatus("error");
-        setMessage(response.data.error || "Unable to process invitation.");
+        // Not logged in - store token and redirect to login
+        localStorage.setItem("pending_invite_token", token);
+        setStatus("login_required");
       }
     } catch (error) {
-      console.error("AcceptInvite: Error processing invite:", error);
-      setStatus("error");
-      setMessage(error.response?.data?.error || error.message || "Failed to process invitation. Please try again.");
+      // User not logged in
+      const urlParams = new URLSearchParams(window.location.search);
+      const token = urlParams.get("token");
+      
+      if (token) {
+        localStorage.setItem("pending_invite_token", token);
+        setStatus("login_required");
+      } else {
+        setStatus("error");
+        setMessage("Invalid invite link");
+      }
     }
   };
 
-  const handleSignup = () => {
-    if (inviteData) {
-      sessionStorage.setItem("pendingInvite", JSON.stringify(inviteData));
-      // Redirect back to this page after signup to complete the process
-      const currentUrl = window.location.href;
-      base44.auth.redirectToLogin(currentUrl);
+  const processInvite = async (token) => {
+    setStatus("processing");
+    setMessage("Accepting your invite...");
+
+    try {
+      const response = await base44.functions.invoke("acceptInvite", { token });
+
+      if (response.data.success) {
+        setStatus("success");
+        setMessage(response.data.message || "Invite accepted successfully!");
+        
+        // Clear stored token
+        localStorage.removeItem("pending_invite_token");
+
+        // Redirect after a short delay
+        setTimeout(() => {
+          window.location.href = createPageUrl("Dashboard");
+        }, 2000);
+      } else {
+        setStatus("error");
+        setMessage(response.data.error || "Failed to accept invite");
+      }
+    } catch (error) {
+      console.error("Error accepting invite:", error);
+      
+      const errorMessage = error.response?.data?.error || error.message || "Failed to accept invite";
+      const requiresDifferentEmail = error.response?.data?.requires_different_email;
+
+      setStatus("error");
+      
+      if (requiresDifferentEmail) {
+        setMessage(errorMessage + " Please log out and sign in with the correct email address.");
+      } else {
+        setMessage(errorMessage);
+      }
+    }
+  };
+
+  const handleLogin = () => {
+    // Redirect to login, it will come back here after login
+    base44.auth.redirectToLogin(window.location.href);
+  };
+
+  const handleRetry = async () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get("token") || localStorage.getItem("pending_invite_token");
+    
+    if (token && user) {
+      await processInvite(token);
     } else {
-      base44.auth.redirectToLogin();
+      setStatus("login_required");
     }
   };
 
   return (
     <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md bg-zinc-900 border-zinc-800">
+      <Card className="bg-zinc-900 border-zinc-800 max-w-md w-full">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-4">
-            {status === "loading" && <Loader2 className="h-16 w-16 text-amber-500 animate-spin" />}
-            {status === "success" && <CheckCircle2 className="h-16 w-16 text-green-500" />}
-            {status === "error" && <XCircle className="h-16 w-16 text-red-500" />}
-            {status === "signup" && <Mail className="h-16 w-16 text-amber-500" />}
-          </div>
-          <CardTitle className="text-2xl text-white">
-            {status === "loading" && "Processing Invitation..."}
-            {status === "success" && "Welcome to the Team!"}
-            {status === "error" && "Invitation Error"}
-            {status === "signup" && "Sign Up Required"}
-          </CardTitle>
+          <CardTitle className="text-white text-2xl">Team Invite</CardTitle>
         </CardHeader>
-        <CardContent className="text-center space-y-4">
-          <p className="text-zinc-400">{message}</p>
-
-          {status === "success" && (
-            <div className="text-sm text-zinc-500">
-              Redirecting to dashboard...
+        <CardContent className="space-y-6">
+          {status === "loading" && (
+            <div className="text-center py-8">
+              <Loader2 className="h-12 w-12 animate-spin text-amber-500 mx-auto mb-4" />
+              <p className="text-zinc-400">Checking invite...</p>
             </div>
           )}
 
-          {status === "signup" && inviteData && (
-            <div className="space-y-4">
-              <div className="bg-zinc-800 p-4 rounded-lg text-left space-y-2">
-                <p className="text-sm text-zinc-400">
-                  <strong className="text-white">Email:</strong> {inviteData.email}
-                </p>
-                <p className="text-sm text-zinc-400">
-                  <strong className="text-white">Role:</strong> {inviteData.role}
-                </p>
-              </div>
+          {status === "login_required" && (
+            <div className="text-center py-8">
+              <LogIn className="h-12 w-12 text-amber-500 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold text-white mb-2">Login Required</h3>
+              <p className="text-zinc-400 mb-6">
+                Please log in or create an account to accept this team invite.
+              </p>
               <Button
-                onClick={handleSignup}
-                className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-semibold"
+                onClick={handleLogin}
+                className="bg-amber-500 hover:bg-amber-600 text-black w-full"
               >
-                Sign Up & Accept Invitation
+                Continue to Login
               </Button>
             </div>
           )}
 
+          {status === "processing" && (
+            <div className="text-center py-8">
+              <Loader2 className="h-12 w-12 animate-spin text-amber-500 mx-auto mb-4" />
+              <p className="text-zinc-400">{message}</p>
+            </div>
+          )}
+
+          {status === "success" && (
+            <div className="text-center py-8">
+              <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold text-white mb-2">Success!</h3>
+              <p className="text-zinc-400 mb-4">{message}</p>
+              <p className="text-zinc-600 text-sm">Redirecting to dashboard...</p>
+            </div>
+          )}
+
           {status === "error" && (
-            <Button
-              onClick={() => navigate(createPageUrl("Dashboard"))}
-              variant="outline"
-              className="border-zinc-700 text-zinc-400 hover:text-white"
-            >
-              Go to Dashboard
-            </Button>
+            <div className="text-center py-8">
+              <XCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold text-white mb-2">Unable to Accept Invite</h3>
+              <p className="text-zinc-400 mb-6">{message}</p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => window.location.href = createPageUrl("Dashboard")}
+                  className="flex-1 border-zinc-700 text-zinc-400 hover:text-white"
+                >
+                  Go to Dashboard
+                </Button>
+                {user && (
+                  <Button
+                    onClick={handleRetry}
+                    className="flex-1 bg-amber-500 hover:bg-amber-600 text-black"
+                  >
+                    Try Again
+                  </Button>
+                )}
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>
