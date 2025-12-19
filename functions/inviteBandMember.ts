@@ -1,15 +1,17 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 
 Deno.serve(async (req) => {
+    const base44 = createClientFromRequest(req);
+    
     try {
-        const base44 = createClientFromRequest(req);
         const requestingUser = await base44.auth.me();
         
         if (!requestingUser) {
             return Response.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const { email, artist_id, name, instrument_role, phone, notes } = await req.json();
+        const body = await req.json();
+        const { email, artist_id, name, instrument_role, phone, notes } = body;
 
         if (!email || !artist_id || !name || !instrument_role) {
             return Response.json({ error: 'Missing required fields' }, { status: 400 });
@@ -51,39 +53,40 @@ Deno.serve(async (req) => {
                 bandMember: newBandMember 
             });
         } else {
-            // User doesn't exist, send invitation
-            const signupUrl = `${new URL(req.url).origin}/?inviteEmail=${encodeURIComponent(email)}&inviteArtistId=${encodeURIComponent(artist_id)}&inviteName=${encodeURIComponent(name)}&inviteRole=${encodeURIComponent(instrument_role)}#signup`;
+            // User doesn't exist, create band member record anyway so admin can track invitations
+            const pendingMember = await base44.asServiceRole.entities.BandMember.create(bandMemberData);
+            
+            // Try to send email but don't fail if it doesn't work
+            try {
+                const signupUrl = `${new URL(req.url).origin}/?inviteEmail=${encodeURIComponent(email)}&inviteArtistId=${encodeURIComponent(artist_id)}&inviteName=${encodeURIComponent(name)}&inviteRole=${encodeURIComponent(instrument_role)}#signup`;
 
-            const artistData = await base44.asServiceRole.entities.Artist.filter({ id: artist_id });
-            const artistName = artistData[0]?.stage_name || 'the team';
+                const artistData = await base44.asServiceRole.entities.Artist.filter({ id: artist_id });
+                const artistName = artistData[0]?.stage_name || 'the team';
 
-            await base44.asServiceRole.integrations.Core.SendEmail({
-                to: email,
-                from_name: 'Lerone Records',
-                subject: `You're invited to join ${artistName} on Lerone Records!`,
-                body: `
-                    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                        <h2 style="color: #D4AF37;">You've been invited!</h2>
-                        <p>Hi ${name},</p>
-                        <p>${requestingUser.full_name || requestingUser.email} has invited you to join <strong>${artistName}</strong> as a <strong>${instrument_role}</strong> on Lerone Records.</p>
-                        <p style="margin: 30px 0;">
-                            <a href="${signupUrl}" style="background: #D4AF37; color: #000; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold;">
-                                Sign Up & Join the Team
-                            </a>
-                        </p>
-                        <p style="color: #666; font-size: 14px;">Once you sign up, you'll automatically be added to the team and gain access to all projects and collaboration tools.</p>
-                        <p style="color: #666; font-size: 14px;">See you there!</p>
-                    </div>
-                `
-            });
+                await base44.asServiceRole.integrations.Core.SendEmail({
+                    to: email,
+                    from_name: 'Lerone Records',
+                    subject: `You're invited to join ${artistName} on Lerone Records!`,
+                    body: `Hi ${name},\n\n${requestingUser.full_name || requestingUser.email} has invited you to join ${artistName} as a ${instrument_role} on Lerone Records.\n\nSign up here: ${signupUrl}\n\nOnce you sign up, you'll automatically be added to the team and gain access to all projects and collaboration tools.`
+                });
 
-            return Response.json({ 
-                message: `Invitation email sent to ${email}. They will be added to the band once they sign up.`, 
-                inviteSent: true 
-            });
+                return Response.json({ 
+                    message: `Member added and invitation email sent to ${email}!`, 
+                    bandMember: pendingMember,
+                    inviteSent: true 
+                });
+            } catch (emailError) {
+                console.error("Email send failed:", emailError);
+                return Response.json({ 
+                    message: `Member added! (Note: Could not send email - please share signup link manually)`,
+                    bandMember: pendingMember,
+                    inviteSent: false,
+                    signupUrl: `${new URL(req.url).origin}/?inviteEmail=${encodeURIComponent(email)}&inviteArtistId=${encodeURIComponent(artist_id)}&inviteName=${encodeURIComponent(name)}&inviteRole=${encodeURIComponent(instrument_role)}#signup`
+                });
+            }
         }
     } catch (error) {
         console.error("Error inviting band member:", error);
-        return Response.json({ error: error.message }, { status: 500 });
+        return Response.json({ error: error.message || 'Internal server error' }, { status: 500 });
     }
 });
