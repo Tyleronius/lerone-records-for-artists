@@ -75,7 +75,8 @@ export default function Calendar() {
     end_datetime: "",
     location: "",
     artist_id: "",
-    visibility: "TEAM"
+    visibility: "TEAM",
+    reminder_minutes: null
   });
 
   const queryClient = useQueryClient();
@@ -117,6 +118,12 @@ export default function Calendar() {
       return isAdmin ? allArtists : allArtists.filter(a => userArtistIds.includes(a.id));
     },
     enabled: !!user,
+  });
+
+  const { data: userSettingsData = [] } = useQuery({
+    queryKey: ["userSettings", user?.id],
+    queryFn: () => base44.entities.UserSettings.filter({ user_id: user?.id }),
+    enabled: !!user?.id,
   });
 
   const { data: projects = [] } = useQuery({
@@ -170,16 +177,19 @@ export default function Calendar() {
       end_datetime: "",
       location: "",
       artist_id: artists[0]?.id || "",
-      visibility: "TEAM"
+      visibility: "TEAM",
+      reminder_minutes: null
     });
   };
 
   const handleDateClick = (date) => {
     setSelectedDate(date);
+    const defaultReminder = userSettingsData[0]?.default_event_reminder_minutes || 60;
     setFormData(prev => ({
       ...prev,
       start_datetime: format(date, "yyyy-MM-dd'T'10:00"),
-      end_datetime: format(date, "yyyy-MM-dd'T'11:00")
+      end_datetime: format(date, "yyyy-MM-dd'T'11:00"),
+      reminder_minutes: defaultReminder
     }));
     setIsEventDialogOpen(true);
   };
@@ -193,7 +203,8 @@ export default function Calendar() {
       end_datetime: event.end_datetime ? format(parseISO(event.end_datetime), "yyyy-MM-dd'T'HH:mm") : "",
       location: event.location || "",
       artist_id: event.artist_id || "",
-      visibility: event.visibility || "TEAM"
+      visibility: event.visibility || "TEAM",
+      reminder_minutes: event.reminder_minutes || null
     });
     setEditingEvent(event);
     setSelectedEvent(null);
@@ -203,7 +214,8 @@ export default function Calendar() {
   const handleSubmit = () => {
     const eventData = {
       ...formData,
-      created_by_user_id: editingEvent?.created_by_user_id || user?.id
+      created_by_user_id: editingEvent?.created_by_user_id || user?.id,
+      reminder_sent: false
     };
     
     if (editingEvent) {
@@ -759,28 +771,52 @@ export default function Calendar() {
                 className="bg-zinc-800 border-zinc-700 text-white"
               />
             </div>
-            <div className="flex items-center justify-between p-4 rounded-lg bg-zinc-800/50 border border-zinc-700">
-              <div className="flex items-center gap-3">
-                {formData.visibility === "TEAM" ? (
-                  <Eye className="h-5 w-5 text-green-400" />
-                ) : (
-                  <EyeOff className="h-5 w-5 text-amber-400" />
-                )}
-                <div>
-                  <Label className="text-white font-medium">Team Event</Label>
-                  <p className="text-xs text-zinc-500 mt-0.5">
-                    {formData.visibility === "TEAM" 
-                      ? "Visible to all team members" 
-                      : "Personal event - only you can see this"}
-                  </p>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-4 rounded-lg bg-zinc-800/50 border border-zinc-700">
+                <div className="flex items-center gap-3">
+                  {formData.visibility === "TEAM" ? (
+                    <Eye className="h-5 w-5 text-green-400" />
+                  ) : (
+                    <EyeOff className="h-5 w-5 text-amber-400" />
+                  )}
+                  <div>
+                    <Label className="text-white font-medium">Team Event</Label>
+                    <p className="text-xs text-zinc-500 mt-0.5">
+                      {formData.visibility === "TEAM" 
+                        ? "Visible to all team members" 
+                        : "Personal event - only you can see this"}
+                    </p>
+                  </div>
                 </div>
+                <Switch
+                  checked={formData.visibility === "TEAM"}
+                  onCheckedChange={(checked) => 
+                    setFormData({ ...formData, visibility: checked ? "TEAM" : "PERSONAL" })
+                  }
+                />
               </div>
-              <Switch
-                checked={formData.visibility === "TEAM"}
-                onCheckedChange={(checked) => 
-                  setFormData({ ...formData, visibility: checked ? "TEAM" : "PERSONAL" })
-                }
-              />
+
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Reminder</Label>
+                <Select
+                  value={formData.reminder_minutes?.toString() || "none"}
+                  onValueChange={(value) => 
+                    setFormData({ ...formData, reminder_minutes: value === "none" ? null : parseInt(value) })
+                  }
+                >
+                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue placeholder="No reminder" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    <SelectItem value="none" className="text-zinc-300">No reminder</SelectItem>
+                    <SelectItem value="15" className="text-zinc-300">15 minutes before</SelectItem>
+                    <SelectItem value="30" className="text-zinc-300">30 minutes before</SelectItem>
+                    <SelectItem value="60" className="text-zinc-300">1 hour before</SelectItem>
+                    <SelectItem value="120" className="text-zinc-300">2 hours before</SelectItem>
+                    <SelectItem value="1440" className="text-zinc-300">1 day before</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
           <DialogFooter>

@@ -122,6 +122,11 @@ export default function Settings() {
     notifications_enabled: true,
     email_notifications: true
   });
+  const [userSettings, setUserSettings] = useState({
+    default_event_reminder_minutes: 60,
+    in_app_notifications_enabled: true,
+    email_notifications_enabled: true
+  });
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [templateFormData, setTemplateFormData] = useState({
@@ -135,9 +140,25 @@ export default function Settings() {
 
   const queryClient = useQueryClient();
 
+  const { data: userSettingsData = [] } = useQuery({
+    queryKey: ["userSettings", user?.id],
+    queryFn: () => base44.entities.UserSettings.filter({ user_id: user?.id }),
+    enabled: !!user?.id,
+  });
+
   useEffect(() => {
     loadUser();
   }, []);
+
+  useEffect(() => {
+    if (userSettingsData.length > 0) {
+      setUserSettings({
+        default_event_reminder_minutes: userSettingsData[0].default_event_reminder_minutes || 60,
+        in_app_notifications_enabled: userSettingsData[0].in_app_notifications_enabled !== false,
+        email_notifications_enabled: userSettingsData[0].email_notifications_enabled !== false
+      });
+    }
+  }, [userSettingsData]);
 
   const loadUser = async () => {
     try {
@@ -296,7 +317,21 @@ export default function Settings() {
       } else {
         document.documentElement.classList.remove("light-mode");
       }
-      
+
+      // Save or update user settings
+      if (userSettingsData.length > 0) {
+        await base44.entities.UserSettings.update(userSettingsData[0].id, {
+          ...userSettings,
+          user_id: user.id
+        });
+      } else {
+        await base44.entities.UserSettings.create({
+          ...userSettings,
+          user_id: user.id
+        });
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["userSettings"] });
       toast.success("Preferences updated!");
       loadUser();
     } catch (error) {
@@ -480,6 +515,50 @@ export default function Settings() {
                 <Switch
                   checked={preferences.email_notifications}
                   onCheckedChange={(checked) => setPreferences({ ...preferences, email_notifications: checked })}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-white">Event Reminders</CardTitle>
+              <CardDescription className="text-zinc-500">
+                Set default reminder time for calendar events
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-white">Default Reminder Time</Label>
+                <Select
+                  value={userSettings.default_event_reminder_minutes?.toString() || "60"}
+                  onValueChange={(value) => 
+                    setUserSettings({ ...userSettings, default_event_reminder_minutes: parseInt(value) })
+                  }
+                >
+                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    <SelectItem value="15" className="text-zinc-300">15 minutes before</SelectItem>
+                    <SelectItem value="30" className="text-zinc-300">30 minutes before</SelectItem>
+                    <SelectItem value="60" className="text-zinc-300">1 hour before</SelectItem>
+                    <SelectItem value="120" className="text-zinc-300">2 hours before</SelectItem>
+                    <SelectItem value="1440" className="text-zinc-300">1 day before</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-zinc-600">This will be used as default when creating new events</p>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <Label className="text-white">In-App Event Reminders</Label>
+                  <p className="text-sm text-zinc-500">Receive reminder notifications in the app</p>
+                </div>
+                <Switch
+                  checked={userSettings.in_app_notifications_enabled}
+                  onCheckedChange={(checked) => 
+                    setUserSettings({ ...userSettings, in_app_notifications_enabled: checked })
+                  }
                 />
               </div>
             </CardContent>
