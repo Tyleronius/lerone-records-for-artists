@@ -22,7 +22,8 @@ import {
   Sparkles,
   Loader2,
   ExternalLink,
-  Users
+  Users,
+  DollarSign
 } from "lucide-react";
 import MediaPlayer from "@/components/MediaPlayer";
 import CommentSection from "@/components/CommentSection";
@@ -32,6 +33,7 @@ import CollaboratorManager from "@/components/project/CollaboratorManager";
 import PRORegistrationHelper from "@/components/project/PRORegistrationHelper";
 import FileColumnsView from "@/components/project/FileColumnsView";
 import MediaTab from "@/components/project/MediaTab";
+import SplitsManager from "@/components/project/SplitsManager";
 import TimelineOverview from "@/components/project/TimelineOverview";
 import GigDetailsForm from "@/components/gig/GigDetailsForm";
 import GigReports from "@/components/gig/GigReports";
@@ -662,6 +664,9 @@ export default function ProjectDetail() {
           <TabsTrigger value="collaborators" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Collaborators {project.type === "ALBUM" && sortedTracks.length > 0 && `(by Track)`}
           </TabsTrigger>
+          <TabsTrigger value="splits" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Splits {project.type === "ALBUM" && sortedTracks.length > 0 && `(by Track)`}
+          </TabsTrigger>
           {project.type !== "GIG" && (
             <TabsTrigger value="registration" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
               PRO Registration {project.type === "ALBUM" && sortedTracks.length > 0 && `(by Track)`}
@@ -897,21 +902,17 @@ export default function ProjectDetail() {
 
         {/* Collaborators Tab */}
         <TabsContent value="collaborators" className="space-y-4">
-          {project.type === "ALBUM" && sortedTracks.length > 0 ? (
-            <>
-              <CollaboratorManager projectId={projectId} artistId={project?.artist_id} />
-              <div className="pt-6 border-t border-zinc-800">
-                <h2 className="text-lg font-semibold text-white mb-4">Track Access Permissions</h2>
-                <TrackCollaborators 
-                  projectId={projectId}
-                  artistId={project?.artist_id}
-                  tracks={sortedTracks}
-                />
-              </div>
-            </>
-          ) : (
-            <CollaboratorManager projectId={projectId} artistId={project?.artist_id} />
-          )}
+          <CollaboratorManager projectId={projectId} artistId={project?.artist_id} projectType={project?.type} />
+        </TabsContent>
+
+        {/* Splits Tab */}
+        <TabsContent value="splits" className="space-y-4">
+          <SplitsManager 
+            projectId={projectId} 
+            artistId={project?.artist_id} 
+            tracks={sortedTracks}
+            projectType={project?.type}
+          />
         </TabsContent>
 
         {/* PRO Registration Tab */}
