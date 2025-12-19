@@ -17,7 +17,7 @@ export default function AcceptInvite() {
   }, []);
 
   const processInvite = async () => {
-    const urlParams = new URLSearchParams(window.location.search);
+    const urlParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
     const token = urlParams.get("token");
 
     if (!token) {
