@@ -17,7 +17,8 @@ import {
   LogOut,
   ChevronDown,
   Bell,
-  Megaphone
+  Megaphone,
+  TrendingUp
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,6 +46,7 @@ function LayoutContent({ children, currentPageName }) {
     { name: "Calendar", icon: Calendar, page: "Calendar", requiresBandMember: true },
     { name: "Messages", icon: MessageSquare, page: "Messages", requiresBandMember: true },
     { name: "Marketing", icon: Megaphone, page: "Marketing", requiresBandMember: true },
+    { name: "Streaming Analytics", icon: TrendingUp, page: "StreamingAnalytics", requiresBandMember: true },
     { name: "Brand Tools", icon: Sparkles, page: "BrandTools", requiresBandMember: true },
     { name: "AI Feedback", icon: Sparkles, page: "AIFeedback", requiresBandMember: true },
     { name: "Team", icon: Users, page: "Team", adminOnly: true },

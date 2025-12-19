@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import SocialMediaScheduler from "@/components/marketing/SocialMediaScheduler";
 import PressKitGenerator from "@/components/marketing/PressKitGenerator";
-import AnalyticsDashboard from "@/components/marketing/AnalyticsDashboard";
+
 import AIMarketingAssistant from "@/components/marketing/AIMarketingAssistant";
 
 export default function Marketing() {
@@ -160,10 +160,6 @@ export default function Marketing() {
             <Sparkles className="h-4 w-4 mr-2" />
             AI Assistant
           </TabsTrigger>
-          <TabsTrigger value="analytics" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-            <TrendingUp className="h-4 w-4 mr-2" />
-            Analytics
-          </TabsTrigger>
           <TabsTrigger value="presskit" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             <FileText className="h-4 w-4 mr-2" />
             Press Kit
@@ -176,10 +172,6 @@ export default function Marketing() {
 
         <TabsContent value="ai">
           <AIMarketingAssistant artistId={selectedArtist} />
-        </TabsContent>
-
-        <TabsContent value="analytics">
-          <AnalyticsDashboard artistId={selectedArtist} />
         </TabsContent>
 
         <TabsContent value="presskit">

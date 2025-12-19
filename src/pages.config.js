@@ -10,6 +10,7 @@ import Settings from './pages/Settings';
 import ArtistDetail from './pages/ArtistDetail';
 import AIFeedback from './pages/AIFeedback';
 import Marketing from './pages/Marketing';
+import StreamingAnalytics from './pages/StreamingAnalytics';
 import __Layout from './Layout.jsx';
 
 
@@ -26,6 +27,7 @@ export const PAGES = {
     "ArtistDetail": ArtistDetail,
     "AIFeedback": AIFeedback,
     "Marketing": Marketing,
+    "StreamingAnalytics": StreamingAnalytics,
 }
 
 export const pagesConfig = {
