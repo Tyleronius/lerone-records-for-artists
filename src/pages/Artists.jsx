@@ -290,29 +290,39 @@ export default function Artists() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
                 </div>
 
-                {/* Upload overlay */}
-                <label className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer flex items-center justify-center z-20">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleBandImageUpload(e, artist.id)}
-                    className="hidden"
-                    disabled={uploadingBandImageId === artist.id}
-                  />
-                  {uploadingBandImageId === artist.id ? (
-                    <div className="flex flex-col items-center gap-2">
-                      <Loader2 className="h-10 w-10 text-white animate-spin" />
-                      <span className="text-white text-sm">Uploading...</span>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-3">
-                      <Camera className="h-10 w-10 text-white" />
-                      <span className="text-white text-base font-medium">
-                        {artist.band_image ? 'Change Band Photo' : 'Add Band Photo'}
+                {/* Upload button in top left */}
+                <div className="absolute top-3 left-3 z-30">
+                  <label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleBandImageUpload(e, artist.id)}
+                      className="hidden"
+                      disabled={uploadingBandImageId === artist.id}
+                    />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={uploadingBandImageId === artist.id}
+                      className="bg-black/60 hover:bg-black/80 text-white backdrop-blur-sm cursor-pointer"
+                      asChild
+                    >
+                      <span>
+                        {uploadingBandImageId === artist.id ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Camera className="h-4 w-4 mr-2" />
+                            {artist.band_image ? 'Change Photo' : 'Add Photo'}
+                          </>
+                        )}
                       </span>
-                    </div>
-                  )}
-                </label>
+                    </Button>
+                  </label>
+                </div>
 
                 {/* Dropdown Menu */}
                 <div className="absolute top-3 right-3 z-30">
@@ -341,16 +351,16 @@ export default function Artists() {
                   </DropdownMenu>
                 </div>
 
-                {/* Content Overlay */}
-                <CardContent className="relative z-10 h-full flex flex-col justify-between p-6">
+                {/* Content Overlay - Clickable */}
+                <Link
+                  to={createPageUrl("ArtistDetail") + `?id=${artist.id}`}
+                  className="relative z-10 h-full flex flex-col justify-between p-6 cursor-pointer"
+                >
                   <div className="flex-1" />
                   
                   {/* Artist Info */}
                   <div className="space-y-4">
-                    <Link
-                      to={createPageUrl("ArtistDetail") + `?id=${artist.id}`}
-                      className="flex items-center gap-4"
-                    >
+                    <div className="flex items-center gap-4">
                       <Avatar className="h-16 w-16 border-2 border-white/20 group-hover:border-amber-500/50 transition-colors backdrop-blur-sm">
                         <AvatarImage src={artist.profile_image} />
                         <AvatarFallback className="bg-zinc-800/80 text-amber-500 text-xl">
@@ -371,7 +381,7 @@ export default function Artists() {
                           {artist.status}
                         </Badge>
                       </div>
-                    </Link>
+                    </div>
 
                     {/* Stats */}
                     <div className="flex items-center justify-between pt-3 border-t border-white/10">
@@ -385,14 +395,12 @@ export default function Artists() {
                           <span>{stats.members}</span>
                         </div>
                       </div>
-                      <Link to={createPageUrl("ArtistDetail") + `?id=${artist.id}`}>
-                        <Button variant="ghost" size="sm" className="text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 backdrop-blur-sm">
-                          View <ExternalLink className="h-3 w-3 ml-1" />
-                        </Button>
-                      </Link>
+                      <Button variant="ghost" size="sm" className="text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 backdrop-blur-sm">
+                        View <ExternalLink className="h-3 w-3 ml-1" />
+                      </Button>
                     </div>
                   </div>
-                </CardContent>
+                </Link>
               </Card>
             );
           })}
