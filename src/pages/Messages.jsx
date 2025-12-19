@@ -20,6 +20,8 @@ import {
   X
 } from "lucide-react";
 import VideoCallButton from "@/components/video/VideoCallButton";
+import CallRecordings from "@/components/video/CallRecordings";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -729,6 +731,16 @@ export default function Messages() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+        </div>
+      </TabsContent>
+
+      <TabsContent value="recordings" className="mt-0">
+        <Card className="bg-zinc-900/50 border-zinc-800">
+          <CardContent className="p-6">
+            <CallRecordings artistId={selectedArtist} />
+          </CardContent>
+        </Card>
+      </TabsContent>
+    </Tabs>
   );
 }

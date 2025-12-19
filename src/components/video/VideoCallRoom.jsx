@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Video, VideoOff, Mic, MicOff, PhoneOff, Monitor, Users, Settings, MessageSquare, Send, Hand, UserCog, UserCheck, Shield, Clock } from "lucide-react";
+import { Video, VideoOff, Mic, MicOff, PhoneOff, Monitor, Users, Settings, MessageSquare, Send, Hand, UserCog, UserCheck, Shield, Clock, Circle, Square } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -34,18 +34,37 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
   const [myRole, setMyRole] = useState("participant");
   const [stream, setStream] = useState(null);
   const [screenStream, setScreenStream] = useState(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingBlob, setRecordingBlob] = useState(null);
+  const [videoCallRecord, setVideoCallRecord] = useState(null);
   
   const localVideoRef = useRef(null);
   const screenPreviewRef = useRef(null);
   const peerConnections = useRef({});
+  const dataChannels = useRef({});
   const chatEndRef = useRef(null);
+  const mediaRecorder = useRef(null);
+  const recordedChunks = useRef([]);
 
   useEffect(() => {
     initializeMedia();
+    loadVideoCallRecord();
     return () => {
       cleanup();
     };
   }, []);
+
+  const loadVideoCallRecord = async () => {
+    try {
+      const calls = await base44.entities.VideoCall.filter({ room_id: roomId });
+      if (calls.length > 0) {
+        setVideoCallRecord(calls[0]);
+        setIsRecording(calls[0].recording_enabled || false);
+      }
+    } catch (error) {
+      console.error("Error loading call record:", error);
+    }
+  };
 
   const initializeMedia = async () => {
     try {
@@ -110,6 +129,14 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
       if (videoTrack) {
         videoTrack.enabled = !videoTrack.enabled;
         setIsVideoEnabled(videoTrack.enabled);
+        
+        // Broadcast status change
+        broadcastToDataChannels({
+          type: "participant_status",
+          userId,
+          userName,
+          videoOff: !videoTrack.enabled
+        });
       }
     }
   };
@@ -120,6 +147,14 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
       if (audioTrack) {
         audioTrack.enabled = !audioTrack.enabled;
         setIsAudioEnabled(audioTrack.enabled);
+        
+        // Broadcast status change
+        broadcastToDataChannels({
+          type: "participant_status",
+          userId,
+          userName,
+          muted: !audioTrack.enabled
+        });
       }
     }
   };
@@ -175,6 +210,7 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
     const newMessage = {
       id: Date.now(),
       userName,
+      userId,
       content: chatMessage,
       timestamp: new Date().toLocaleTimeString(),
       type: "message"
@@ -182,7 +218,12 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
     
     setChatMessages([...chatMessages, newMessage]);
     setChatMessage("");
-    // In production: broadcast via WebRTC data channel
+    
+    // Broadcast via WebRTC data channel
+    broadcastToDataChannels({
+      type: "chat",
+      message: newMessage
+    });
   };
 
   const addSystemMessage = (content) => {
@@ -197,9 +238,17 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
   };
 
   const toggleRaiseHand = () => {
-    setHandRaised(!handRaised);
-    toast.success(handRaised ? "Hand lowered" : "Hand raised");
-    // In production: notify host
+    const newHandRaisedState = !handRaised;
+    setHandRaised(newHandRaisedState);
+    toast.success(newHandRaisedState ? "Hand raised" : "Hand lowered");
+    
+    // Broadcast via WebRTC data channel
+    broadcastToDataChannels({
+      type: "participant_status",
+      userId,
+      userName,
+      handRaised: newHandRaisedState
+    });
   };
 
   const muteAllParticipants = () => {
@@ -236,10 +285,159 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
     }
   };
 
+  // WebRTC Data Channel Functions
+  const setupDataChannel = (peerId, peerConnection) => {
+    try {
+      const dataChannel = peerConnection.createDataChannel("chat");
+      
+      dataChannel.onopen = () => {
+        console.log(`Data channel opened with ${peerId}`);
+      };
+      
+      dataChannel.onmessage = (event) => {
+        handleDataChannelMessage(event.data);
+      };
+      
+      dataChannels.current[peerId] = dataChannel;
+    } catch (error) {
+      console.error("Error setting up data channel:", error);
+    }
+  };
+
+  const handleDataChannelMessage = (data) => {
+    try {
+      const message = JSON.parse(data);
+      
+      switch (message.type) {
+        case "chat":
+          setChatMessages(prev => [...prev, message.message]);
+          break;
+        case "participant_status":
+          updateParticipantStatus(message);
+          break;
+        case "file_transfer":
+          handleFileTransfer(message);
+          break;
+        default:
+          console.log("Unknown message type:", message.type);
+      }
+    } catch (error) {
+      console.error("Error handling data channel message:", error);
+    }
+  };
+
+  const broadcastToDataChannels = (data) => {
+    const message = JSON.stringify(data);
+    Object.values(dataChannels.current).forEach(channel => {
+      if (channel.readyState === "open") {
+        channel.send(message);
+      }
+    });
+  };
+
+  const updateParticipantStatus = (statusUpdate) => {
+    setParticipants(prev => prev.map(p => {
+      if (p.user_id === statusUpdate.userId) {
+        return {
+          ...p,
+          ...(statusUpdate.muted !== undefined && { is_muted: statusUpdate.muted }),
+          ...(statusUpdate.videoOff !== undefined && { is_video_off: statusUpdate.videoOff }),
+          ...(statusUpdate.handRaised !== undefined && { hand_raised: statusUpdate.handRaised })
+        };
+      }
+      return p;
+    }));
+  };
+
+  const handleFileTransfer = (fileData) => {
+    // Handle received file
+    addSystemMessage(`${fileData.senderName} sent a file: ${fileData.fileName}`);
+  };
+
+  // Recording Functions
+  const startRecording = async () => {
+    try {
+      if (!stream) return;
+      
+      const options = { mimeType: 'video/webm;codecs=vp9' };
+      const recorder = new MediaRecorder(stream, options);
+      
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          recordedChunks.current.push(event.data);
+        }
+      };
+      
+      recorder.onstop = async () => {
+        const blob = new Blob(recordedChunks.current, { type: 'video/webm' });
+        setRecordingBlob(blob);
+        
+        // Upload recording
+        const file = new File([blob], `recording_${roomId}_${Date.now()}.webm`, { type: 'video/webm' });
+        const { file_url } = await base44.integrations.Core.UploadFile({ file });
+        
+        // Update VideoCall record
+        if (videoCallRecord) {
+          await base44.entities.VideoCall.update(videoCallRecord.id, {
+            recording_url: file_url,
+            recording_stopped_at: new Date().toISOString(),
+            recording_enabled: false
+          });
+        }
+        
+        toast.success("Recording saved successfully");
+        recordedChunks.current = [];
+      };
+      
+      recorder.start(1000);
+      mediaRecorder.current = recorder;
+      setIsRecording(true);
+      
+      // Update VideoCall record
+      if (videoCallRecord) {
+        await base44.entities.VideoCall.update(videoCallRecord.id, {
+          recording_enabled: true,
+          recording_started_at: new Date().toISOString()
+        });
+      }
+      
+      addSystemMessage("🔴 Recording started");
+      toast.success("Recording started");
+      
+      // Notify all participants
+      broadcastToDataChannels({
+        type: "recording_status",
+        recording: true
+      });
+    } catch (error) {
+      console.error("Error starting recording:", error);
+      toast.error("Could not start recording");
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorder.current && mediaRecorder.current.state !== "inactive") {
+      mediaRecorder.current.stop();
+      setIsRecording(false);
+      
+      addSystemMessage("Recording stopped");
+      
+      // Notify all participants
+      broadcastToDataChannels({
+        type: "recording_status",
+        recording: false
+      });
+    }
+  };
+
   useEffect(() => {
     // Add call started message
     addSystemMessage("Call started");
     return () => {
+      // Stop recording if active
+      if (isRecording) {
+        stopRecording();
+      }
       // Add call ended message when component unmounts
       addSystemMessage("Call ended");
     };
@@ -260,6 +458,12 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
           </Badge>
         </div>
         <div className="flex items-center gap-2">
+          {isRecording && (
+            <Badge className="bg-red-500 text-white animate-pulse">
+              <Circle className="h-3 w-3 mr-1 fill-current" />
+              Recording
+            </Badge>
+          )}
           {lobbyParticipants.length > 0 && isHost && (
             <Badge className="bg-amber-500 text-black">
               <Clock className="h-3 w-3 mr-1" />
@@ -635,6 +839,20 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
           >
             <Hand className="h-5 w-5" />
           </Button>
+
+          {isHost && (
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={isRecording ? stopRecording : startRecording}
+              className={cn(
+                "h-12 w-12 rounded-full",
+                isRecording ? "bg-red-500 hover:bg-red-600 border-red-500 text-white" : "border-zinc-700 text-zinc-400 hover:text-white"
+              )}
+            >
+              {isRecording ? <Square className="h-5 w-5" /> : <Circle className="h-5 w-5" />}
+            </Button>
+          )}
 
           <Button
             onClick={handleLeave}
