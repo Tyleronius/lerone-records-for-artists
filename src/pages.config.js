@@ -14,6 +14,7 @@ import StreamingAnalytics from './pages/StreamingAnalytics';
 import AITools from './pages/AITools';
 import AcceptInvite from './pages/AcceptInvite';
 import StudioHours from './pages/StudioHours';
+import BookingPage from './pages/BookingPage';
 import __Layout from './Layout.jsx';
 
 
@@ -34,6 +35,7 @@ export const PAGES = {
     "AITools": AITools,
     "AcceptInvite": AcceptInvite,
     "StudioHours": StudioHours,
+    "BookingPage": BookingPage,
 }
 
 export const pagesConfig = {

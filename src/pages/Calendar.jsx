@@ -29,7 +29,8 @@ import {
   Eye,
   EyeOff,
   Video,
-  Copy
+  Copy,
+  Repeat
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -1010,11 +1011,14 @@ export default function Calendar() {
                 </div>
               )}
 
-              <div className="space-y-4 border-t border-zinc-700 pt-4">
-                <div className="flex items-center justify-between p-4 rounded-lg bg-zinc-800/50 border border-zinc-700">
-                  <div>
-                    <Label className="text-white font-medium">Recurring Event</Label>
-                    <p className="text-xs text-zinc-500 mt-0.5">Repeat this event automatically</p>
+              <div className="space-y-4 border-t border-zinc-700 pt-4 mt-4">
+                <div className="flex items-center justify-between p-3 md:p-4 rounded-lg bg-zinc-800/50 border border-zinc-700">
+                  <div className="flex items-center gap-3">
+                    <Repeat className="h-5 w-5 text-purple-400" />
+                    <div>
+                      <Label className="text-white font-medium">Recurring Event</Label>
+                      <p className="text-xs text-zinc-500 mt-0.5">Repeat this event automatically</p>
+                    </div>
                   </div>
                   <Switch
                     checked={formData.is_recurring}
@@ -1035,14 +1039,14 @@ export default function Calendar() {
                         </SelectTrigger>
                         <SelectContent className="bg-zinc-800 border-zinc-700">
                           <SelectItem value="daily" className="text-zinc-300">Daily</SelectItem>
-                          <SelectItem value="weekly" className="text-zinc-300">Weekly</SelectItem>
+                          <SelectItem value="weekly" className="text-zinc-300">Weekly (same day each week)</SelectItem>
                           <SelectItem value="biweekly" className="text-zinc-300">Every 2 Weeks</SelectItem>
-                          <SelectItem value="monthly" className="text-zinc-300">Monthly</SelectItem>
+                          <SelectItem value="monthly" className="text-zinc-300">Monthly (same date)</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-zinc-400">Repeat Until</Label>
+                      <Label className="text-zinc-400">Repeat Until *</Label>
                       <Input
                         type="date"
                         value={formData.recurrence_end_date}
@@ -1050,6 +1054,28 @@ export default function Calendar() {
                         className="bg-zinc-800 border-zinc-700 text-white"
                         min={formData.start_datetime.split('T')[0]}
                       />
+                      <p className="text-xs text-zinc-600">
+                        {formData.recurrence_end_date && formData.start_datetime && (() => {
+                          const start = new Date(formData.start_datetime.split('T')[0]);
+                          const end = new Date(formData.recurrence_end_date);
+                          let count = 0;
+                          let current = new Date(start);
+                          
+                          while (current <= end) {
+                            count++;
+                            if (formData.recurrence_pattern === 'daily') {
+                              current = new Date(current.getTime() + 24 * 60 * 60 * 1000);
+                            } else if (formData.recurrence_pattern === 'weekly') {
+                              current = new Date(current.getTime() + 7 * 24 * 60 * 60 * 1000);
+                            } else if (formData.recurrence_pattern === 'biweekly') {
+                              current = new Date(current.getTime() + 14 * 24 * 60 * 60 * 1000);
+                            } else if (formData.recurrence_pattern === 'monthly') {
+                              current = new Date(current.getFullYear(), current.getMonth() + 1, current.getDate());
+                            }
+                          }
+                          return `Will create ${count} events`;
+                        })()}
+                      </p>
                     </div>
                   </>
                 )}
