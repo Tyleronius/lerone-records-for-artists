@@ -52,7 +52,7 @@ export default function Artists() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingArtist, setEditingArtist] = useState(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
-  const [uploadingBandImageId, setUploadingBandImageId] = useState(null);
+  const [isUploadingBandImage, setIsUploadingBandImage] = useState(false);
   const [formData, setFormData] = useState({
     stage_name: "",
     real_name: "",
@@ -60,6 +60,7 @@ export default function Artists() {
     bio: "",
     status: "active",
     profile_image: "",
+    band_image: "",
     social_links: {}
   });
 
@@ -113,6 +114,7 @@ export default function Artists() {
       bio: "",
       status: "active",
       profile_image: "",
+      band_image: "",
       social_links: {}
     });
   };
@@ -125,6 +127,7 @@ export default function Artists() {
       bio: artist.bio || "",
       status: artist.status || "active",
       profile_image: artist.profile_image || "",
+      band_image: artist.band_image || "",
       social_links: artist.social_links || {}
     });
     setEditingArtist(artist);
@@ -145,22 +148,18 @@ export default function Artists() {
     }
   };
 
-  const handleBandImageUpload = async (e, artistId) => {
+  const handleBandImageUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setUploadingBandImageId(artistId);
+    setIsUploadingBandImage(true);
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      const artist = artists.find(a => a.id === artistId);
-      await updateMutation.mutateAsync({ 
-        id: artistId, 
-        data: { ...artist, band_image: file_url }
-      });
+      setFormData({ ...formData, band_image: file_url });
     } catch (error) {
       console.error("Failed to upload band image:", error);
     } finally {
-      setUploadingBandImageId(null);
+      setIsUploadingBandImage(false);
     }
   };
 
@@ -290,40 +289,6 @@ export default function Artists() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
                 </div>
 
-                {/* Upload button in top left */}
-                <div className="absolute top-3 left-3 z-30">
-                  <label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => handleBandImageUpload(e, artist.id)}
-                      className="hidden"
-                      disabled={uploadingBandImageId === artist.id}
-                    />
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={uploadingBandImageId === artist.id}
-                      className="bg-black/60 hover:bg-black/80 text-white backdrop-blur-sm cursor-pointer"
-                      asChild
-                    >
-                      <span>
-                        {uploadingBandImageId === artist.id ? (
-                          <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                            Uploading...
-                          </>
-                        ) : (
-                          <>
-                            <Camera className="h-4 w-4 mr-2" />
-                            {artist.band_image ? 'Change Photo' : 'Add Photo'}
-                          </>
-                        )}
-                      </span>
-                    </Button>
-                  </label>
-                </div>
-
                 {/* Dropdown Menu */}
                 <div className="absolute top-3 right-3 z-30">
                   <DropdownMenu>
@@ -420,43 +385,90 @@ export default function Artists() {
             <DialogTitle>{editingArtist ? "Edit Artist" : "Add New Artist"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="flex items-center gap-4">
-              <Avatar className="h-20 w-20 border-2 border-zinc-700">
-                <AvatarImage src={formData.profile_image} />
-                <AvatarFallback className="bg-zinc-800 text-amber-500 text-2xl">
-                  {formData.stage_name?.charAt(0) || "A"}
-                </AvatarFallback>
-              </Avatar>
-              <label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  className="hidden"
-                  disabled={isUploadingImage}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="border-zinc-700 text-zinc-400 hover:text-white"
-                  disabled={isUploadingImage}
-                  asChild
-                >
-                  <span className="cursor-pointer">
-                    {isUploadingImage ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Uploading...
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="h-4 w-4 mr-2" />
-                        Upload Photo
-                      </>
-                    )}
-                  </span>
-                </Button>
-              </label>
+            <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <Avatar className="h-20 w-20 border-2 border-zinc-700">
+                  <AvatarImage src={formData.profile_image} />
+                  <AvatarFallback className="bg-zinc-800 text-amber-500 text-2xl">
+                    {formData.stage_name?.charAt(0) || "A"}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="space-y-2">
+                  <Label className="text-zinc-400 text-xs">Profile Photo</Label>
+                  <label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="hidden"
+                      disabled={isUploadingImage}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="border-zinc-700 text-zinc-400 hover:text-white"
+                      disabled={isUploadingImage}
+                      asChild
+                    >
+                      <span className="cursor-pointer">
+                        {isUploadingImage ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-4 w-4 mr-2" />
+                            Upload
+                          </>
+                        )}
+                      </span>
+                    </Button>
+                  </label>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400 text-xs">Band Photo (Card Background)</Label>
+                <div className="flex items-center gap-2">
+                  {formData.band_image && (
+                    <div className="relative h-20 w-32 rounded-lg overflow-hidden border border-zinc-700">
+                      <img src={formData.band_image} alt="Band" className="w-full h-full object-cover" />
+                    </div>
+                  )}
+                  <label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleBandImageUpload}
+                      className="hidden"
+                      disabled={isUploadingBandImage}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="border-zinc-700 text-zinc-400 hover:text-white"
+                      disabled={isUploadingBandImage}
+                      asChild
+                    >
+                      <span className="cursor-pointer">
+                        {isUploadingBandImage ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Camera className="h-4 w-4 mr-2" />
+                            {formData.band_image ? 'Change' : 'Upload'}
+                          </>
+                        )}
+                      </span>
+                    </Button>
+                  </label>
+                </div>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
