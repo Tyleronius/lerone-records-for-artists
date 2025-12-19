@@ -456,7 +456,7 @@ export default function Team() {
                 <Label className="text-zinc-400">Name *</Label>
                 <Input
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ') })}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Full name"
                   className="bg-zinc-800 border-zinc-700 text-white"
                 />

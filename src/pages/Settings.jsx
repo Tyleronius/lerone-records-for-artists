@@ -351,7 +351,7 @@ export default function Settings() {
                   <Label className="text-zinc-400">Full Name</Label>
                   <Input
                     value={profileData.full_name}
-                    onChange={(e) => setProfileData({ ...profileData, full_name: e.target.value.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ') })}
+                    onChange={(e) => setProfileData({ ...profileData, full_name: e.target.value })}
                     className="bg-zinc-800 border-zinc-700 text-white"
                   />
                 </div>
