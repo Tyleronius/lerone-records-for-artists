@@ -12,7 +12,7 @@ async function hashToken(token, salt) {
 
 Deno.serve(async (req) => {
   try {
-    console.log("=== Processing Invite Acceptance ===");
+    console.log("=== Processing Invite Acceptance v2 ===");
     
     // Parse request body safely
     let body;
