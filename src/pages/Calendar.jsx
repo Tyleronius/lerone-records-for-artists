@@ -72,6 +72,8 @@ export default function Calendar() {
   const [editingEvent, setEditingEvent] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [previewedEvents, setPreviewedEvents] = useState([]);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -83,7 +85,10 @@ export default function Calendar() {
     visibility: "TEAM",
     reminder_minutes: null,
     is_virtual_meeting: false,
-    lobby_enabled: false
+    lobby_enabled: false,
+    is_recurring: false,
+    recurrence_pattern: "weekly",
+    recurrence_end_date: ""
   });
 
   const queryClient = useQueryClient();
@@ -187,7 +192,10 @@ export default function Calendar() {
       visibility: "TEAM",
       reminder_minutes: null,
       is_virtual_meeting: false,
-      lobby_enabled: false
+      lobby_enabled: false,
+      is_recurring: false,
+      recurrence_pattern: "weekly",
+      recurrence_end_date: ""
     });
   };
 
@@ -222,7 +230,7 @@ export default function Calendar() {
     setIsEventDialogOpen(true);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const eventData = {
       ...formData,
       created_by_user_id: editingEvent?.created_by_user_id || user?.id,
@@ -237,18 +245,87 @@ export default function Calendar() {
     if (editingEvent) {
       updateMutation.mutate({ id: editingEvent.id, data: eventData });
     } else {
-      createMutation.mutate(eventData);
+      // Handle recurring events
+      if (formData.is_recurring && formData.recurrence_end_date) {
+        const startDate = parseISO(formData.start_datetime);
+        const endDate = parseISO(formData.recurrence_end_date);
+        const events = [];
+        
+        let currentDate = startDate;
+        while (currentDate <= endDate) {
+          const eventTime = formData.start_datetime.split('T')[1];
+          const endTime = formData.end_datetime.split('T')[1];
+          
+          events.push({
+            ...eventData,
+            start_datetime: `${format(currentDate, 'yyyy-MM-dd')}T${eventTime}`,
+            end_datetime: `${format(currentDate, 'yyyy-MM-dd')}T${endTime}`
+          });
+          
+          // Increment based on pattern
+          if (formData.recurrence_pattern === 'daily') {
+            currentDate = new Date(currentDate.getTime() + 24 * 60 * 60 * 1000);
+          } else if (formData.recurrence_pattern === 'weekly') {
+            currentDate = new Date(currentDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+          } else if (formData.recurrence_pattern === 'biweekly') {
+            currentDate = new Date(currentDate.getTime() + 14 * 24 * 60 * 60 * 1000);
+          } else if (formData.recurrence_pattern === 'monthly') {
+            currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, currentDate.getDate());
+          }
+        }
+        
+        // Create all recurring events
+        for (const evt of events) {
+          await base44.entities.CalendarEvent.create(evt);
+        }
+        queryClient.invalidateQueries({ queryKey: ["events"] });
+        setIsEventDialogOpen(false);
+        resetForm();
+        toast.success(`Created ${events.length} recurring events`);
+      } else {
+        createMutation.mutate(eventData);
+      }
     }
   };
 
   const generateRehearsalSchedule = async () => {
     setIsGenerating(true);
     try {
+      // Analyze existing schedule patterns
+      const existingEvents = events.filter(e => new Date(e.start_datetime) >= new Date(Date.now() - 90 * 24 * 60 * 60 * 1000));
+      const eventsByType = {};
+      const eventsByDayOfWeek = {};
+      const eventsByHour = {};
+      
+      existingEvents.forEach(event => {
+        const date = parseISO(event.start_datetime);
+        const dayOfWeek = format(date, 'EEEE');
+        const hour = date.getHours();
+        
+        eventsByType[event.type] = (eventsByType[event.type] || 0) + 1;
+        eventsByDayOfWeek[dayOfWeek] = (eventsByDayOfWeek[dayOfWeek] || 0) + 1;
+        eventsByHour[hour] = (eventsByHour[hour] || 0) + 1;
+      });
+
+      const userPrefs = userSettingsData[0]?.scheduling_preferences || {};
+      
       const response = await base44.integrations.Core.InvokeLLM({
-        prompt: `Generate a rehearsal schedule for next month. Create 8 rehearsal sessions spread across the month, 
-        focusing on evenings (6 PM - 9 PM) and weekends. 
-        Today's date is ${format(new Date(), "yyyy-MM-dd")}.
-        Generate sessions for the next 30 days.`,
+        prompt: `Generate a smart rehearsal schedule based on the user's patterns and preferences.
+        
+        Today's date: ${format(new Date(), "yyyy-MM-dd")}
+        
+        USER PREFERENCES:
+        ${userPrefs.available_days ? `- Available days: ${userPrefs.available_days.join(', ')}` : ''}
+        ${userPrefs.preferred_time_start && userPrefs.preferred_time_end ? `- Preferred time: ${userPrefs.preferred_time_start} to ${userPrefs.preferred_time_end}` : ''}
+        ${userPrefs.activity_types ? `- Activity types: ${userPrefs.activity_types.join(', ')}` : ''}
+        
+        LEARNED PATTERNS FROM PAST 90 DAYS:
+        - Most common event types: ${Object.entries(eventsByType).sort((a,b) => b[1] - a[1]).slice(0,3).map(([type, count]) => `${type}(${count})`).join(', ')}
+        - Most active days: ${Object.entries(eventsByDayOfWeek).sort((a,b) => b[1] - a[1]).slice(0,3).map(([day, count]) => `${day}(${count})`).join(', ')}
+        - Most active hours: ${Object.entries(eventsByHour).sort((a,b) => b[1] - a[1]).slice(0,3).map(([hour, count]) => `${hour}:00(${count})`).join(', ')}
+        
+        Generate 6-8 rehearsal sessions for the next 30 days that align with these preferences and patterns.
+        Focus on consistency and realistic scheduling.`,
         response_json_schema: {
           type: "object",
           properties: {
@@ -260,7 +337,9 @@ export default function Calendar() {
                   title: { type: "string" },
                   date: { type: "string" },
                   start_time: { type: "string" },
-                  end_time: { type: "string" }
+                  end_time: { type: "string" },
+                  type: { type: "string" },
+                  location: { type: "string" }
                 }
               }
             }
@@ -269,21 +348,37 @@ export default function Calendar() {
       });
 
       if (response.rehearsals) {
-        for (const rehearsal of response.rehearsals) {
-          await base44.entities.CalendarEvent.create({
-            title: rehearsal.title || "Rehearsal",
-            type: "REHEARSAL",
-            start_datetime: `${rehearsal.date}T${rehearsal.start_time}`,
-            end_datetime: `${rehearsal.date}T${rehearsal.end_time}`,
-            artist_id: artists[0]?.id
-          });
-        }
-        queryClient.invalidateQueries({ queryKey: ["events"] });
+        const previewEvents = response.rehearsals.map(r => ({
+          title: r.title || "Rehearsal",
+          type: r.type || "REHEARSAL",
+          start_datetime: `${r.date}T${r.start_time}`,
+          end_datetime: `${r.date}T${r.end_time}`,
+          location: r.location || "",
+          artist_id: artists[0]?.id,
+          visibility: "TEAM"
+        }));
+        setPreviewedEvents(previewEvents);
+        setIsPreviewOpen(true);
       }
     } catch (error) {
       console.error("Error generating schedule:", error);
+      toast.error("Failed to generate schedule");
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const approveSchedule = async () => {
+    try {
+      for (const event of previewedEvents) {
+        await base44.entities.CalendarEvent.create(event);
+      }
+      queryClient.invalidateQueries({ queryKey: ["events"] });
+      setIsPreviewOpen(false);
+      setPreviewedEvents([]);
+      toast.success(`Created ${previewedEvents.length} events`);
+    } catch (error) {
+      toast.error("Failed to create events");
     }
   };
 
@@ -905,6 +1000,51 @@ export default function Calendar() {
                   />
                 </div>
               )}
+
+              <div className="space-y-4 border-t border-zinc-700 pt-4">
+                <div className="flex items-center justify-between p-4 rounded-lg bg-zinc-800/50 border border-zinc-700">
+                  <div>
+                    <Label className="text-white font-medium">Recurring Event</Label>
+                    <p className="text-xs text-zinc-500 mt-0.5">Repeat this event automatically</p>
+                  </div>
+                  <Switch
+                    checked={formData.is_recurring}
+                    onCheckedChange={(checked) => setFormData({ ...formData, is_recurring: checked })}
+                  />
+                </div>
+
+                {formData.is_recurring && (
+                  <>
+                    <div className="space-y-2">
+                      <Label className="text-zinc-400">Repeat Pattern</Label>
+                      <Select
+                        value={formData.recurrence_pattern}
+                        onValueChange={(value) => setFormData({ ...formData, recurrence_pattern: value })}
+                      >
+                        <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="bg-zinc-800 border-zinc-700">
+                          <SelectItem value="daily" className="text-zinc-300">Daily</SelectItem>
+                          <SelectItem value="weekly" className="text-zinc-300">Weekly</SelectItem>
+                          <SelectItem value="biweekly" className="text-zinc-300">Every 2 Weeks</SelectItem>
+                          <SelectItem value="monthly" className="text-zinc-300">Monthly</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-zinc-400">Repeat Until</Label>
+                      <Input
+                        type="date"
+                        value={formData.recurrence_end_date}
+                        onChange={(e) => setFormData({ ...formData, recurrence_end_date: e.target.value })}
+                        className="bg-zinc-800 border-zinc-700 text-white"
+                        min={formData.start_datetime.split('T')[0]}
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
           </ScrollArea>
@@ -926,6 +1066,109 @@ export default function Calendar() {
               className="bg-amber-500 hover:bg-amber-600 text-black"
             >
               {editingEvent ? "Save Changes" : "Create Event"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* AI Schedule Preview Dialog */}
+      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-2xl max-h-[90vh] flex flex-col">
+          <DialogHeader className="flex-shrink-0">
+            <DialogTitle>Preview AI Generated Schedule</DialogTitle>
+            <p className="text-sm text-zinc-500 mt-1">Review and edit events before adding them to your calendar</p>
+          </DialogHeader>
+          <ScrollArea className="flex-1 overflow-y-auto px-1">
+            <div className="space-y-3 py-2 pr-3">
+              {previewedEvents.map((event, index) => (
+                <Card key={index} className="bg-zinc-800/50 border-zinc-700">
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between mb-2">
+                      <Input
+                        value={event.title}
+                        onChange={(e) => {
+                          const updated = [...previewedEvents];
+                          updated[index].title = e.target.value;
+                          setPreviewedEvents(updated);
+                        }}
+                        className="bg-zinc-800 border-zinc-700 text-white font-medium"
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setPreviewedEvents(previewedEvents.filter((_, i) => i !== index))}
+                        className="text-red-400 hover:text-red-300 ml-2"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 mt-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs text-zinc-500">Date</Label>
+                        <Input
+                          type="date"
+                          value={event.start_datetime.split('T')[0]}
+                          onChange={(e) => {
+                            const updated = [...previewedEvents];
+                            const time = updated[index].start_datetime.split('T')[1];
+                            updated[index].start_datetime = `${e.target.value}T${time}`;
+                            setPreviewedEvents(updated);
+                          }}
+                          className="bg-zinc-800 border-zinc-700 text-white text-sm"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-zinc-500">Time</Label>
+                        <Input
+                          type="time"
+                          value={event.start_datetime.split('T')[1]}
+                          onChange={(e) => {
+                            const updated = [...previewedEvents];
+                            const date = updated[index].start_datetime.split('T')[0];
+                            updated[index].start_datetime = `${date}T${e.target.value}`;
+                            setPreviewedEvents(updated);
+                          }}
+                          className="bg-zinc-800 border-zinc-700 text-white text-sm"
+                        />
+                      </div>
+                    </div>
+                    <div className="mt-2">
+                      <Input
+                        value={event.location || ""}
+                        onChange={(e) => {
+                          const updated = [...previewedEvents];
+                          updated[index].location = e.target.value;
+                          setPreviewedEvents(updated);
+                        }}
+                        placeholder="Location (optional)"
+                        className="bg-zinc-800 border-zinc-700 text-white text-sm"
+                      />
+                    </div>
+                    <Badge className={cn("mt-2 text-xs", getEventTypeBadgeColor(event.type))}>
+                      {event.type}
+                    </Badge>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </ScrollArea>
+          <DialogFooter className="flex-shrink-0 mt-2 gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsPreviewOpen(false);
+                setPreviewedEvents([]);
+              }}
+              className="border-zinc-700 text-zinc-400 hover:text-white"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={approveSchedule}
+              disabled={previewedEvents.length === 0}
+              className="bg-amber-500 hover:bg-amber-600 text-black"
+            >
+              Approve & Create {previewedEvents.length} Events
             </Button>
           </DialogFooter>
         </DialogContent>
