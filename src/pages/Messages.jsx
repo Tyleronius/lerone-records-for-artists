@@ -12,8 +12,10 @@ import {
   Sparkles,
   Loader2,
   MoreVertical,
-  Trash2
+  Trash2,
+  Video
 } from "lucide-react";
+import VideoCallButton from "@/components/video/VideoCallButton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -255,7 +257,7 @@ export default function Messages() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">Messages</h1>
+          <h1 className="text-3xl font-bold text-white tracking-tight">Chat</h1>
           <p className="text-zinc-500 mt-1">Team communication hub</p>
         </div>
         <Button
@@ -339,7 +341,15 @@ export default function Messages() {
                       <p className="text-xs text-zinc-500">{selectedThread.type?.replace("_", " ")}</p>
                     </div>
                   </div>
-                  <DropdownMenu>
+                  <div className="flex items-center gap-2">
+                    <VideoCallButton
+                      threadId={selectedThread.id}
+                      artistId={selectedThread.artist_id}
+                      userId={user?.id}
+                      userName={user?.full_name || user?.email}
+                      participants={selectedThread.participant_ids || []}
+                    />
+                    <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon" className="text-zinc-400 hover:text-white">
                         <MoreVertical className="h-4 w-4" />
