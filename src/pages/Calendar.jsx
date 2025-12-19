@@ -633,24 +633,112 @@ export default function Calendar() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-zinc-400">Start *</Label>
+                <Label className="text-zinc-400">Date *</Label>
                 <Input
-                  type="datetime-local"
-                  value={formData.start_datetime}
-                  onChange={(e) => setFormData({ ...formData, start_datetime: e.target.value })}
+                  type="date"
+                  value={formData.start_datetime.split('T')[0]}
+                  onChange={(e) => {
+                    const date = e.target.value;
+                    const startTime = formData.start_datetime.split('T')[1] || '10:00';
+                    const endTime = formData.end_datetime.split('T')[1] || '11:00';
+                    setFormData({ 
+                      ...formData, 
+                      start_datetime: `${date}T${startTime}`,
+                      end_datetime: `${date}T${endTime}`
+                    });
+                  }}
                   className="bg-zinc-800 border-zinc-700 text-white"
                 />
               </div>
-              <div className="space-y-2">
-                <Label className="text-zinc-400">End</Label>
-                <Input
-                  type="datetime-local"
-                  value={formData.end_datetime}
-                  onChange={(e) => setFormData({ ...formData, end_datetime: e.target.value })}
-                  className="bg-zinc-800 border-zinc-700 text-white"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">Start Time *</Label>
+                  <div className="flex gap-2">
+                    <Select
+                      value={formData.start_datetime.split('T')[1]?.split(':')[0] || '10'}
+                      onValueChange={(hour) => {
+                        const date = formData.start_datetime.split('T')[0] || format(new Date(), "yyyy-MM-dd");
+                        const minute = formData.start_datetime.split('T')[1]?.split(':')[1] || '00';
+                        setFormData({ ...formData, start_datetime: `${date}T${hour}:${minute}` });
+                      }}
+                    >
+                      <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-zinc-800 border-zinc-700">
+                        {Array.from({ length: 24 }, (_, i) => i).map(hour => (
+                          <SelectItem key={hour} value={hour.toString().padStart(2, '0')} className="text-zinc-300">
+                            {hour.toString().padStart(2, '0')}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={formData.start_datetime.split('T')[1]?.split(':')[1] || '00'}
+                      onValueChange={(minute) => {
+                        const date = formData.start_datetime.split('T')[0] || format(new Date(), "yyyy-MM-dd");
+                        const hour = formData.start_datetime.split('T')[1]?.split(':')[0] || '10';
+                        setFormData({ ...formData, start_datetime: `${date}T${hour}:${minute}` });
+                      }}
+                    >
+                      <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-zinc-800 border-zinc-700">
+                        {['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].map(min => (
+                          <SelectItem key={min} value={min} className="text-zinc-300">
+                            {min}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">End Time</Label>
+                  <div className="flex gap-2">
+                    <Select
+                      value={formData.end_datetime.split('T')[1]?.split(':')[0] || '11'}
+                      onValueChange={(hour) => {
+                        const date = formData.start_datetime.split('T')[0] || format(new Date(), "yyyy-MM-dd");
+                        const minute = formData.end_datetime.split('T')[1]?.split(':')[1] || '00';
+                        setFormData({ ...formData, end_datetime: `${date}T${hour}:${minute}` });
+                      }}
+                    >
+                      <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-zinc-800 border-zinc-700">
+                        {Array.from({ length: 24 }, (_, i) => i).map(hour => (
+                          <SelectItem key={hour} value={hour.toString().padStart(2, '0')} className="text-zinc-300">
+                            {hour.toString().padStart(2, '0')}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={formData.end_datetime.split('T')[1]?.split(':')[1] || '00'}
+                      onValueChange={(minute) => {
+                        const date = formData.start_datetime.split('T')[0] || format(new Date(), "yyyy-MM-dd");
+                        const hour = formData.end_datetime.split('T')[1]?.split(':')[0] || '11';
+                        setFormData({ ...formData, end_datetime: `${date}T${hour}:${minute}` });
+                      }}
+                    >
+                      <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-zinc-800 border-zinc-700">
+                        {['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].map(min => (
+                          <SelectItem key={min} value={min} className="text-zinc-300">
+                            {min}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
               </div>
             </div>
             <div className="space-y-2">
