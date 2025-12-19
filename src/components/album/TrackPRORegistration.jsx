@@ -5,9 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { useTrackAccess } from "./useTrackAccess";
 
-export default function TrackPRORegistration({ tracks }) {
+export default function TrackPRORegistration({ tracks, projectId, artistId }) {
   const [expandedTrack, setExpandedTrack] = useState(null);
+  const { accessibleTracks } = useTrackAccess(projectId, artistId, tracks);
+
+  const displayTracks = accessibleTracks.length > 0 ? accessibleTracks : tracks;
 
   const getTrackCompleteness = (track) => {
     const fields = {
@@ -21,7 +25,7 @@ export default function TrackPRORegistration({ tracks }) {
     return { completed, total, percentage: (completed / total) * 100, fields };
   };
 
-  const overallCompleteness = tracks.reduce((acc, track) => {
+  const overallCompleteness = displayTracks.reduce((acc, track) => {
     const { completed, total } = getTrackCompleteness(track);
     return {
       completed: acc.completed + completed,
@@ -79,7 +83,7 @@ export default function TrackPRORegistration({ tracks }) {
       </Card>
 
       {/* Track-by-Track */}
-      {tracks.map((track) => {
+      {displayTracks.map((track) => {
         const { completed, total, percentage, fields } = getTrackCompleteness(track);
         const isExpanded = expandedTrack === track.id;
         const isComplete = percentage === 100;

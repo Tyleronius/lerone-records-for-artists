@@ -9,9 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import FileCard from "@/components/file/FileCard";
 import { toast } from "sonner";
+import { useTrackAccess } from "./useTrackAccess";
 
 export default function TrackAudioFiles({ projectId, artistId, tracks, collaborators }) {
   const queryClient = useQueryClient();
+  const { accessibleTracks, hasFullAccess } = useTrackAccess(projectId, artistId, tracks);
   const [isUploading, setIsUploading] = useState(false);
   const [selectedTrackId, setSelectedTrackId] = useState("");
   const [fileCategory, setFileCategory] = useState("DEMO");
@@ -98,7 +100,7 @@ export default function TrackAudioFiles({ projectId, artistId, tracks, collabora
                   <SelectValue placeholder="Choose a track" />
                 </SelectTrigger>
                 <SelectContent className="bg-zinc-800 border-zinc-700">
-                  {tracks.map((track) => (
+                  {accessibleTracks.map((track) => (
                     <SelectItem key={track.id} value={track.id} className="text-zinc-300">
                       {track.track_number}. {track.title}
                     </SelectItem>
@@ -176,7 +178,7 @@ export default function TrackAudioFiles({ projectId, artistId, tracks, collabora
       </Card>
 
       {/* Files by Track */}
-      {tracks.map((track) => {
+      {accessibleTracks.map((track) => {
         const trackFiles = files.filter(f => f.metadata?.track_id === track.id);
         
         if (trackFiles.length === 0) return null;

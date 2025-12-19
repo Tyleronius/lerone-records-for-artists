@@ -16,9 +16,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useTrackAccess } from "./useTrackAccess";
 
-export default function TrackTodos({ projectId, tracks, bandMembers }) {
+export default function TrackTodos({ projectId, tracks, bandMembers, artistId }) {
   const queryClient = useQueryClient();
+  const { accessibleTracks, hasFullAccess } = useTrackAccess(projectId, artistId, tracks);
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [editingChecklistId, setEditingChecklistId] = useState(null);
   const [editingItemIndex, setEditingItemIndex] = useState(null);
@@ -191,7 +193,7 @@ export default function TrackTodos({ projectId, tracks, bandMembers }) {
 
   return (
     <div className="space-y-6">
-      {tracks.map((track) => {
+      {accessibleTracks.map((track) => {
         const trackChecklists = checklists.filter(c => c.metadata?.track_id === track.id);
         const totalItems = trackChecklists.reduce((sum, c) => sum + (c.items?.length || 0), 0);
         const completedItems = trackChecklists.reduce((sum, c) => sum + (c.items?.filter(i => i.is_done).length || 0), 0);

@@ -689,7 +689,7 @@ export default function ProjectDetail() {
         {/* To-Do Lists Tab */}
         <TabsContent value="todos" className="space-y-4">
           {project.type === "ALBUM" && sortedTracks.length > 0 ? (
-            <TrackTodos projectId={projectId} tracks={sortedTracks} bandMembers={bandMembers} />
+            <TrackTodos projectId={projectId} tracks={sortedTracks} bandMembers={bandMembers} artistId={project?.artist_id} />
           ) : (
             <>
               <div className="flex items-center justify-between flex-wrap gap-3">
@@ -917,7 +917,7 @@ export default function ProjectDetail() {
         {/* PRO Registration Tab */}
         <TabsContent value="registration" className="space-y-4">
           {project.type === "ALBUM" && sortedTracks.length > 0 ? (
-            <TrackPRORegistration tracks={sortedTracks} />
+            <TrackPRORegistration tracks={sortedTracks} projectId={projectId} artistId={project?.artist_id} />
           ) : (
             <PRORegistrationHelper project={project} />
           )}

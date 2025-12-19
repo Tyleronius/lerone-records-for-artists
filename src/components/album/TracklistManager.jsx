@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useTrackAccess } from "./useTrackAccess";
 
 const TRACK_STATUSES = ["WRITING", "DEMO", "RECORDING", "MIX", "MASTER", "COMPLETE"];
 
@@ -35,7 +36,8 @@ export default function TracklistManager({ projectId, artistId }) {
     enabled: !!projectId,
   });
 
-  const sortedTracks = [...tracks].sort((a, b) => a.track_number - b.track_number);
+  const { accessibleTracks, hasFullAccess } = useTrackAccess(projectId, artistId, tracks);
+  const sortedTracks = [...accessibleTracks].sort((a, b) => a.track_number - b.track_number);
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.Track.create(data),
@@ -151,18 +153,20 @@ export default function TracklistManager({ projectId, artistId }) {
           <Music2 className="h-5 w-5 text-amber-500" />
           Tracklist ({tracks.length} tracks)
         </CardTitle>
-        <Button
-          onClick={() => {
-            resetForm();
-            setEditingTrack(null);
-            setIsDialogOpen(true);
-          }}
-          size="sm"
-          className="bg-amber-500 hover:bg-amber-600 text-black"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Add Track
-        </Button>
+        {hasFullAccess && (
+          <Button
+            onClick={() => {
+              resetForm();
+              setEditingTrack(null);
+              setIsDialogOpen(true);
+            }}
+            size="sm"
+            className="bg-amber-500 hover:bg-amber-600 text-black"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Track
+          </Button>
+        )}
       </CardHeader>
       <CardContent>
         {sortedTracks.length === 0 ? (
@@ -206,24 +210,26 @@ export default function TracklistManager({ projectId, artistId }) {
                               )}
                             </div>
                           </div>
-                          <div className="flex items-center gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleEdit(track)}
-                              className="text-zinc-400 hover:text-white h-8 w-8"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => deleteMutation.mutate(track.id)}
-                              className="text-zinc-400 hover:text-red-400 h-8 w-8"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
+                          {hasFullAccess && (
+                            <div className="flex items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEdit(track)}
+                                className="text-zinc-400 hover:text-white h-8 w-8"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => deleteMutation.mutate(track.id)}
+                                className="text-zinc-400 hover:text-red-400 h-8 w-8"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       )}
                     </Draggable>

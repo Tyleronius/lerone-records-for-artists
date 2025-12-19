@@ -9,10 +9,12 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useTrackAccess } from "./useTrackAccess";
 
 export default function TrackCollaborators({ projectId, artistId, tracks }) {
   const queryClient = useQueryClient();
   const [trackPermissions, setTrackPermissions] = useState({});
+  const { accessibleTracks, hasFullAccess } = useTrackAccess(projectId, artistId, tracks);
 
   const { data: collaborators = [] } = useQuery({
     queryKey: ["collaborators", projectId],
@@ -63,6 +65,17 @@ export default function TrackCollaborators({ projectId, artistId, tracks }) {
         <CardContent className="flex flex-col items-center justify-center py-12">
           <Users className="h-12 w-12 text-zinc-700 mb-3" />
           <p className="text-zinc-500">No collaborators added yet</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!hasFullAccess) {
+    return (
+      <Card className="bg-zinc-900/50 border-zinc-800">
+        <CardContent className="flex flex-col items-center justify-center py-12">
+          <Lock className="h-12 w-12 text-zinc-700 mb-3" />
+          <p className="text-zinc-500">You don't have permission to manage track access</p>
         </CardContent>
       </Card>
     );
