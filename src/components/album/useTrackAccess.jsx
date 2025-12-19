@@ -40,14 +40,9 @@ export function useTrackAccess(projectId, artistId, allTracks) {
     // If collaborator has full project access, show all tracks
     if (userCollaborator.has_full_project_access) return allTracks;
 
-    // Filter tracks based on allowed_collaborator_ids
-    return allTracks.filter(track => {
-      const allowedCollaborators = track.allowed_collaborator_ids || [];
-      // If no specific collaborators are set, all collaborators have access
-      if (allowedCollaborators.length === 0) return true;
-      // Otherwise, check if user's collaborator ID is in the allowed list
-      return allowedCollaborators.includes(userCollaborator.id);
-    });
+    // Filter tracks based on assigned_track_ids
+    const assignedTrackIds = userCollaborator.assigned_track_ids || [];
+    return allTracks.filter(track => assignedTrackIds.includes(track.id));
   }, [user, allTracks, bandMembers, collaborators, artistId]);
 
   const hasFullAccess = useMemo(() => {

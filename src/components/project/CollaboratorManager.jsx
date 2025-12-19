@@ -9,7 +9,8 @@ import {
   Edit,
   CheckCircle,
   Clock,
-  XCircle
+  XCircle,
+  Music
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +59,7 @@ const ACCESS_LEVELS = [
   { value: "VIEWER", label: "Viewer", description: "View only" }
 ];
 
-export default function CollaboratorManager({ projectId, artistId }) {
+export default function CollaboratorManager({ projectId, artistId, projectType }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCollaborator, setEditingCollaborator] = useState(null);
   const [formData, setFormData] = useState({
@@ -66,6 +68,7 @@ export default function CollaboratorManager({ projectId, artistId }) {
     role: "OTHER",
     access_level: "CONTRIBUTOR",
     has_full_project_access: false,
+    assigned_track_ids: [],
     notes: "",
     permissions: {
       can_view_files: true,
@@ -84,6 +87,12 @@ export default function CollaboratorManager({ projectId, artistId }) {
     queryKey: ["projectCollaborators", projectId],
     queryFn: () => base44.entities.ProjectCollaborator.filter({ project_id: projectId }),
     enabled: !!projectId,
+  });
+
+  const { data: tracks = [] } = useQuery({
+    queryKey: ["tracks", projectId],
+    queryFn: () => base44.entities.Track.filter({ project_id: projectId }),
+    enabled: !!projectId && projectType === "ALBUM",
   });
 
   const createMutation = useMutation({
@@ -122,6 +131,7 @@ export default function CollaboratorManager({ projectId, artistId }) {
       role: "OTHER",
       access_level: "CONTRIBUTOR",
       has_full_project_access: false,
+      assigned_track_ids: [],
       notes: "",
       permissions: {
         can_view_files: true,
@@ -142,6 +152,7 @@ export default function CollaboratorManager({ projectId, artistId }) {
       role: collaborator.role || "OTHER",
       access_level: collaborator.access_level || "CONTRIBUTOR",
       has_full_project_access: collaborator.has_full_project_access || false,
+      assigned_track_ids: collaborator.assigned_track_ids || [],
       notes: collaborator.notes || "",
       permissions: collaborator.permissions || {
         can_view_files: true,
@@ -256,6 +267,12 @@ export default function CollaboratorManager({ projectId, artistId }) {
                         Full Access
                       </Badge>
                     )}
+                    {!collaborator.has_full_project_access && collaborator.assigned_track_ids?.length > 0 && (
+                      <Badge variant="outline" className="border-blue-500/30 text-blue-400 text-xs flex items-center gap-1">
+                        <Music className="h-3 w-3" />
+                        {collaborator.assigned_track_ids.length} {collaborator.assigned_track_ids.length === 1 ? 'Track' : 'Tracks'}
+                      </Badge>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
@@ -363,10 +380,33 @@ export default function CollaboratorManager({ projectId, artistId }) {
                 </div>
                 <Switch
                   checked={formData.has_full_project_access}
-                  onCheckedChange={(checked) => setFormData({ ...formData, has_full_project_access: checked })}
+                  onCheckedChange={(checked) => setFormData({ ...formData, has_full_project_access: checked, assigned_track_ids: checked ? [] : formData.assigned_track_ids })}
                 />
               </div>
             </div>
+            {projectType === "ALBUM" && tracks.length > 0 && !formData.has_full_project_access && (
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Assign Tracks</Label>
+                <div className="space-y-2 p-3 rounded-lg bg-zinc-800/50 border border-zinc-800 max-h-48 overflow-y-auto">
+                  {tracks.sort((a, b) => a.track_number - b.track_number).map((track) => (
+                    <div key={track.id} className="flex items-center gap-2">
+                      <Checkbox
+                        checked={formData.assigned_track_ids.includes(track.id)}
+                        onCheckedChange={(checked) => {
+                          const newTracks = checked
+                            ? [...formData.assigned_track_ids, track.id]
+                            : formData.assigned_track_ids.filter(id => id !== track.id);
+                          setFormData({ ...formData, assigned_track_ids: newTracks });
+                        }}
+                      />
+                      <label className="text-sm text-white cursor-pointer flex-1">
+                        {track.track_number}. {track.title}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="space-y-2">
               <Label className="text-zinc-400">Notes</Label>
               <Textarea
