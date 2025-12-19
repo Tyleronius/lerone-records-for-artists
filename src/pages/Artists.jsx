@@ -14,7 +14,8 @@ import {
   Users,
   FolderOpen,
   Upload,
-  Loader2
+  Loader2,
+  Camera
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export default function Artists() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingArtist, setEditingArtist] = useState(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [uploadingBandImageId, setUploadingBandImageId] = useState(null);
   const [formData, setFormData] = useState({
     stage_name: "",
     real_name: "",
@@ -140,6 +142,25 @@ export default function Artists() {
       console.error("Failed to upload image:", error);
     } finally {
       setIsUploadingImage(false);
+    }
+  };
+
+  const handleBandImageUpload = async (e, artistId) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingBandImageId(artistId);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const artist = artists.find(a => a.id === artistId);
+      await updateMutation.mutateAsync({ 
+        id: artistId, 
+        data: { ...artist, band_image: file_url }
+      });
+    } catch (error) {
+      console.error("Failed to upload band image:", error);
+    } finally {
+      setUploadingBandImageId(null);
     }
   };
 
@@ -250,38 +271,49 @@ export default function Artists() {
             return (
               <Card
                 key={artist.id}
-                className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700 transition-all group"
+                className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700 transition-all group overflow-hidden"
               >
-                <CardContent className="p-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <Link
-                      to={createPageUrl("ArtistDetail") + `?id=${artist.id}`}
-                      className="flex items-center gap-4 flex-1"
-                    >
-                      <Avatar className="h-16 w-16 border-2 border-zinc-700 group-hover:border-amber-500/50 transition-colors">
-                        <AvatarImage src={artist.profile_image} />
-                        <AvatarFallback className="bg-zinc-800 text-amber-500 text-xl">
-                          {artist.stage_name?.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <h3 className="font-bold text-white text-lg group-hover:text-amber-500 transition-colors">
-                          {artist.stage_name}
-                        </h3>
-                        <p className="text-sm text-zinc-500">{artist.primary_genre || "No genre"}</p>
-                        <Badge className={cn(
-                          "mt-2 text-xs",
-                          artist.status === "active" ? "bg-green-500/20 text-green-400" :
-                          artist.status === "developing" ? "bg-blue-500/20 text-blue-400" :
-                          "bg-zinc-500/20 text-zinc-400"
-                        )}>
-                          {artist.status}
-                        </Badge>
+                {/* Band Image Background */}
+                <div className="relative h-48 bg-gradient-to-br from-zinc-800 to-zinc-900">
+                  {artist.band_image ? (
+                    <img 
+                      src={artist.band_image} 
+                      alt={artist.stage_name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Music className="h-16 w-16 text-zinc-700" />
+                    </div>
+                  )}
+                  {/* Upload overlay */}
+                  <label className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer flex items-center justify-center">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleBandImageUpload(e, artist.id)}
+                      className="hidden"
+                      disabled={uploadingBandImageId === artist.id}
+                    />
+                    {uploadingBandImageId === artist.id ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <Loader2 className="h-8 w-8 text-white animate-spin" />
+                        <span className="text-white text-sm">Uploading...</span>
                       </div>
-                    </Link>
+                    ) : (
+                      <div className="flex flex-col items-center gap-2">
+                        <Camera className="h-8 w-8 text-white" />
+                        <span className="text-white text-sm font-medium">
+                          {artist.band_image ? 'Change Band Photo' : 'Add Band Photo'}
+                        </span>
+                      </div>
+                    )}
+                  </label>
+                  {/* Dropdown Menu */}
+                  <div className="absolute top-2 right-2 z-10">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
+                        <Button variant="secondary" size="icon" className="h-8 w-8 bg-zinc-900/80 hover:bg-zinc-800 text-white">
                           <MoreVertical className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -303,6 +335,34 @@ export default function Artists() {
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
+                </div>
+
+                <CardContent className="p-6">
+                  <Link
+                    to={createPageUrl("ArtistDetail") + `?id=${artist.id}`}
+                    className="flex items-center gap-4 mb-4"
+                  >
+                    <Avatar className="h-16 w-16 border-2 border-zinc-700 group-hover:border-amber-500/50 transition-colors">
+                      <AvatarImage src={artist.profile_image} />
+                      <AvatarFallback className="bg-zinc-800 text-amber-500 text-xl">
+                        {artist.stage_name?.charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-bold text-white text-lg group-hover:text-amber-500 transition-colors truncate">
+                        {artist.stage_name}
+                      </h3>
+                      <p className="text-sm text-zinc-500 truncate">{artist.primary_genre || "No genre"}</p>
+                      <Badge className={cn(
+                        "mt-2 text-xs",
+                        artist.status === "active" ? "bg-green-500/20 text-green-400" :
+                        artist.status === "developing" ? "bg-blue-500/20 text-blue-400" :
+                        "bg-zinc-500/20 text-zinc-400"
+                      )}>
+                        {artist.status}
+                      </Badge>
+                    </div>
+                  </Link>
 
                   {artist.bio && (
                     <p className="text-sm text-zinc-400 mb-4 line-clamp-2">{artist.bio}</p>
