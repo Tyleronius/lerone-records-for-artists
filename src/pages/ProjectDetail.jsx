@@ -35,6 +35,11 @@ import MediaTab from "@/components/project/MediaTab";
 import TimelineOverview from "@/components/project/TimelineOverview";
 import GigDetailsForm from "@/components/gig/GigDetailsForm";
 import GigReports from "@/components/gig/GigReports";
+import TracklistManager from "@/components/album/TracklistManager";
+import TrackTodos from "@/components/album/TrackTodos";
+import TrackAudioFiles from "@/components/album/TrackAudioFiles";
+import TrackCollaborators from "@/components/album/TrackCollaborators";
+import TrackPRORegistration from "@/components/album/TrackPRORegistration";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -143,6 +148,14 @@ export default function ProjectDetail() {
     queryFn: () => base44.entities.ProjectCollaborator.filter({ project_id: projectId }),
     enabled: !!projectId,
   });
+
+  const { data: tracks = [] } = useQuery({
+    queryKey: ["tracks", projectId],
+    queryFn: () => base44.entities.Track.filter({ project_id: projectId }),
+    enabled: !!projectId && project?.type === "ALBUM",
+  });
+
+  const sortedTracks = [...tracks].sort((a, b) => a.track_number - b.track_number);
 
   const [selectedFile, setSelectedFile] = useState(null);
   const [showComments, setShowComments] = useState(null);
@@ -613,6 +626,11 @@ export default function ProjectDetail() {
         </div>
       </div>
 
+      {/* Album Tracklist (shown before tabs for ALBUM projects) */}
+      {project.type === "ALBUM" && (
+        <TracklistManager projectId={projectId} artistId={project?.artist_id} />
+      )}
+
       {/* Tabs */}
       <Tabs defaultValue={project.type === "GIG" ? "gig-details" : "todos"} className="space-y-6">
         <TabsList className="bg-zinc-900 border border-zinc-800 p-1 flex-wrap h-auto gap-1">
@@ -627,13 +645,13 @@ export default function ProjectDetail() {
             </>
           )}
           <TabsTrigger value="todos" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-            To-Do Lists ({checklists.length})
+            To-Do Lists {project.type === "ALBUM" && sortedTracks.length > 0 && `(by Track)`}
           </TabsTrigger>
           <TabsTrigger value="chat" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Chat
           </TabsTrigger>
           <TabsTrigger value="files" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-            Audio Files
+            Audio Files {project.type === "ALBUM" && sortedTracks.length > 0 && `(by Track)`}
           </TabsTrigger>
           <TabsTrigger value="media" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Media
@@ -642,11 +660,11 @@ export default function ProjectDetail() {
             Events ({events.length})
           </TabsTrigger>
           <TabsTrigger value="collaborators" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-            Collaborators
+            Collaborators {project.type === "ALBUM" && sortedTracks.length > 0 && `(by Track)`}
           </TabsTrigger>
           {project.type !== "GIG" && (
             <TabsTrigger value="registration" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-              PRO Registration
+              PRO Registration {project.type === "ALBUM" && sortedTracks.length > 0 && `(by Track)`}
             </TabsTrigger>
           )}
           <TabsTrigger value="activity" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
@@ -670,8 +688,12 @@ export default function ProjectDetail() {
 
         {/* To-Do Lists Tab */}
         <TabsContent value="todos" className="space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <h2 className="text-lg font-semibold text-white">To-Do Lists</h2>
+          {project.type === "ALBUM" && sortedTracks.length > 0 ? (
+            <TrackTodos projectId={projectId} tracks={sortedTracks} bandMembers={bandMembers} />
+          ) : (
+            <>
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <h2 className="text-lg font-semibold text-white">To-Do Lists</h2>
             <div className="flex items-center gap-2">
               <Button
                 onClick={generateAIChecklist}
@@ -839,6 +861,8 @@ export default function ProjectDetail() {
               })}
             </div>
           )}
+            </>
+          )}
         </TabsContent>
 
         {/* Chat Tab */}
@@ -848,13 +872,22 @@ export default function ProjectDetail() {
 
         {/* Files Tab */}
         <TabsContent value="files" className="space-y-4">
-          <FileColumnsView 
-            files={files.filter(f => f && f.type && ["DEMO", "MIX", "MASTER", "APPROVED"].includes(f.type))} 
-            projectId={projectId} 
-            onUpload={handleFileUploadWrapper}
-            isUploading={isUploadingFile}
-            collaborators={collaborators}
-          />
+          {project.type === "ALBUM" && sortedTracks.length > 0 ? (
+            <TrackAudioFiles 
+              projectId={projectId} 
+              artistId={project?.artist_id}
+              tracks={sortedTracks}
+              collaborators={collaborators}
+            />
+          ) : (
+            <FileColumnsView 
+              files={files.filter(f => f && f.type && ["DEMO", "MIX", "MASTER", "APPROVED"].includes(f.type))} 
+              projectId={projectId} 
+              onUpload={handleFileUploadWrapper}
+              isUploading={isUploadingFile}
+              collaborators={collaborators}
+            />
+          )}
         </TabsContent>
 
         {/* Media Tab */}
@@ -864,12 +897,30 @@ export default function ProjectDetail() {
 
         {/* Collaborators Tab */}
         <TabsContent value="collaborators" className="space-y-4">
-          <CollaboratorManager projectId={projectId} artistId={project?.artist_id} />
+          {project.type === "ALBUM" && sortedTracks.length > 0 ? (
+            <>
+              <CollaboratorManager projectId={projectId} artistId={project?.artist_id} />
+              <div className="pt-6 border-t border-zinc-800">
+                <h2 className="text-lg font-semibold text-white mb-4">Track Access Permissions</h2>
+                <TrackCollaborators 
+                  projectId={projectId}
+                  artistId={project?.artist_id}
+                  tracks={sortedTracks}
+                />
+              </div>
+            </>
+          ) : (
+            <CollaboratorManager projectId={projectId} artistId={project?.artist_id} />
+          )}
         </TabsContent>
 
         {/* PRO Registration Tab */}
         <TabsContent value="registration" className="space-y-4">
-          <PRORegistrationHelper project={project} />
+          {project.type === "ALBUM" && sortedTracks.length > 0 ? (
+            <TrackPRORegistration tracks={sortedTracks} />
+          ) : (
+            <PRORegistrationHelper project={project} />
+          )}
         </TabsContent>
 
         {/* Activity Tab */}
