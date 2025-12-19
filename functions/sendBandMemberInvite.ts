@@ -106,6 +106,8 @@ Deno.serve(async (req) => {
     const salt = crypto.randomUUID();
     const token_hash = await hashToken(rawToken, salt);
 
+    console.log("Generated token length:", rawToken.length);
+
     // Set expiration (72 hours)
     const expiration_date = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
 
@@ -131,6 +133,8 @@ Deno.serve(async (req) => {
     // Construct invite link
     const baseUrl = new URL(req.url).origin;
     const inviteLink = `${baseUrl}/#/AcceptInvite?token=${rawToken}`;
+
+    console.log("Invite link generated:", inviteLink);
 
     // Prepare email content
     const htmlContent = `

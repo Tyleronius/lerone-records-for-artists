@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 export default function AcceptInvite() {
-  const [status, setStatus] = useState("loading"); // loading, success, error, signup
+  const [status, setStatus] = useState("loading");
   const [message, setMessage] = useState("");
   const [inviteData, setInviteData] = useState(null);
   const navigate = useNavigate();
@@ -20,6 +20,8 @@ export default function AcceptInvite() {
     const urlParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
     const token = urlParams.get("token");
 
+    console.log("AcceptInvite: Token from URL:", token);
+
     if (!token) {
       setStatus("error");
       setMessage("Invalid invitation link. No token provided.");
@@ -27,22 +29,21 @@ export default function AcceptInvite() {
     }
 
     try {
+      console.log("AcceptInvite: Calling processInviteAcceptance with token");
       const response = await base44.functions.invoke("processInviteAcceptance", { token });
+      console.log("AcceptInvite: Response received:", response.data);
 
       if (response.data.valid && response.data.requiresSignup) {
-        // User needs to sign up
         setStatus("signup");
         setInviteData(response.data.inviteData);
         setMessage("Please sign up to accept this invitation.");
       } else if (response.data.valid && response.data.userExists) {
-        // User accepted successfully
         setStatus("success");
         setMessage(response.data.message);
         setTimeout(() => {
           navigate(createPageUrl("Dashboard"));
         }, 2000);
       } else if (response.data.requiresLogin) {
-        // Need to login with correct email
         setStatus("error");
         setMessage(`Please log in with the email ${response.data.invitedEmail} to accept this invitation.`);
       } else {
@@ -50,14 +51,13 @@ export default function AcceptInvite() {
         setMessage(response.data.error || "Unable to process invitation.");
       }
     } catch (error) {
-      console.error("Invite processing error:", error);
+      console.error("AcceptInvite: Error processing invite:", error);
       setStatus("error");
       setMessage(error.response?.data?.error || error.message || "Failed to process invitation. Please try again.");
     }
   };
 
   const handleSignup = () => {
-    // Store invite data for post-signup processing
     if (inviteData) {
       sessionStorage.setItem("pendingInvite", JSON.stringify(inviteData));
     }
