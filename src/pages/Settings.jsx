@@ -117,6 +117,11 @@ export default function Settings() {
     user_role: "BAND_MEMBER",
     profile_image: ""
   });
+  const [preferences, setPreferences] = useState({
+    theme: "dark",
+    notifications_enabled: true,
+    email_notifications: true
+  });
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [templateFormData, setTemplateFormData] = useState({
@@ -144,6 +149,18 @@ export default function Settings() {
         user_role: userData.user_role || "BAND_MEMBER",
         profile_image: userData.profile_image || ""
       });
+      setPreferences({
+        theme: userData.theme || "dark",
+        notifications_enabled: userData.notifications_enabled !== false,
+        email_notifications: userData.email_notifications !== false
+      });
+      
+      // Apply theme
+      if (userData.theme === "light") {
+        document.documentElement.classList.add("light-mode");
+      } else {
+        document.documentElement.classList.remove("light-mode");
+      }
     } catch (e) {
       console.log("Not logged in");
     } finally {
@@ -269,6 +286,24 @@ export default function Settings() {
     }
   };
 
+  const savePreferences = async () => {
+    try {
+      await base44.auth.updateMe(preferences);
+      
+      // Apply theme immediately
+      if (preferences.theme === "light") {
+        document.documentElement.classList.add("light-mode");
+      } else {
+        document.documentElement.classList.remove("light-mode");
+      }
+      
+      toast.success("Preferences updated!");
+      loadUser();
+    } catch (error) {
+      toast.error("Failed to update preferences");
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-96">
@@ -290,6 +325,10 @@ export default function Settings() {
           <TabsTrigger value="profile" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             <User className="h-4 w-4 mr-2" />
             Profile
+          </TabsTrigger>
+          <TabsTrigger value="preferences" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            <Palette className="h-4 w-4 mr-2" />
+            Preferences
           </TabsTrigger>
           <TabsTrigger value="templates" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             <ListChecks className="h-4 w-4 mr-2" />
@@ -382,6 +421,74 @@ export default function Settings() {
               </Button>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Preferences Tab */}
+        <TabsContent value="preferences" className="space-y-6">
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-white">Appearance</CardTitle>
+              <CardDescription className="text-zinc-500">
+                Customize how the app looks and feels
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <Label className="text-white">Theme</Label>
+                  <p className="text-sm text-zinc-500">Choose between light and dark mode</p>
+                </div>
+                <Select
+                  value={preferences.theme}
+                  onValueChange={(value) => setPreferences({ ...preferences, theme: value })}
+                >
+                  <SelectTrigger className="w-32 bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    <SelectItem value="dark" className="text-zinc-300">🌙 Dark</SelectItem>
+                    <SelectItem value="light" className="text-zinc-300">☀️ Light</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-white">Notifications</CardTitle>
+              <CardDescription className="text-zinc-500">
+                Manage how you receive notifications
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <Label className="text-white">Push Notifications</Label>
+                  <p className="text-sm text-zinc-500">Receive notifications in the app</p>
+                </div>
+                <Switch
+                  checked={preferences.notifications_enabled}
+                  onCheckedChange={(checked) => setPreferences({ ...preferences, notifications_enabled: checked })}
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <Label className="text-white">Email Notifications</Label>
+                  <p className="text-sm text-zinc-500">Receive updates via email</p>
+                </div>
+                <Switch
+                  checked={preferences.email_notifications}
+                  onCheckedChange={(checked) => setPreferences({ ...preferences, email_notifications: checked })}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Button onClick={savePreferences} className="bg-amber-500 hover:bg-amber-600 text-black">
+            <Save className="h-4 w-4 mr-2" />
+            Save Preferences
+          </Button>
         </TabsContent>
 
         {/* Templates Tab */}

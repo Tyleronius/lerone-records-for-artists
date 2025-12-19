@@ -75,6 +75,24 @@ function LayoutContent({ children, currentPageName }) {
           --lerone-slate: #1C1C1E;
           --lerone-accent: #C9A66C;
         }
+
+        /* Light mode overrides */
+        .light-mode {
+          --bg-primary: #ffffff;
+          --bg-secondary: #f8f9fa;
+          --bg-tertiary: #e9ecef;
+          --text-primary: #1a1a1a;
+          --text-secondary: #6c757d;
+          --border-color: #dee2e6;
+        }
+
+        .light-mode .bg-zinc-950 { background-color: #ffffff !important; }
+        .light-mode .bg-zinc-900 { background-color: #f8f9fa !important; }
+        .light-mode .bg-zinc-800 { background-color: #e9ecef !important; }
+        .light-mode .text-white { color: #1a1a1a !important; }
+        .light-mode .text-zinc-400, .light-mode .text-zinc-500 { color: #6c757d !important; }
+        .light-mode .border-zinc-800, .light-mode .border-zinc-700 { border-color: #dee2e6 !important; }
+        .light-mode .hover\\:bg-zinc-900:hover { background-color: #e9ecef !important; }
       `}</style>
 
       {/* Mobile Header */}
