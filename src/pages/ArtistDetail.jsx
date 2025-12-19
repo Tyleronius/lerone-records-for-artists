@@ -42,6 +42,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import ArtistProfileSection from "@/components/artist/ArtistProfileSection";
 
 export default function ArtistDetail() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -342,8 +343,11 @@ export default function ArtistDetail() {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="projects" className="space-y-6">
+      <Tabs defaultValue="profile" className="space-y-6">
         <TabsList className="bg-zinc-900 border border-zinc-800 p-1 flex-wrap h-auto gap-1">
+          <TabsTrigger value="profile" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+            Profile
+          </TabsTrigger>
           <TabsTrigger value="overview" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Overview
           </TabsTrigger>
@@ -363,6 +367,11 @@ export default function ArtistDetail() {
             Brand Profile
           </TabsTrigger>
         </TabsList>
+
+        {/* Profile Tab */}
+        <TabsContent value="profile" className="space-y-6">
+          <ArtistProfileSection artist={artist} />
+        </TabsContent>
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-6">
