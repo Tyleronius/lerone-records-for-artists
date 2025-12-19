@@ -21,8 +21,10 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
   const [chatMessages, setChatMessages] = useState([]);
   const [participants, setParticipants] = useState([]);
   const [stream, setStream] = useState(null);
+  const [screenStream, setScreenStream] = useState(null);
   
   const localVideoRef = useRef(null);
+  const screenPreviewRef = useRef(null);
   const peerConnections = useRef({});
   const chatEndRef = useRef(null);
 
@@ -78,6 +80,9 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
     if (stream) {
       stream.getTracks().forEach(track => track.stop());
     }
+    if (screenStream) {
+      screenStream.getTracks().forEach(track => track.stop());
+    }
     Object.values(peerConnections.current).forEach(pc => pc.close());
   };
 
@@ -104,19 +109,35 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
   const toggleScreenShare = async () => {
     try {
       if (!isScreenSharing) {
-        const screenStream = await navigator.mediaDevices.getDisplayMedia({
+        const newScreenStream = await navigator.mediaDevices.getDisplayMedia({
           video: true
         });
-        // In production, replace video track with screen track
+        
+        setScreenStream(newScreenStream);
         setIsScreenSharing(true);
+        
+        if (screenPreviewRef.current) {
+          screenPreviewRef.current.srcObject = newScreenStream;
+        }
+        
         toast.success("Screen sharing started");
         
-        screenStream.getVideoTracks()[0].onended = () => {
+        newScreenStream.getVideoTracks()[0].onended = () => {
           setIsScreenSharing(false);
+          setScreenStream(null);
+          if (screenPreviewRef.current) {
+            screenPreviewRef.current.srcObject = null;
+          }
         };
       } else {
-        // Stop screen sharing and resume camera
+        if (screenStream) {
+          screenStream.getTracks().forEach(track => track.stop());
+        }
+        setScreenStream(null);
         setIsScreenSharing(false);
+        if (screenPreviewRef.current) {
+          screenPreviewRef.current.srcObject = null;
+        }
         toast.success("Screen sharing stopped");
       }
     } catch (error) {
@@ -235,6 +256,23 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
             </Card>
           ))}
           </div>
+
+          {/* Screen Share Preview (Picture-in-Picture) */}
+          {isScreenSharing && (
+            <div className="fixed bottom-24 right-4 w-64 rounded-lg overflow-hidden border-2 border-amber-500 shadow-2xl z-10">
+              <div className="bg-amber-500 text-black text-xs font-medium px-2 py-1 flex items-center justify-between">
+                <span>Your screen (preview)</span>
+                <Monitor className="h-3 w-3" />
+              </div>
+              <video
+                ref={screenPreviewRef}
+                autoPlay
+                muted
+                playsInline
+                className="w-full aspect-video bg-zinc-900"
+              />
+            </div>
+          )}
         </div>
 
         {/* In-Call Chat Panel */}
