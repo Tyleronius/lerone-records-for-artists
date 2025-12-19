@@ -95,8 +95,14 @@ Deno.serve(async (req) => {
       }, { status: 400 });
     }
 
-    // Generate secure token
-    const rawToken = crypto.randomUUID() + crypto.randomUUID();
+    // Generate secure single-use token (base64url encoded)
+    const tokenBytes = new Uint8Array(32);
+    crypto.getRandomValues(tokenBytes);
+    const rawToken = btoa(String.fromCharCode(...tokenBytes))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=/g, '');
+
     const salt = crypto.randomUUID();
     const token_hash = await hashToken(rawToken, salt);
 
