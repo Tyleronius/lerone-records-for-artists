@@ -102,16 +102,30 @@ export default function TrackTodos({ projectId, tracks, bandMembers, artistId })
     }
   };
 
-  const toggleChecklistItem = (checklist, itemIndex) => {
+  const toggleChecklistItem = async (checklist, itemIndex) => {
     const newItems = [...checklist.items];
+    const wasCompleted = newItems[itemIndex].is_done;
     newItems[itemIndex] = {
       ...newItems[itemIndex],
       is_done: !newItems[itemIndex].is_done
     };
-    updateChecklistMutation.mutate({
+    
+    await updateChecklistMutation.mutateAsync({
       id: checklist.id,
       data: { ...checklist, items: newItems }
     });
+
+    // If task was just completed, notify dependent tasks
+    if (!wasCompleted && newItems[itemIndex].is_done) {
+      try {
+        await base44.functions.invoke('notifyDependentTasks', {
+          checklistId: checklist.id,
+          completedItemIndex: itemIndex
+        });
+      } catch (error) {
+        console.error('Failed to notify dependent tasks:', error);
+      }
+    }
   };
 
   const handleEditChecklistItem = (checklist, itemIndex) => {
