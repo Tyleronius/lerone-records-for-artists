@@ -125,7 +125,14 @@ export default function Settings() {
   const [userSettings, setUserSettings] = useState({
     default_event_reminder_minutes: 60,
     in_app_notifications_enabled: true,
-    email_notifications_enabled: true
+    email_notifications_enabled: true,
+    scheduling_preferences: {
+      available_days: [],
+      preferred_time_start: "09:00",
+      preferred_time_end: "18:00",
+      activity_types: [],
+      avoid_days: []
+    }
   });
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
@@ -155,7 +162,14 @@ export default function Settings() {
       setUserSettings({
         default_event_reminder_minutes: userSettingsData[0].default_event_reminder_minutes || 60,
         in_app_notifications_enabled: userSettingsData[0].in_app_notifications_enabled !== false,
-        email_notifications_enabled: userSettingsData[0].email_notifications_enabled !== false
+        email_notifications_enabled: userSettingsData[0].email_notifications_enabled !== false,
+        scheduling_preferences: userSettingsData[0].scheduling_preferences || {
+          available_days: [],
+          preferred_time_start: "09:00",
+          preferred_time_end: "18:00",
+          activity_types: [],
+          avoid_days: []
+        }
       });
     }
   }, [userSettingsData]);
@@ -560,6 +574,117 @@ export default function Settings() {
                     setUserSettings({ ...userSettings, in_app_notifications_enabled: checked })
                   }
                 />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-white">Scheduling Preferences</CardTitle>
+              <CardDescription className="text-zinc-500">
+                Help AI Schedule learn your availability patterns
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-white">Available Days</Label>
+                <p className="text-xs text-zinc-600 mb-2">Select days you're typically available for events</p>
+                <div className="flex flex-wrap gap-2">
+                  {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => (
+                    <Button
+                      key={day}
+                      size="sm"
+                      variant={userSettings.scheduling_preferences?.available_days?.includes(day) ? "default" : "outline"}
+                      className={cn(
+                        userSettings.scheduling_preferences?.available_days?.includes(day) 
+                          ? "bg-amber-500 text-black hover:bg-amber-600" 
+                          : "border-zinc-700 text-zinc-400 hover:text-white"
+                      )}
+                      onClick={() => {
+                        const days = userSettings.scheduling_preferences?.available_days || [];
+                        const newDays = days.includes(day) 
+                          ? days.filter(d => d !== day)
+                          : [...days, day];
+                        setUserSettings({
+                          ...userSettings,
+                          scheduling_preferences: {
+                            ...userSettings.scheduling_preferences,
+                            available_days: newDays
+                          }
+                        });
+                      }}
+                    >
+                      {day.slice(0, 3)}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-white">Preferred Start Time</Label>
+                  <Input
+                    type="time"
+                    value={userSettings.scheduling_preferences?.preferred_time_start || "09:00"}
+                    onChange={(e) => setUserSettings({
+                      ...userSettings,
+                      scheduling_preferences: {
+                        ...userSettings.scheduling_preferences,
+                        preferred_time_start: e.target.value
+                      }
+                    })}
+                    className="bg-zinc-800 border-zinc-700 text-white"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-white">Preferred End Time</Label>
+                  <Input
+                    type="time"
+                    value={userSettings.scheduling_preferences?.preferred_time_end || "18:00"}
+                    onChange={(e) => setUserSettings({
+                      ...userSettings,
+                      scheduling_preferences: {
+                        ...userSettings.scheduling_preferences,
+                        preferred_time_end: e.target.value
+                      }
+                    })}
+                    className="bg-zinc-800 border-zinc-700 text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-white">Activity Types</Label>
+                <p className="text-xs text-zinc-600 mb-2">What types of events do you typically schedule?</p>
+                <div className="flex flex-wrap gap-2">
+                  {['REHEARSAL', 'STUDIO', 'SHOW', 'MEETING', 'CONTENT_DAY'].map(type => (
+                    <Button
+                      key={type}
+                      size="sm"
+                      variant={userSettings.scheduling_preferences?.activity_types?.includes(type) ? "default" : "outline"}
+                      className={cn(
+                        userSettings.scheduling_preferences?.activity_types?.includes(type)
+                          ? "bg-amber-500 text-black hover:bg-amber-600"
+                          : "border-zinc-700 text-zinc-400 hover:text-white"
+                      )}
+                      onClick={() => {
+                        const types = userSettings.scheduling_preferences?.activity_types || [];
+                        const newTypes = types.includes(type)
+                          ? types.filter(t => t !== type)
+                          : [...types, type];
+                        setUserSettings({
+                          ...userSettings,
+                          scheduling_preferences: {
+                            ...userSettings.scheduling_preferences,
+                            activity_types: newTypes
+                          }
+                        });
+                      }}
+                    >
+                      {type.replace('_', ' ')}
+                    </Button>
+                  ))}
+                </div>
               </div>
             </CardContent>
           </Card>
