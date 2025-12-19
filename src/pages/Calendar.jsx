@@ -864,6 +864,45 @@ export default function Calendar() {
                   </SelectContent>
                 </Select>
               </div>
+
+              <div className="flex items-center justify-between p-4 rounded-lg bg-zinc-800/50 border border-zinc-700">
+                <div className="flex items-center gap-3">
+                  <Video className="h-5 w-5 text-blue-400" />
+                  <div>
+                    <Label className="text-white font-medium">Virtual Meeting</Label>
+                    <p className="text-xs text-zinc-500 mt-0.5">
+                      {formData.is_virtual_meeting 
+                        ? "Video call link will be generated" 
+                        : "In-person event"}
+                    </p>
+                  </div>
+                </div>
+                <Switch
+                  checked={formData.is_virtual_meeting}
+                  onCheckedChange={(checked) => {
+                    setFormData({ ...formData, is_virtual_meeting: checked });
+                    if (checked) setFormData(prev => ({ ...prev, type: "VIRTUAL_MEETING" }));
+                  }}
+                />
+              </div>
+
+              {formData.is_virtual_meeting && (
+                <div className="flex items-center justify-between p-4 rounded-lg bg-zinc-800/50 border border-zinc-700">
+                  <div className="flex items-center gap-3">
+                    <Clock className="h-5 w-5 text-amber-400" />
+                    <div>
+                      <Label className="text-white font-medium">Enable Waiting Room</Label>
+                      <p className="text-xs text-zinc-500 mt-0.5">
+                        Participants wait for host to admit them
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={formData.lobby_enabled}
+                    onCheckedChange={(checked) => setFormData({ ...formData, lobby_enabled: checked })}
+                  />
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>
