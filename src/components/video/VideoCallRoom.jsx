@@ -76,6 +76,12 @@ export default function VideoCallRoom({ roomId, userName, onLeave }) {
     }
   }, [isNoiseSuppressionEnabled]);
 
+  useEffect(() => {
+    if (screenPreviewRef.current && screenStream) {
+      screenPreviewRef.current.srcObject = screenStream;
+    }
+  }, [screenStream]);
+
   const cleanup = () => {
     if (stream) {
       stream.getTracks().forEach(track => track.stop());
