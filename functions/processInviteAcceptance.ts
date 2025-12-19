@@ -1,5 +1,14 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
-import { hashToken } from './emailService.js';
+
+// Helper function to hash tokens
+async function hashToken(token, salt) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(token + salt);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const hashedToken = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hashedToken;
+}
 
 Deno.serve(async (req) => {
   const base44 = createClientFromRequest(req);
