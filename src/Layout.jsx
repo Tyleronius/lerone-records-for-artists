@@ -47,8 +47,7 @@ function LayoutContent({ children, currentPageName }) {
     { name: "Messages", icon: MessageSquare, page: "Messages", requiresBandMember: true },
     { name: "Marketing", icon: Megaphone, page: "Marketing", requiresBandMember: true },
     { name: "Streaming Analytics", icon: TrendingUp, page: "StreamingAnalytics", requiresBandMember: true },
-    { name: "Brand Tools", icon: Sparkles, page: "BrandTools", requiresBandMember: true },
-    { name: "AI Feedback", icon: Sparkles, page: "AIFeedback", requiresBandMember: true },
+    { name: "AI Tools", icon: Sparkles, page: "AITools", requiresBandMember: true },
     { name: "Team", icon: Users, page: "Team", adminOnly: true },
     { name: "Settings", icon: Settings, page: "Settings" },
   ];
