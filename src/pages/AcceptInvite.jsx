@@ -50,8 +50,9 @@ export default function AcceptInvite() {
         setMessage(response.data.error || "Unable to process invitation.");
       }
     } catch (error) {
+      console.error("Invite processing error:", error);
       setStatus("error");
-      setMessage(error.response?.data?.error || "Failed to process invitation. Please try again.");
+      setMessage(error.response?.data?.error || error.message || "Failed to process invitation. Please try again.");
     }
   };
 
