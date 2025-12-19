@@ -32,6 +32,9 @@ async function sendEmail({ to, subject, htmlContent, textContent }) {
       subject: subject,
       htmlContent: htmlContent,
       textContent: textContent,
+      params: {
+        DISABLE_CLICK_TRACKING: true
+      }
     }),
   });
 
