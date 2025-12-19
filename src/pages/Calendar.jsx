@@ -62,6 +62,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { createPageUrl } from "@/utils";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 
 const EVENT_TYPES = ["REHEARSAL", "STUDIO", "SHOW", "MEETING", "VIRTUAL_MEETING", "CONTENT_DAY", "OTHER"];
 
@@ -450,7 +451,15 @@ export default function Calendar() {
           <h1 className="text-3xl font-bold text-white tracking-tight">Calendar</h1>
           <p className="text-zinc-500 mt-1">Manage rehearsals, shows & events</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <Link to={createPageUrl("StudioHours")}>
+            <Button
+              variant="outline"
+              className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
+            >
+              Studio Hours
+            </Button>
+          </Link>
           <Button
             onClick={generateRehearsalSchedule}
             disabled={isGenerating}
