@@ -502,11 +502,12 @@ export default function Projects() {
           resetForm();
         }
       }}>
-        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-lg">
-          <DialogHeader>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-lg max-h-[90vh] flex flex-col">
+          <DialogHeader className="flex-shrink-0">
             <DialogTitle>{editingProject ? "Edit Project" : "New Project"}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <ScrollArea className="flex-1 overflow-y-auto px-1">
+          <div className="space-y-4 py-2 md:py-4 pr-3">
             <div className="space-y-2">
               <Label className="text-zinc-400">Project Name *</Label>
               <Input
@@ -604,8 +605,9 @@ export default function Projects() {
                 className="bg-zinc-800 border-zinc-700 text-white min-h-24"
               />
             </div>
-          </div>
-          <DialogFooter>
+            </div>
+            </ScrollArea>
+            <DialogFooter className="flex-shrink-0 mt-2">
             <Button
               variant="outline"
               onClick={() => {

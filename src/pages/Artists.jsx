@@ -380,11 +380,12 @@ export default function Artists() {
           resetForm();
         }
       }}>
-        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-lg">
-          <DialogHeader>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-lg max-h-[90vh] flex flex-col">
+          <DialogHeader className="flex-shrink-0">
             <DialogTitle>{editingArtist ? "Edit Artist" : "Add New Artist"}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <ScrollArea className="flex-1 overflow-y-auto px-1">
+          <div className="space-y-4 py-2 md:py-4 pr-3">
             <div className="space-y-4">
               <div className="flex items-center gap-4">
                 <Avatar className="h-20 w-20 border-2 border-zinc-700">
@@ -549,8 +550,9 @@ export default function Artists() {
                 />
               </div>
             </div>
-          </div>
-          <DialogFooter>
+            </div>
+            </ScrollArea>
+            <DialogFooter className="flex-shrink-0 mt-2">
             <Button
               variant="outline"
               onClick={() => {

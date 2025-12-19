@@ -699,11 +699,12 @@ export default function Messages() {
 
       {/* Create Thread Dialog */}
       <Dialog open={isCreateThreadOpen} onOpenChange={setIsCreateThreadOpen}>
-        <DialogContent className="bg-zinc-900 border-zinc-800 text-white">
-          <DialogHeader>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-h-[90vh] flex flex-col">
+          <DialogHeader className="flex-shrink-0">
             <DialogTitle>New Thread</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <ScrollArea className="flex-1 overflow-y-auto px-1">
+          <div className="space-y-4 py-2 md:py-4 pr-3">
             <div className="space-y-2">
               <Label className="text-zinc-400">Thread Name *</Label>
               <Input
@@ -750,8 +751,9 @@ export default function Messages() {
                 </Select>
               </div>
             </div>
-          </div>
-          <DialogFooter>
+            </div>
+            </ScrollArea>
+            <DialogFooter className="flex-shrink-0 mt-2">
             <Button
               variant="outline"
               onClick={() => setIsCreateThreadOpen(false)}
