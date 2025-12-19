@@ -11,9 +11,8 @@ async function hashToken(token, salt) {
 }
 
 Deno.serve(async (req) => {
-  const base44 = createClientFromRequest(req);
-  
   try {
+    const base44 = createClientFromRequest(req);
     const body = await req.json();
     const { token } = body;
 
