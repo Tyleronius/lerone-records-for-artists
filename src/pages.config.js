@@ -12,6 +12,7 @@ import AIFeedback from './pages/AIFeedback';
 import Marketing from './pages/Marketing';
 import StreamingAnalytics from './pages/StreamingAnalytics';
 import AITools from './pages/AITools';
+import AcceptInvite from './pages/AcceptInvite';
 import __Layout from './Layout.jsx';
 
 
@@ -30,6 +31,7 @@ export const PAGES = {
     "Marketing": Marketing,
     "StreamingAnalytics": StreamingAnalytics,
     "AITools": AITools,
+    "AcceptInvite": AcceptInvite,
 }
 
 export const pagesConfig = {

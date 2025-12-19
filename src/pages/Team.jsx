@@ -76,15 +76,19 @@ export default function Team() {
   });
 
   const inviteMutation = useMutation({
-    mutationFn: (data) => base44.functions.invoke('inviteBandMember', data),
+    mutationFn: (data) => base44.functions.invoke('sendBandMemberInvite', data),
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["bandMembers"] });
       setIsCreateOpen(false);
       resetForm();
-      alert(response.data.message);
+      if (response.data.inviteSent) {
+        alert(response.data.message);
+      } else {
+        alert(response.data.message + "\n\nInvite Link:\n" + response.data.inviteLink);
+      }
     },
     onError: (error) => {
-      alert("Failed to invite/add member: " + error.message);
+      alert("Failed to send invite: " + (error.response?.data?.error || error.message));
     }
   });
 
