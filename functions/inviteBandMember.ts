@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
             const artistData = await base44.asServiceRole.entities.Artist.filter({ id: artist_id });
             const artistName = artistData[0]?.stage_name || 'the team';
 
-            await base44.integrations.Core.SendEmail({
+            await base44.asServiceRole.integrations.Core.SendEmail({
                 to: email,
                 from_name: 'Lerone Records',
                 subject: `You're invited to join ${artistName} on Lerone Records!`,
