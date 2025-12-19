@@ -665,9 +665,14 @@ export default function ProjectDetail() {
             Collaborators {project.type === "ALBUM" && sortedTracks.length > 0 && `(by Track)`}
           </TabsTrigger>
           {project.type !== "GIG" && (
-            <TabsTrigger value="registration" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-              PRO Registration {project.type === "ALBUM" && sortedTracks.length > 0 && `(by Track)`}
-            </TabsTrigger>
+            <>
+              <TabsTrigger value="splits" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+                Splits {project.type === "ALBUM" && sortedTracks.length > 0 && `(by Track)`}
+              </TabsTrigger>
+              <TabsTrigger value="registration" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+                PRO Registration {project.type === "ALBUM" && sortedTracks.length > 0 && `(by Track)`}
+              </TabsTrigger>
+            </>
           )}
           <TabsTrigger value="activity" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Activity
@@ -901,7 +906,12 @@ export default function ProjectDetail() {
         <TabsContent value="collaborators" className="space-y-4">
           {project.type === "ALBUM" && sortedTracks.length > 0 ? (
             <>
-              <CollaboratorManager projectId={projectId} artistId={project?.artist_id} />
+              <CollaboratorManager 
+                projectId={projectId} 
+                artistId={project?.artist_id}
+                projectType={project?.type}
+                tracks={sortedTracks}
+              />
               <div className="pt-6 border-t border-zinc-800">
                 <h2 className="text-lg font-semibold text-white mb-4">Track Access Permissions</h2>
                 <TrackCollaborators 
@@ -912,7 +922,23 @@ export default function ProjectDetail() {
               </div>
             </>
           ) : (
-            <CollaboratorManager projectId={projectId} artistId={project?.artist_id} />
+            <CollaboratorManager 
+              projectId={projectId} 
+              artistId={project?.artist_id}
+              projectType={project?.type}
+              tracks={sortedTracks}
+            />
+          )}
+        </TabsContent>
+
+        {/* Splits Tab */}
+        <TabsContent value="splits" className="space-y-4">
+          <SplitsManager projectId={projectId} artistId={project?.artist_id} />
+          {project.type === "ALBUM" && sortedTracks.length > 0 && (
+            <div className="mt-8">
+              <h3 className="text-xl font-semibold text-white mb-4">Track Splits</h3>
+              <TrackSplits projectId={projectId} artistId={project?.artist_id} tracks={sortedTracks} />
+            </div>
           )}
         </TabsContent>
 
