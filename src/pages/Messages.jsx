@@ -337,47 +337,51 @@ export default function Messages() {
   return (
     <Tabs defaultValue="chat" className="h-[calc(100vh-8rem)] flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">Chat</h1>
-          <p className="text-zinc-500 mt-1">Team communication hub</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <TabsList className="bg-zinc-900 border border-zinc-800">
-            <TabsTrigger value="chat" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-              <MessageSquare className="h-4 w-4 mr-2" />
-              Chat
-            </TabsTrigger>
-            <TabsTrigger value="recordings" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-              <Video className="h-4 w-4 mr-2" />
-              Recordings
-            </TabsTrigger>
-          </TabsList>
+      <div className="flex flex-col gap-3 mb-4 md:mb-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">Chat</h1>
+            <p className="text-zinc-500 mt-1 text-sm hidden sm:block">Team communication hub</p>
+          </div>
           <Button
             onClick={() => setIsCreateThreadOpen(true)}
             className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-semibold"
+            size="sm"
           >
-            <Plus className="h-4 w-4 mr-2" />
-            New Thread
+            <Plus className="h-4 w-4 md:mr-2" />
+            <span className="hidden md:inline">New Thread</span>
           </Button>
         </div>
+        <TabsList className="bg-zinc-900 border border-zinc-800 w-full sm:w-auto">
+          <TabsTrigger value="chat" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black flex-1 sm:flex-none">
+            <MessageSquare className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Chat</span>
+          </TabsTrigger>
+          <TabsTrigger value="recordings" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black flex-1 sm:flex-none">
+            <Video className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Recordings</span>
+          </TabsTrigger>
+        </TabsList>
       </div>
 
       <TabsContent value="chat" className="flex-1 min-h-0">
-        <div className="h-full grid lg:grid-cols-3 gap-6">
-        {/* Thread List */}
-        <Card className="lg:col-span-1 bg-zinc-900/50 border-zinc-800 flex flex-col">
-          <CardHeader className="pb-3">
+        <div className="h-full flex flex-col lg:grid lg:grid-cols-3 gap-3 md:gap-6">
+        {/* Thread List - Hidden on mobile when thread selected */}
+        <Card className={cn(
+          "lg:col-span-1 bg-zinc-900/50 border-zinc-800 flex flex-col",
+          selectedThread && "hidden lg:flex"
+        )}>
+          <CardHeader className="pb-3 px-3 md:px-6">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
               <Input
                 placeholder="Search threads..."
-                className="pl-10 bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500"
+                className="pl-10 bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500 text-sm"
               />
             </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-hidden p-0">
-            <ScrollArea className="h-full px-4 pb-4">
+            <ScrollArea className="h-full px-3 md:px-4 pb-4">
               {threads.length === 0 ? (
                 <div className="text-center py-8">
                   <MessageSquare className="h-10 w-10 text-zinc-700 mx-auto mb-2" />
@@ -392,21 +396,21 @@ export default function Messages() {
                         key={thread.id}
                         onClick={() => setSelectedThread(thread)}
                         className={cn(
-                          "w-full text-left p-3 rounded-lg transition-colors",
+                          "w-full text-left p-2.5 md:p-3 rounded-lg transition-colors",
                           selectedThread?.id === thread.id
                             ? "bg-amber-500/20 border border-amber-500/30"
                             : "hover:bg-zinc-800 border border-transparent"
                         )}
                       >
-                        <div className="flex items-start gap-3">
+                        <div className="flex items-start gap-2 md:gap-3">
                           <div className={cn(
-                            "p-2 rounded-lg",
+                            "p-1.5 md:p-2 rounded-lg flex-shrink-0",
                             selectedThread?.id === thread.id ? "bg-amber-500/20" : "bg-zinc-800"
                           )}>
                             {getThreadTypeIcon(thread.type)}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h4 className="font-medium text-white truncate">{thread.name}</h4>
+                            <h4 className="font-medium text-white truncate text-sm md:text-base">{thread.name}</h4>
                             <p className="text-xs text-zinc-500 truncate">
                               {artist?.stage_name || "General"} • {thread.type?.replace("_", " ")}
                             </p>
@@ -421,22 +425,33 @@ export default function Messages() {
           </CardContent>
         </Card>
 
-        {/* Chat Area */}
-        <Card className="lg:col-span-2 bg-zinc-900/50 border-zinc-800 flex flex-col">
+        {/* Chat Area - Full screen on mobile when thread selected */}
+        <Card className={cn(
+          "lg:col-span-2 bg-zinc-900/50 border-zinc-800 flex flex-col",
+          !selectedThread && "hidden lg:flex"
+        )}>
           {selectedThread ? (
             <>
-              <CardHeader className="border-b border-zinc-800 py-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-zinc-800">
+              <CardHeader className="border-b border-zinc-800 py-3 px-3 md:px-6 md:py-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 md:gap-3 flex-1 min-w-0">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setSelectedThread(null)}
+                      className="lg:hidden text-zinc-400 hover:text-white flex-shrink-0"
+                    >
+                      <X className="h-5 w-5" />
+                    </Button>
+                    <div className="p-1.5 md:p-2 rounded-lg bg-zinc-800 flex-shrink-0">
                       {getThreadTypeIcon(selectedThread.type)}
                     </div>
-                    <div>
-                      <CardTitle className="text-lg text-white">{selectedThread.name}</CardTitle>
-                      <p className="text-xs text-zinc-500">{selectedThread.type?.replace("_", " ")}</p>
+                    <div className="flex-1 min-w-0">
+                      <CardTitle className="text-base md:text-lg text-white truncate">{selectedThread.name}</CardTitle>
+                      <p className="text-xs text-zinc-500 truncate">{selectedThread.type?.replace("_", " ")}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1 md:gap-2 flex-shrink-0">
                     <VideoCallButton
                       threadId={selectedThread.id}
                       artistId={selectedThread.artist_id}
@@ -446,7 +461,7 @@ export default function Messages() {
                     />
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="text-zinc-400 hover:text-white">
+                        <Button variant="ghost" size="icon" className="text-zinc-400 hover:text-white h-8 w-8 md:h-10 md:w-10">
                           <MoreVertical className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -464,8 +479,8 @@ export default function Messages() {
                 </div>
               </CardHeader>
               <CardContent className="flex-1 overflow-hidden p-0">
-                <ScrollArea className="h-full p-4">
-                  <div className="space-y-4">
+                <ScrollArea className="h-full p-3 md:p-4">
+                  <div className="space-y-3 md:space-y-4">
                     {messages.map((message) => {
                       const replyToMessage = message.reply_to_message_id 
                         ? messages.find(m => m.id === message.reply_to_message_id)
@@ -475,12 +490,12 @@ export default function Messages() {
                         <div
                           key={message.id}
                           className={cn(
-                            "flex gap-3",
+                            "flex gap-2 md:gap-3",
                             message.sender_user_id === user?.id ? "justify-end" : "justify-start"
                           )}
                         >
                           {message.sender_user_id !== user?.id && (
-                            <Avatar className="h-8 w-8 border border-zinc-700">
+                            <Avatar className="h-7 w-7 md:h-8 md:w-8 border border-zinc-700 flex-shrink-0">
                               <AvatarFallback className={cn(
                                 "text-xs",
                                 message.is_ai_suggestion ? "bg-amber-500/20 text-amber-500" : "bg-zinc-800 text-zinc-400"
@@ -490,27 +505,27 @@ export default function Messages() {
                             </Avatar>
                           )}
                           <div className={cn(
-                            "max-w-[70%]",
+                            "max-w-[85%] md:max-w-[70%]",
                             message.sender_user_id === user?.id ? "items-end" : "items-start"
                           )}>
                             {message.sender_user_id !== user?.id && (
-                              <p className="text-xs text-zinc-500 mb-1">{message.sender_name || "Unknown"}</p>
+                              <p className="text-xs text-zinc-500 mb-1 px-1">{message.sender_name || "Unknown"}</p>
                             )}
                             {replyToMessage && (
-                              <div className="mb-1 px-3 py-1 rounded-lg bg-zinc-800/50 border-l-2 border-amber-500">
+                              <div className="mb-1 px-2 md:px-3 py-1 rounded-lg bg-zinc-800/50 border-l-2 border-amber-500">
                                 <p className="text-xs text-zinc-500">{replyToMessage.sender_name}</p>
                                 <p className="text-xs text-zinc-400 truncate">{replyToMessage.content}</p>
                               </div>
                             )}
                             <div className={cn(
-                              "rounded-2xl px-4 py-2 group relative",
+                              "rounded-2xl px-3 py-2 md:px-4 md:py-2.5 group relative",
                               message.sender_user_id === user?.id
                                 ? "bg-amber-500 text-black"
                                 : message.is_ai_suggestion
                                   ? "bg-amber-500/10 border border-amber-500/30 text-zinc-300"
                                   : "bg-zinc-800 text-zinc-300"
                             )}>
-                              <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                              <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
                               {message.is_edited && (
                                 <span className="text-xs opacity-60 ml-2">(edited)</span>
                               )}
@@ -586,26 +601,26 @@ export default function Messages() {
                   </div>
                 </ScrollArea>
               </CardContent>
-              <div className="p-4 border-t border-zinc-800">
+              <div className="p-2 md:p-4 border-t border-zinc-800">
                 {replyingTo && (
-                  <div className="mb-2 flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-800 border border-zinc-700">
-                    <div>
+                  <div className="mb-2 flex items-center justify-between px-2 md:px-3 py-1.5 md:py-2 rounded-lg bg-zinc-800 border border-zinc-700">
+                    <div className="flex-1 min-w-0 mr-2">
                       <p className="text-xs text-zinc-500">Replying to {replyingTo.sender_name}</p>
-                      <p className="text-sm text-zinc-400 truncate">{replyingTo.content}</p>
+                      <p className="text-xs md:text-sm text-zinc-400 truncate">{replyingTo.content}</p>
                     </div>
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() => setReplyingTo(null)}
-                      className="h-6 w-6 text-zinc-500"
+                      className="h-6 w-6 text-zinc-500 flex-shrink-0"
                     >
                       <X className="h-3 w-3" />
                     </Button>
                   </div>
                 )}
                 {editingMessage && (
-                  <div className="mb-2 flex items-center justify-between px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30">
-                    <p className="text-sm text-amber-400">Editing message</p>
+                  <div className="mb-2 flex items-center justify-between px-2 md:px-3 py-1.5 md:py-2 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                    <p className="text-xs md:text-sm text-amber-400">Editing message</p>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -613,13 +628,13 @@ export default function Messages() {
                         setEditingMessage(null);
                         setNewMessage("");
                       }}
-                      className="h-6 w-6 text-amber-500"
+                      className="h-6 w-6 text-amber-500 flex-shrink-0"
                     >
                       <X className="h-3 w-3" />
                     </Button>
                   </div>
                 )}
-                <div className="flex gap-2">
+                <div className="flex gap-1.5 md:gap-2">
                   <input
                     type="file"
                     id="file-upload"
@@ -631,7 +646,7 @@ export default function Messages() {
                     size="icon"
                     disabled={uploadingFile}
                     onClick={() => document.getElementById('file-upload').click()}
-                    className="border-zinc-700 text-zinc-400 hover:text-white"
+                    className="border-zinc-700 text-zinc-400 hover:text-white h-9 w-9 md:h-10 md:w-10 flex-shrink-0"
                   >
                     {uploadingFile ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -644,16 +659,17 @@ export default function Messages() {
                     onChange={(e) => setNewMessage(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
                         editingMessage ? handleUpdateMessage() : handleSendMessage();
                       }
                     }}
                     placeholder="Type a message..."
-                    className="bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500"
+                    className="bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500 text-sm md:text-base h-9 md:h-10"
                   />
                   <Button
                     onClick={editingMessage ? handleUpdateMessage : handleSendMessage}
                     disabled={!newMessage.trim() || sendMessageMutation.isPending}
-                    className="bg-amber-500 hover:bg-amber-600 text-black"
+                    className="bg-amber-500 hover:bg-amber-600 text-black h-9 w-9 md:h-10 md:w-10 flex-shrink-0 p-0"
                   >
                     <Send className="h-4 w-4" />
                   </Button>
@@ -675,7 +691,7 @@ export default function Messages() {
 
       <TabsContent value="recordings" className="flex-1 min-h-0">
         <Card className="h-full bg-zinc-900/50 border-zinc-800">
-          <CardContent className="p-6">
+          <CardContent className="p-3 md:p-6">
             <CallRecordings />
           </CardContent>
         </Card>
