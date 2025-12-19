@@ -335,23 +335,36 @@ export default function Messages() {
   }
 
   return (
-    <div className="h-[calc(100vh-8rem)] flex flex-col">
+    <Tabs defaultValue="chat" className="h-[calc(100vh-8rem)] flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold text-white tracking-tight">Chat</h1>
           <p className="text-zinc-500 mt-1">Team communication hub</p>
         </div>
-        <Button
-          onClick={() => setIsCreateThreadOpen(true)}
-          className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-semibold"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          New Thread
-        </Button>
+        <div className="flex items-center gap-2">
+          <TabsList className="bg-zinc-900 border border-zinc-800">
+            <TabsTrigger value="chat" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+              <MessageSquare className="h-4 w-4 mr-2" />
+              Chat
+            </TabsTrigger>
+            <TabsTrigger value="recordings" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+              <Video className="h-4 w-4 mr-2" />
+              Recordings
+            </TabsTrigger>
+          </TabsList>
+          <Button
+            onClick={() => setIsCreateThreadOpen(true)}
+            className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-semibold"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            New Thread
+          </Button>
+        </div>
       </div>
 
-      <div className="flex-1 grid lg:grid-cols-3 gap-6 min-h-0">
+      <TabsContent value="chat" className="flex-1 min-h-0">
+        <div className="h-full grid lg:grid-cols-3 gap-6">
         {/* Thread List */}
         <Card className="lg:col-span-1 bg-zinc-900/50 border-zinc-800 flex flex-col">
           <CardHeader className="pb-3">
@@ -657,7 +670,16 @@ export default function Messages() {
             </CardContent>
           )}
         </Card>
-      </div>
+        </div>
+      </TabsContent>
+
+      <TabsContent value="recordings" className="flex-1 min-h-0">
+        <Card className="h-full bg-zinc-900/50 border-zinc-800">
+          <CardContent className="p-6">
+            <CallRecordings />
+          </CardContent>
+        </Card>
+      </TabsContent>
 
       {/* Create Thread Dialog */}
       <Dialog open={isCreateThreadOpen} onOpenChange={setIsCreateThreadOpen}>
@@ -731,16 +753,6 @@ export default function Messages() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-        </div>
-      </TabsContent>
-
-      <TabsContent value="recordings" className="mt-0">
-        <Card className="bg-zinc-900/50 border-zinc-800">
-          <CardContent className="p-6">
-            <CallRecordings artistId={selectedArtist} />
-          </CardContent>
-        </Card>
-      </TabsContent>
     </Tabs>
   );
 }
