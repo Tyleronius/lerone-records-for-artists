@@ -271,10 +271,10 @@ export default function Artists() {
             return (
               <Card
                 key={artist.id}
-                className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700 transition-all group overflow-hidden"
+                className="relative bg-zinc-900/50 border-zinc-800 hover:border-zinc-700 transition-all group overflow-hidden h-80"
               >
-                {/* Band Image Background */}
-                <div className="relative h-48 bg-gradient-to-br from-zinc-800 to-zinc-900">
+                {/* Band Image Background - Full Card */}
+                <div className="absolute inset-0">
                   {artist.band_image ? (
                     <img 
                       src={artist.band_image} 
@@ -282,108 +282,115 @@ export default function Artists() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Music className="h-16 w-16 text-zinc-700" />
+                    <div className="w-full h-full bg-gradient-to-br from-zinc-800 to-zinc-900 flex items-center justify-center">
+                      <Music className="h-20 w-20 text-zinc-700" />
                     </div>
                   )}
-                  {/* Upload overlay */}
-                  <label className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer flex items-center justify-center">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => handleBandImageUpload(e, artist.id)}
-                      className="hidden"
-                      disabled={uploadingBandImageId === artist.id}
-                    />
-                    {uploadingBandImageId === artist.id ? (
-                      <div className="flex flex-col items-center gap-2">
-                        <Loader2 className="h-8 w-8 text-white animate-spin" />
-                        <span className="text-white text-sm">Uploading...</span>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center gap-2">
-                        <Camera className="h-8 w-8 text-white" />
-                        <span className="text-white text-sm font-medium">
-                          {artist.band_image ? 'Change Band Photo' : 'Add Band Photo'}
-                        </span>
-                      </div>
-                    )}
-                  </label>
-                  {/* Dropdown Menu */}
-                  <div className="absolute top-2 right-2 z-10">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="secondary" size="icon" className="h-8 w-8 bg-zinc-900/80 hover:bg-zinc-800 text-white">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
-                        <DropdownMenuItem
-                          onClick={() => handleEdit(artist)}
-                          className="text-zinc-300 hover:text-white hover:bg-zinc-800"
-                        >
-                          <Edit className="h-4 w-4 mr-2" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => deleteMutation.mutate(artist.id)}
-                          className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
+                  {/* Gradient Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
                 </div>
 
-                <CardContent className="p-6">
-                  <Link
-                    to={createPageUrl("ArtistDetail") + `?id=${artist.id}`}
-                    className="flex items-center gap-4 mb-4"
-                  >
-                    <Avatar className="h-16 w-16 border-2 border-zinc-700 group-hover:border-amber-500/50 transition-colors">
-                      <AvatarImage src={artist.profile_image} />
-                      <AvatarFallback className="bg-zinc-800 text-amber-500 text-xl">
-                        {artist.stage_name?.charAt(0)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-white text-lg group-hover:text-amber-500 transition-colors truncate">
-                        {artist.stage_name}
-                      </h3>
-                      <p className="text-sm text-zinc-500 truncate">{artist.primary_genre || "No genre"}</p>
-                      <Badge className={cn(
-                        "mt-2 text-xs",
-                        artist.status === "active" ? "bg-green-500/20 text-green-400" :
-                        artist.status === "developing" ? "bg-blue-500/20 text-blue-400" :
-                        "bg-zinc-500/20 text-zinc-400"
-                      )}>
-                        {artist.status}
-                      </Badge>
+                {/* Upload overlay */}
+                <label className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer flex items-center justify-center z-20">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleBandImageUpload(e, artist.id)}
+                    className="hidden"
+                    disabled={uploadingBandImageId === artist.id}
+                  />
+                  {uploadingBandImageId === artist.id ? (
+                    <div className="flex flex-col items-center gap-2">
+                      <Loader2 className="h-10 w-10 text-white animate-spin" />
+                      <span className="text-white text-sm">Uploading...</span>
                     </div>
-                  </Link>
-
-                  {artist.bio && (
-                    <p className="text-sm text-zinc-400 mb-4 line-clamp-2">{artist.bio}</p>
+                  ) : (
+                    <div className="flex flex-col items-center gap-3">
+                      <Camera className="h-10 w-10 text-white" />
+                      <span className="text-white text-base font-medium">
+                        {artist.band_image ? 'Change Band Photo' : 'Add Band Photo'}
+                      </span>
+                    </div>
                   )}
+                </label>
 
-                  <div className="flex items-center justify-between pt-4 border-t border-zinc-800">
-                    <div className="flex items-center gap-4 text-sm">
-                      <div className="flex items-center gap-1.5 text-zinc-500">
-                        <FolderOpen className="h-4 w-4" />
-                        <span>{stats.projects}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-zinc-500">
-                        <Users className="h-4 w-4" />
-                        <span>{stats.members}</span>
-                      </div>
-                    </div>
-                    <Link to={createPageUrl("ArtistDetail") + `?id=${artist.id}`}>
-                      <Button variant="ghost" size="sm" className="text-amber-500 hover:text-amber-400 hover:bg-amber-500/10">
-                        View <ExternalLink className="h-3 w-3 ml-1" />
+                {/* Dropdown Menu */}
+                <div className="absolute top-3 right-3 z-30">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="secondary" size="icon" className="h-8 w-8 bg-black/60 hover:bg-black/80 text-white backdrop-blur-sm">
+                        <MoreVertical className="h-4 w-4" />
                       </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
+                      <DropdownMenuItem
+                        onClick={() => handleEdit(artist)}
+                        className="text-zinc-300 hover:text-white hover:bg-zinc-800"
+                      >
+                        <Edit className="h-4 w-4 mr-2" />
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => deleteMutation.mutate(artist.id)}
+                        className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+
+                {/* Content Overlay */}
+                <CardContent className="relative z-10 h-full flex flex-col justify-between p-6">
+                  <div className="flex-1" />
+                  
+                  {/* Artist Info */}
+                  <div className="space-y-4">
+                    <Link
+                      to={createPageUrl("ArtistDetail") + `?id=${artist.id}`}
+                      className="flex items-center gap-4"
+                    >
+                      <Avatar className="h-16 w-16 border-2 border-white/20 group-hover:border-amber-500/50 transition-colors backdrop-blur-sm">
+                        <AvatarImage src={artist.profile_image} />
+                        <AvatarFallback className="bg-zinc-800/80 text-amber-500 text-xl">
+                          {artist.stage_name?.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-bold text-white text-xl group-hover:text-amber-400 transition-colors truncate drop-shadow-lg">
+                          {artist.stage_name}
+                        </h3>
+                        <p className="text-sm text-white/80 truncate drop-shadow">{artist.primary_genre || "No genre"}</p>
+                        <Badge className={cn(
+                          "mt-2 text-xs backdrop-blur-sm",
+                          artist.status === "active" ? "bg-green-500/30 text-green-300 border-green-400/30" :
+                          artist.status === "developing" ? "bg-blue-500/30 text-blue-300 border-blue-400/30" :
+                          "bg-zinc-500/30 text-zinc-300 border-zinc-400/30"
+                        )}>
+                          {artist.status}
+                        </Badge>
+                      </div>
                     </Link>
+
+                    {/* Stats */}
+                    <div className="flex items-center justify-between pt-3 border-t border-white/10">
+                      <div className="flex items-center gap-4 text-sm">
+                        <div className="flex items-center gap-1.5 text-white/70">
+                          <FolderOpen className="h-4 w-4" />
+                          <span>{stats.projects}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-white/70">
+                          <Users className="h-4 w-4" />
+                          <span>{stats.members}</span>
+                        </div>
+                      </div>
+                      <Link to={createPageUrl("ArtistDetail") + `?id=${artist.id}`}>
+                        <Button variant="ghost" size="sm" className="text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 backdrop-blur-sm">
+                          View <ExternalLink className="h-3 w-3 ml-1" />
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
