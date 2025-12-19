@@ -33,6 +33,8 @@ import PRORegistrationHelper from "@/components/project/PRORegistrationHelper";
 import FileColumnsView from "@/components/project/FileColumnsView";
 import MediaTab from "@/components/project/MediaTab";
 import TimelineOverview from "@/components/project/TimelineOverview";
+import GigDetailsForm from "@/components/gig/GigDetailsForm";
+import GigReports from "@/components/gig/GigReports";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -612,8 +614,18 @@ export default function ProjectDetail() {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="todos" className="space-y-6">
+      <Tabs defaultValue={project.type === "GIG" ? "gig-details" : "todos"} className="space-y-6">
         <TabsList className="bg-zinc-900 border border-zinc-800 p-1 flex-wrap h-auto gap-1">
+          {project.type === "GIG" && (
+            <>
+              <TabsTrigger value="gig-details" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+                Gig Details
+              </TabsTrigger>
+              <TabsTrigger value="gig-reports" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+                Reports
+              </TabsTrigger>
+            </>
+          )}
           <TabsTrigger value="todos" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             To-Do Lists ({checklists.length})
           </TabsTrigger>
@@ -632,13 +644,29 @@ export default function ProjectDetail() {
           <TabsTrigger value="collaborators" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Collaborators
           </TabsTrigger>
-          <TabsTrigger value="registration" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
-            PRO Registration
-          </TabsTrigger>
+          {project.type !== "GIG" && (
+            <TabsTrigger value="registration" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+              PRO Registration
+            </TabsTrigger>
+          )}
           <TabsTrigger value="activity" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             Activity
           </TabsTrigger>
         </TabsList>
+
+        {/* Gig Details Tab */}
+        {project.type === "GIG" && (
+          <TabsContent value="gig-details" className="space-y-4">
+            <GigDetailsForm projectId={projectId} artistId={project?.artist_id} />
+          </TabsContent>
+        )}
+
+        {/* Gig Reports Tab */}
+        {project.type === "GIG" && (
+          <TabsContent value="gig-reports" className="space-y-4">
+            <GigReports artistId={project?.artist_id} />
+          </TabsContent>
+        )}
 
         {/* To-Do Lists Tab */}
         <TabsContent value="todos" className="space-y-4">

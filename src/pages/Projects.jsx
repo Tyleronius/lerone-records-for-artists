@@ -50,7 +50,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
-const PROJECT_TYPES = ["SONG", "EP", "ALBUM", "SHOW", "TOUR", "CAMPAIGN", "OTHER"];
+const PROJECT_TYPES = ["SONG", "EP", "ALBUM", "GIG", "TOUR", "CAMPAIGN", "OTHER"];
 const PROJECT_STATUSES = ["IDEA", "WRITING", "DEMO", "MIX", "MASTER", "RELEASED", "ARCHIVED"];
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH"];
 
@@ -58,7 +58,7 @@ const typeIcons = {
   SONG: Music2,
   EP: Radio,
   ALBUM: Radio,
-  SHOW: Mic,
+  GIG: Mic,
   TOUR: Mic,
   CAMPAIGN: Megaphone,
   OTHER: FolderOpen,
