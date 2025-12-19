@@ -13,7 +13,11 @@ import {
   Loader2,
   MoreVertical,
   Trash2,
-  Video
+  Video,
+  Reply,
+  Edit2,
+  Paperclip,
+  X
 } from "lucide-react";
 import VideoCallButton from "@/components/video/VideoCallButton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,6 +55,9 @@ export default function Messages() {
   const [newMessage, setNewMessage] = useState("");
   const [isCreateThreadOpen, setIsCreateThreadOpen] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [replyingTo, setReplyingTo] = useState(null);
+  const [editingMessage, setEditingMessage] = useState(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [threadFormData, setThreadFormData] = useState({
     name: "",
     type: "GENERAL",
@@ -148,12 +155,85 @@ export default function Messages() {
   const handleSendMessage = () => {
     if (!newMessage.trim() || !selectedThread) return;
     
-    sendMessageMutation.mutate({
+    const messageData = {
       thread_id: selectedThread.id,
       content: newMessage,
       sender_user_id: user?.id,
       sender_name: user?.full_name || user?.email
-    });
+    };
+
+    if (replyingTo) {
+      messageData.reply_to_message_id = replyingTo.id;
+    }
+
+    // Extract mentions
+    const mentions = newMessage.match(/@\w+/g);
+    if (mentions) {
+      // In production: convert @names to user IDs
+      messageData.mentioned_user_ids = [];
+    }
+
+    sendMessageMutation.mutate(messageData);
+    setReplyingTo(null);
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !selectedThread) return;
+
+    setUploadingFile(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      
+      await base44.entities.ChatMessage.create({
+        thread_id: selectedThread.id,
+        content: `Shared a file: ${file.name}`,
+        file_urls: [file_url],
+        sender_user_id: user?.id,
+        sender_name: user?.full_name || user?.email
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["messages", selectedThread?.id] });
+      toast.success("File uploaded");
+    } catch (error) {
+      toast.error("Failed to upload file");
+    } finally {
+      setUploadingFile(false);
+    }
+  };
+
+  const handleEditMessage = (message) => {
+    setEditingMessage(message);
+    setNewMessage(message.content);
+  };
+
+  const handleUpdateMessage = async () => {
+    if (!editingMessage || !newMessage.trim()) return;
+
+    try {
+      await base44.entities.ChatMessage.update(editingMessage.id, {
+        content: newMessage,
+        is_edited: true,
+        edited_at: new Date().toISOString()
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["messages", selectedThread?.id] });
+      setEditingMessage(null);
+      setNewMessage("");
+      toast.success("Message updated");
+    } catch (error) {
+      toast.error("Failed to update message");
+    }
+  };
+
+  const handleDeleteMessage = async (messageId) => {
+    try {
+      await base44.entities.ChatMessage.delete(messageId);
+      queryClient.invalidateQueries({ queryKey: ["messages", selectedThread?.id] });
+      toast.success("Message deleted");
+    } catch (error) {
+      toast.error("Failed to delete message");
+    }
   };
 
   const extractTasksFromMessage = async (message) => {
@@ -371,78 +451,192 @@ export default function Messages() {
               <CardContent className="flex-1 overflow-hidden p-0">
                 <ScrollArea className="h-full p-4">
                   <div className="space-y-4">
-                    {messages.map((message) => (
-                      <div
-                        key={message.id}
-                        className={cn(
-                          "flex gap-3",
-                          message.sender_user_id === user?.id ? "justify-end" : "justify-start"
-                        )}
-                      >
-                        {message.sender_user_id !== user?.id && (
-                          <Avatar className="h-8 w-8 border border-zinc-700">
-                            <AvatarFallback className={cn(
-                              "text-xs",
-                              message.is_ai_suggestion ? "bg-amber-500/20 text-amber-500" : "bg-zinc-800 text-zinc-400"
-                            )}>
-                              {message.is_ai_suggestion ? "AI" : message.sender_name?.charAt(0) || "?"}
-                            </AvatarFallback>
-                          </Avatar>
-                        )}
-                        <div className={cn(
-                          "max-w-[70%]",
-                          message.sender_user_id === user?.id ? "items-end" : "items-start"
-                        )}>
+                    {messages.map((message) => {
+                      const replyToMessage = message.reply_to_message_id 
+                        ? messages.find(m => m.id === message.reply_to_message_id)
+                        : null;
+
+                      return (
+                        <div
+                          key={message.id}
+                          className={cn(
+                            "flex gap-3",
+                            message.sender_user_id === user?.id ? "justify-end" : "justify-start"
+                          )}
+                        >
                           {message.sender_user_id !== user?.id && (
-                            <p className="text-xs text-zinc-500 mb-1">{message.sender_name || "Unknown"}</p>
+                            <Avatar className="h-8 w-8 border border-zinc-700">
+                              <AvatarFallback className={cn(
+                                "text-xs",
+                                message.is_ai_suggestion ? "bg-amber-500/20 text-amber-500" : "bg-zinc-800 text-zinc-400"
+                              )}>
+                                {message.is_ai_suggestion ? "AI" : message.sender_name?.charAt(0) || "?"}
+                              </AvatarFallback>
+                            </Avatar>
                           )}
                           <div className={cn(
-                            "rounded-2xl px-4 py-2",
-                            message.sender_user_id === user?.id
-                              ? "bg-amber-500 text-black"
-                              : message.is_ai_suggestion
-                                ? "bg-amber-500/10 border border-amber-500/30 text-zinc-300"
-                                : "bg-zinc-800 text-zinc-300"
+                            "max-w-[70%]",
+                            message.sender_user_id === user?.id ? "items-end" : "items-start"
                           )}>
-                            <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                          </div>
-                          <div className="flex items-center gap-2 mt-1">
-                            <p className="text-xs text-zinc-600">
-                              {message.created_date && format(parseISO(message.created_date), "h:mm a")}
-                            </p>
-                            {message.sender_user_id !== user?.id && !message.is_ai_suggestion && (
-                              <button
-                                onClick={() => extractTasksFromMessage(message)}
-                                disabled={isExtracting}
-                                className="text-xs text-amber-500 hover:text-amber-400 flex items-center gap-1"
-                              >
-                                {isExtracting ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <Sparkles className="h-3 w-3" />
-                                )}
-                                Extract Tasks
-                              </button>
+                            {message.sender_user_id !== user?.id && (
+                              <p className="text-xs text-zinc-500 mb-1">{message.sender_name || "Unknown"}</p>
                             )}
+                            {replyToMessage && (
+                              <div className="mb-1 px-3 py-1 rounded-lg bg-zinc-800/50 border-l-2 border-amber-500">
+                                <p className="text-xs text-zinc-500">{replyToMessage.sender_name}</p>
+                                <p className="text-xs text-zinc-400 truncate">{replyToMessage.content}</p>
+                              </div>
+                            )}
+                            <div className={cn(
+                              "rounded-2xl px-4 py-2 group relative",
+                              message.sender_user_id === user?.id
+                                ? "bg-amber-500 text-black"
+                                : message.is_ai_suggestion
+                                  ? "bg-amber-500/10 border border-amber-500/30 text-zinc-300"
+                                  : "bg-zinc-800 text-zinc-300"
+                            )}>
+                              <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                              {message.is_edited && (
+                                <span className="text-xs opacity-60 ml-2">(edited)</span>
+                              )}
+                              {message.file_urls?.length > 0 && (
+                                <div className="mt-2 space-y-1">
+                                  {message.file_urls.map((url, i) => (
+                                    <a
+                                      key={i}
+                                      href={url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-xs underline block"
+                                    >
+                                      📎 View file
+                                    </a>
+                                  ))}
+                                </div>
+                              )}
+                              {message.sender_user_id === user?.id && (
+                                <div className="absolute -right-16 top-1 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-6 w-6 text-zinc-400 hover:text-white"
+                                    onClick={() => handleEditMessage(message)}
+                                  >
+                                    <Edit2 className="h-3 w-3" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-6 w-6 text-zinc-400 hover:text-red-400"
+                                    onClick={() => handleDeleteMessage(message.id)}
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 mt-1">
+                              <p className="text-xs text-zinc-600">
+                                {message.created_date && format(parseISO(message.created_date), "h:mm a")}
+                              </p>
+                              {message.sender_user_id !== user?.id && !message.is_ai_suggestion && (
+                                <>
+                                  <button
+                                    onClick={() => setReplyingTo(message)}
+                                    className="text-xs text-zinc-500 hover:text-amber-400 flex items-center gap-1"
+                                  >
+                                    <Reply className="h-3 w-3" />
+                                    Reply
+                                  </button>
+                                  <button
+                                    onClick={() => extractTasksFromMessage(message)}
+                                    disabled={isExtracting}
+                                    className="text-xs text-amber-500 hover:text-amber-400 flex items-center gap-1"
+                                  >
+                                    {isExtracting ? (
+                                      <Loader2 className="h-3 w-3 animate-spin" />
+                                    ) : (
+                                      <Sparkles className="h-3 w-3" />
+                                    )}
+                                    Extract
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                     <div ref={messagesEndRef} />
                   </div>
                 </ScrollArea>
               </CardContent>
               <div className="p-4 border-t border-zinc-800">
-                <div className="flex gap-3">
+                {replyingTo && (
+                  <div className="mb-2 flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-800 border border-zinc-700">
+                    <div>
+                      <p className="text-xs text-zinc-500">Replying to {replyingTo.sender_name}</p>
+                      <p className="text-sm text-zinc-400 truncate">{replyingTo.content}</p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setReplyingTo(null)}
+                      className="h-6 w-6 text-zinc-500"
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                )}
+                {editingMessage && (
+                  <div className="mb-2 flex items-center justify-between px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                    <p className="text-sm text-amber-400">Editing message</p>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        setEditingMessage(null);
+                        setNewMessage("");
+                      }}
+                      className="h-6 w-6 text-amber-500"
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <input
+                    type="file"
+                    id="file-upload"
+                    className="hidden"
+                    onChange={handleFileUpload}
+                  />
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    disabled={uploadingFile}
+                    onClick={() => document.getElementById('file-upload').click()}
+                    className="border-zinc-700 text-zinc-400 hover:text-white"
+                  >
+                    {uploadingFile ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Paperclip className="h-4 w-4" />
+                    )}
+                  </Button>
                   <Input
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        editingMessage ? handleUpdateMessage() : handleSendMessage();
+                      }
+                    }}
                     placeholder="Type a message..."
                     className="bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500"
                   />
                   <Button
-                    onClick={handleSendMessage}
+                    onClick={editingMessage ? handleUpdateMessage : handleSendMessage}
                     disabled={!newMessage.trim() || sendMessageMutation.isPending}
                     className="bg-amber-500 hover:bg-amber-600 text-black"
                   >
