@@ -11,8 +11,6 @@ async function hashToken(token, salt) {
 }
 
 Deno.serve(async (req) => {
-  const base44 = createClientFromRequest(req);
-  
   try {
     console.log("=== Processing Invite Acceptance ===");
     
@@ -48,6 +46,9 @@ Deno.serve(async (req) => {
         valid: false 
       }, { status: 400 });
     }
+
+    // Initialize Base44 client AFTER validating the request
+    const base44 = createClientFromRequest(req);
 
     // Get all pending invites safely
     let pendingInvites;
