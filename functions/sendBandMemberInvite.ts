@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
 
     // Construct invite link
     const baseUrl = new URL(req.url).origin;
-    const inviteLink = `${baseUrl}/accept-invite?token=${rawToken}`;
+    const inviteLink = `${baseUrl}/#/AcceptInvite?token=${rawToken}`;
 
     // Prepare email content
     const htmlContent = `
