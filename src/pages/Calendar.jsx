@@ -25,7 +25,9 @@ import {
   Trash2,
   MoreVertical,
   Loader2,
-  Sparkles
+  Sparkles,
+  Eye,
+  EyeOff
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -53,6 +55,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
 const EVENT_TYPES = ["REHEARSAL", "STUDIO", "SHOW", "MEETING", "CONTENT_DAY", "OTHER"];
@@ -71,7 +74,8 @@ export default function Calendar() {
     start_datetime: "",
     end_datetime: "",
     location: "",
-    artist_id: ""
+    artist_id: "",
+    visibility: "TEAM"
   });
 
   const queryClient = useQueryClient();
@@ -92,10 +96,16 @@ export default function Calendar() {
   const isBandMember = isAdmin || userArtistIds.length > 0;
 
   const { data: events = [], isLoading } = useQuery({
-    queryKey: ["events", userArtistIds],
+    queryKey: ["events", userArtistIds, user?.id],
     queryFn: async () => {
       const allEvents = await base44.entities.CalendarEvent.list("start_datetime");
-      return isAdmin ? allEvents : allEvents.filter(e => userArtistIds.includes(e.artist_id));
+      // Filter to show: team events for user's artists OR personal events created by user
+      return allEvents.filter(e => {
+        if (isAdmin) return true;
+        const isTeamEvent = e.visibility === "TEAM" && userArtistIds.includes(e.artist_id);
+        const isPersonalEvent = e.visibility === "PERSONAL" && e.created_by_user_id === user?.id;
+        return isTeamEvent || isPersonalEvent;
+      });
     },
     enabled: !!user,
   });
@@ -159,7 +169,8 @@ export default function Calendar() {
       start_datetime: "",
       end_datetime: "",
       location: "",
-      artist_id: artists[0]?.id || ""
+      artist_id: artists[0]?.id || "",
+      visibility: "TEAM"
     });
   };
 
@@ -181,7 +192,8 @@ export default function Calendar() {
       start_datetime: event.start_datetime ? format(parseISO(event.start_datetime), "yyyy-MM-dd'T'HH:mm") : "",
       end_datetime: event.end_datetime ? format(parseISO(event.end_datetime), "yyyy-MM-dd'T'HH:mm") : "",
       location: event.location || "",
-      artist_id: event.artist_id || ""
+      artist_id: event.artist_id || "",
+      visibility: event.visibility || "TEAM"
     });
     setEditingEvent(event);
     setSelectedEvent(null);
@@ -189,10 +201,15 @@ export default function Calendar() {
   };
 
   const handleSubmit = () => {
+    const eventData = {
+      ...formData,
+      created_by_user_id: editingEvent?.created_by_user_id || user?.id
+    };
+    
     if (editingEvent) {
-      updateMutation.mutate({ id: editingEvent.id, data: formData });
+      updateMutation.mutate({ id: editingEvent.id, data: eventData });
     } else {
-      createMutation.mutate(formData);
+      createMutation.mutate(eventData);
     }
   };
 
@@ -464,9 +481,17 @@ export default function Calendar() {
                         </span>
                       )}
                     </div>
-                    {artist && (
-                      <p className="text-xs text-zinc-600 mt-1">{artist.stage_name}</p>
-                    )}
+                    <div className="flex items-center justify-between mt-1">
+                      {artist && (
+                        <p className="text-xs text-zinc-600">{artist.stage_name}</p>
+                      )}
+                      {event.visibility === "PERSONAL" && (
+                        <Badge variant="outline" className="border-amber-500/30 text-amber-400 text-xs">
+                          <EyeOff className="h-3 w-3 mr-1" />
+                          Personal
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                 );
               })
@@ -536,6 +561,12 @@ export default function Calendar() {
               </div>
               {selectedEvent.description && (
                 <p className="text-zinc-400 text-sm">{selectedEvent.description}</p>
+              )}
+              {selectedEvent.visibility === "PERSONAL" && (
+                <div className="flex items-center gap-2 text-amber-400 text-sm">
+                  <EyeOff className="h-4 w-4" />
+                  <span>Personal Event</span>
+                </div>
               )}
             </div>
           )}
@@ -638,6 +669,29 @@ export default function Calendar() {
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Event details..."
                 className="bg-zinc-800 border-zinc-700 text-white"
+              />
+            </div>
+            <div className="flex items-center justify-between p-4 rounded-lg bg-zinc-800/50 border border-zinc-700">
+              <div className="flex items-center gap-3">
+                {formData.visibility === "TEAM" ? (
+                  <Eye className="h-5 w-5 text-green-400" />
+                ) : (
+                  <EyeOff className="h-5 w-5 text-amber-400" />
+                )}
+                <div>
+                  <Label className="text-white font-medium">Team Event</Label>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    {formData.visibility === "TEAM" 
+                      ? "Visible to all team members" 
+                      : "Personal event - only you can see this"}
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={formData.visibility === "TEAM"}
+                onCheckedChange={(checked) => 
+                  setFormData({ ...formData, visibility: checked ? "TEAM" : "PERSONAL" })
+                }
               />
             </div>
           </div>
