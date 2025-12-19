@@ -34,8 +34,11 @@ export function useTrackAccess(projectId, artistId, allTracks) {
     if (isBandMember) return allTracks;
 
     // Check if user is a collaborator
-    const userCollaborator = collaborators.find(c => c.email === user.email);
+    const userCollaborator = collaborators.find(c => c.user_email === user.email);
     if (!userCollaborator) return [];
+
+    // If collaborator has full project access, show all tracks
+    if (userCollaborator.has_full_project_access) return allTracks;
 
     // Filter tracks based on allowed_collaborator_ids
     return allTracks.filter(track => {

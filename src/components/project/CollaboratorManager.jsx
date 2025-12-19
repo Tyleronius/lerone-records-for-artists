@@ -65,6 +65,7 @@ export default function CollaboratorManager({ projectId, artistId }) {
     user_email: "",
     role: "OTHER",
     access_level: "CONTRIBUTOR",
+    has_full_project_access: false,
     notes: "",
     permissions: {
       can_view_files: true,
@@ -120,6 +121,7 @@ export default function CollaboratorManager({ projectId, artistId }) {
       user_email: "",
       role: "OTHER",
       access_level: "CONTRIBUTOR",
+      has_full_project_access: false,
       notes: "",
       permissions: {
         can_view_files: true,
@@ -139,6 +141,7 @@ export default function CollaboratorManager({ projectId, artistId }) {
       user_email: collaborator.user_email || "",
       role: collaborator.role || "OTHER",
       access_level: collaborator.access_level || "CONTRIBUTOR",
+      has_full_project_access: collaborator.has_full_project_access || false,
       notes: collaborator.notes || "",
       permissions: collaborator.permissions || {
         can_view_files: true,
@@ -248,6 +251,11 @@ export default function CollaboratorManager({ projectId, artistId }) {
                         {collaborator.user_email}
                       </span>
                     )}
+                    {collaborator.has_full_project_access && (
+                      <Badge variant="outline" className="border-green-500/30 text-green-400 text-xs">
+                        Full Access
+                      </Badge>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
@@ -346,8 +354,20 @@ export default function CollaboratorManager({ projectId, artistId }) {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-3 p-3 rounded-lg bg-zinc-800/50 border border-zinc-800">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-white font-medium">Full Project Access</p>
+                  <p className="text-xs text-zinc-500">Grant access to entire project (all tracks for albums)</p>
+                </div>
+                <Switch
+                  checked={formData.has_full_project_access}
+                  onCheckedChange={(checked) => setFormData({ ...formData, has_full_project_access: checked })}
+                />
               </div>
-              <div className="space-y-2">
+            </div>
+            <div className="space-y-2">
               <Label className="text-zinc-400">Notes</Label>
               <Textarea
                 value={formData.notes}
