@@ -1,5 +1,47 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
-import { sendEmail, hashToken } from './emailService.js';
+
+// Helper function to hash tokens
+async function hashToken(token, salt) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(token + salt);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const hashedToken = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hashedToken;
+}
+
+// Email sending function
+async function sendEmail({ to, subject, htmlContent, textContent }) {
+  const brevoApiKey = Deno.env.get("BREVO_API_KEY");
+  const defaultSenderEmail = Deno.env.get("DEFAULT_SENDER_EMAIL") || "noreply@leronerecords.com";
+  const defaultSenderName = Deno.env.get("DEFAULT_SENDER_NAME") || "Lerone Records";
+
+  if (!brevoApiKey) {
+    throw new Error("Email service not configured. Please set BREVO_API_KEY.");
+  }
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': brevoApiKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: { name: defaultSenderName, email: defaultSenderEmail },
+      to: [{ email: to }],
+      subject: subject,
+      htmlContent: htmlContent,
+      textContent: textContent,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json();
+    throw new Error(`Failed to send email via Brevo: ${response.status} - ${JSON.stringify(errorData)}`);
+  }
+
+  return await response.json();
+}
 
 Deno.serve(async (req) => {
   const base44 = createClientFromRequest(req);
