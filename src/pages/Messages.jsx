@@ -366,6 +366,7 @@ export default function Messages() {
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
+                </div>
               </CardHeader>
               <CardContent className="flex-1 overflow-hidden p-0">
                 <ScrollArea className="h-full p-4">
