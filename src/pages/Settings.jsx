@@ -139,7 +139,7 @@ export default function Settings() {
       const userData = await base44.auth.me();
       setUser(userData);
       setProfileData({
-        full_name: userData.full_name || "",
+        full_name: userData.full_name ? userData.full_name.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ') : "",
         phone: userData.phone || "",
         user_role: userData.user_role || "BAND_MEMBER",
         profile_image: userData.profile_image || ""
@@ -333,7 +333,7 @@ export default function Settings() {
                   </label>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-white">{user?.full_name || "User"}</h3>
+                  <h3 className="font-semibold text-white">{user?.full_name ? user.full_name.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ') : "User"}</h3>
                   <p className="text-sm text-zinc-500">{user?.email}</p>
                   <Badge className={cn(
                     "mt-2",
