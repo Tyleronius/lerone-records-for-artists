@@ -44,7 +44,7 @@ function LayoutContent({ children, currentPageName }) {
     { name: "Artists", icon: Music, page: "Artists", adminOnly: true },
     { name: "Projects", icon: FolderOpen, page: "Projects", requiresBandMember: true },
     { name: "Calendar", icon: Calendar, page: "Calendar", requiresBandMember: true },
-    { name: "Messages", icon: MessageSquare, page: "Messages", requiresBandMember: true },
+    { name: "Chat", icon: MessageSquare, page: "Messages", requiresBandMember: true },
     { name: "Marketing", icon: Megaphone, page: "Marketing", requiresBandMember: true },
     { name: "Streaming Analytics", icon: TrendingUp, page: "StreamingAnalytics", requiresBandMember: true },
     { name: "AI Tools", icon: Sparkles, page: "AITools", requiresBandMember: true },
