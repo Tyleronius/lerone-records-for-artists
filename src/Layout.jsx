@@ -34,6 +34,7 @@ import { Toaster } from "@/components/ui/sonner";
 import NotificationDropdown from "@/components/NotificationDropdown";
 import PWASetup from "@/components/PWASetup";
 import InstallPrompt from "@/components/InstallPrompt";
+import AIAssistant from "@/components/AIAssistant";
 
 function LayoutContent({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -283,6 +284,7 @@ function LayoutContent({ children, currentPageName }) {
           {children}
         </div>
       </main>
+      <AIAssistant currentPage={currentPageName} user={user} />
       <Toaster richColors position="top-right" />
     </div>
   );

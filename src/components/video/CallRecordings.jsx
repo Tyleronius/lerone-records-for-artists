@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Video, Download, Calendar, Clock, User, Loader2 } from "lucide-react";
+import { Video, Download, Calendar, Clock, User, Loader2, Sparkles, FileText } from "lucide-react";
+import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +56,20 @@ export default function CallRecordings({ artistId }) {
       a.remove();
     } catch (error) {
       console.error("Error downloading recording:", error);
+    }
+  };
+
+  const generateSummary = async (callId) => {
+    toast.loading("Generating meeting summary...");
+    try {
+      const response = await base44.functions.invoke("generateMeetingSummary", { callId });
+      if (response.data.success) {
+        toast.success(`Summary generated! Created ${response.data.tasks_created} task(s) from action items.`);
+      } else {
+        toast.error("Failed to generate summary");
+      }
+    } catch (error) {
+      toast.error("Error generating summary");
     }
   };
 
@@ -128,6 +143,30 @@ export default function CallRecordings({ artistId }) {
                         </div>
                       </div>
                       <div className="flex gap-2">
+                        {call.meeting_summary ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              // Show summary in a modal or navigate to detail view
+                              toast.info("Summary available - view in call details");
+                            }}
+                            className="border-green-700 text-green-400 hover:text-green-300"
+                          >
+                            <FileText className="h-3 w-3 mr-2" />
+                            View Summary
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => generateSummary(call.id)}
+                            className="border-amber-700 text-amber-400 hover:text-amber-300"
+                          >
+                            <Sparkles className="h-3 w-3 mr-2" />
+                            Generate Summary
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant="outline"
