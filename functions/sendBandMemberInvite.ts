@@ -95,33 +95,27 @@ Deno.serve(async (req) => {
       }, { status: 400 });
     }
 
-    // Generate secure single-use token (base64url encoded)
-    const tokenBytes = new Uint8Array(32);
-    crypto.getRandomValues(tokenBytes);
-    const rawToken = btoa(String.fromCharCode(...tokenBytes))
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=/g, '');
+    // Generate secure single-use token (simple unguessable string)
+    const inviteToken = `${Date.now()}_${crypto.randomUUID()}_${Math.random().toString(36).substr(2, 16)}`;
 
-    const salt = crypto.randomUUID();
-    const token_hash = await hashToken(rawToken, salt);
-
-    console.log("Generated token length:", rawToken.length);
+    console.log("Generated invite token");
 
     // Set expiration (72 hours)
-    const expiration_date = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
 
     // Create invite record
     const inviteData = {
       email,
+      invited_email: email.toLowerCase(),
       artist_id,
       inviter_id: requestingUser.id,
       inviter_name: requestingUser.full_name || requestingUser.email,
       role: instrument_role,
-      token_hash,
-      salt,
-      expiration_date,
-      status: 'pending'
+      token: inviteToken,
+      expires_at: expiresAt,
+      status: 'pending',
+      max_uses: 1,
+      uses_count: 0
     };
 
     const invite = await base44.asServiceRole.entities.Invite.create(inviteData);
@@ -130,9 +124,9 @@ Deno.serve(async (req) => {
     const artistData = await base44.asServiceRole.entities.Artist.filter({ id: artist_id });
     const artistName = artistData[0]?.stage_name || 'the team';
 
-    // Construct invite link
+    // Construct invite link (frontend route)
     const baseUrl = new URL(req.url).origin;
-    const inviteLink = `${baseUrl}/#/AcceptInvite?token=${rawToken}`;
+    const inviteLink = `${baseUrl}/accept-invite?token=${inviteToken}`;
 
     console.log("Invite link generated:", inviteLink);
 

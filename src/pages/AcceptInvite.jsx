@@ -60,7 +60,7 @@ export default function AcceptInvite() {
     try {
       const response = await base44.functions.invoke("acceptInvite", { token });
 
-      if (response.data.success) {
+      if (response.data?.success) {
         setStatus("success");
         setMessage(response.data.message || "Invite accepted successfully!");
         
@@ -69,17 +69,18 @@ export default function AcceptInvite() {
 
         // Redirect after a short delay
         setTimeout(() => {
-          window.location.href = createPageUrl("Dashboard");
+          window.location.href = "/";
         }, 2000);
       } else {
         setStatus("error");
-        setMessage(response.data.error || "Failed to accept invite");
+        setMessage(response.data?.error || "Failed to accept invite");
       }
     } catch (error) {
       console.error("Error accepting invite:", error);
       
-      const errorMessage = error.response?.data?.error || error.message || "Failed to accept invite";
-      const requiresDifferentEmail = error.response?.data?.requires_different_email;
+      const errorData = error.response?.data;
+      const errorMessage = errorData?.error || error.message || "Failed to accept invite";
+      const requiresDifferentEmail = errorData?.requires_different_email;
 
       setStatus("error");
       
@@ -158,18 +159,18 @@ export default function AcceptInvite() {
               <XCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
               <h3 className="text-xl font-semibold text-white mb-2">Unable to Accept Invite</h3>
               <p className="text-zinc-400 mb-6">{message}</p>
-              <div className="flex gap-2">
+              <div className="flex gap-2 justify-center">
                 <Button
                   variant="outline"
-                  onClick={() => window.location.href = createPageUrl("Dashboard")}
-                  className="flex-1 border-zinc-700 text-zinc-400 hover:text-white"
+                  onClick={() => window.location.href = "/"}
+                  className="border-zinc-700 text-zinc-400 hover:text-white"
                 >
                   Go to Dashboard
                 </Button>
                 {user && (
                   <Button
                     onClick={handleRetry}
-                    className="flex-1 bg-amber-500 hover:bg-amber-600 text-black"
+                    className="bg-amber-500 hover:bg-amber-600 text-black"
                   >
                     Try Again
                   </Button>
