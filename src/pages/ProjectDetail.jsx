@@ -40,6 +40,8 @@ import TrackTodos from "@/components/album/TrackTodos";
 import TrackAudioFiles from "@/components/album/TrackAudioFiles";
 import TrackCollaborators from "@/components/album/TrackCollaborators";
 import TrackPRORegistration from "@/components/album/TrackPRORegistration";
+import SplitsManager from "@/components/project/SplitsManager";
+import TrackSplits from "@/components/album/TrackSplits";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
