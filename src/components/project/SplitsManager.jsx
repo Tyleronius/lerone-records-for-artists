@@ -75,6 +75,12 @@ export default function SplitsManager({ projectId, artistId, tracks = [], projec
     enabled: !!projectId,
   });
 
+  const { data: bandMembers = [] } = useQuery({
+    queryKey: ["bandMembers", artistId],
+    queryFn: () => base44.entities.BandMember.filter({ artist_id: artistId }),
+    enabled: !!artistId,
+  });
+
   const { data: defaults = [] } = useQuery({
     queryKey: ["splitDefaults", artistId],
     queryFn: () => base44.entities.SplitDefaults.filter({ artist_id: artistId }),
@@ -508,28 +514,42 @@ export default function SplitsManager({ projectId, artistId, tracks = [], projec
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label className="text-zinc-400">Collaborator Name *</Label>
+              <Label className="text-zinc-400">Collaborator / Team Member *</Label>
               <Select
                 value={formData.collaborator_name}
                 onValueChange={(value) => setFormData({ ...formData, collaborator_name: value })}
               >
                 <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
-                  <SelectValue placeholder="Select or type new" />
+                  <SelectValue placeholder="Select collaborator or team member" />
                 </SelectTrigger>
                 <SelectContent className="bg-zinc-800 border-zinc-700">
-                  {collaborators.map((collab) => (
-                    <SelectItem key={collab.id} value={collab.name} className="text-zinc-300">
-                      {collab.name}
-                    </SelectItem>
-                  ))}
+                  {collaborators.length > 0 && (
+                    <>
+                      <div className="px-2 py-1.5 text-xs font-semibold text-zinc-500">Project Collaborators</div>
+                      {collaborators.map((collab) => (
+                        <SelectItem key={collab.id} value={collab.name} className="text-zinc-300">
+                          {collab.name} ({collab.role})
+                        </SelectItem>
+                      ))}
+                    </>
+                  )}
+                  {bandMembers.length > 0 && (
+                    <>
+                      <div className="px-2 py-1.5 text-xs font-semibold text-zinc-500 mt-2">Team Members</div>
+                      {bandMembers.map((member) => (
+                        <SelectItem key={member.id} value={member.name} className="text-zinc-300">
+                          {member.name} ({member.instrument_role})
+                        </SelectItem>
+                      ))}
+                    </>
+                  )}
+                  {collaborators.length === 0 && bandMembers.length === 0 && (
+                    <div className="px-2 py-4 text-center text-sm text-zinc-500">
+                      No collaborators or team members found
+                    </div>
+                  )}
                 </SelectContent>
               </Select>
-              <Input
-                value={formData.collaborator_name}
-                onChange={(e) => setFormData({ ...formData, collaborator_name: e.target.value })}
-                placeholder="Or type a name"
-                className="bg-zinc-800 border-zinc-700 text-white"
-              />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
