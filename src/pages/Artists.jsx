@@ -323,8 +323,8 @@ export default function Artists() {
                 >
                   <div className="flex-1" />
                   
-                  {/* Artist Info */}
-                  <div className="space-y-4">
+                  {/* Artist Info - Hidden by default on desktop, shown on hover. Always visible on mobile */}
+                  <div className="space-y-4 opacity-0 md:group-hover:opacity-100 md:opacity-0 opacity-100 transition-opacity duration-300">
                     <div className="flex items-center gap-4">
                       <Avatar className="h-16 w-16 border-2 border-white/20 group-hover:border-amber-500/50 transition-colors backdrop-blur-sm">
                         <AvatarImage src={artist.profile_image} />
