@@ -86,13 +86,62 @@ function LayoutContent({ children, currentPageName }) {
           --border-color: #dee2e6;
         }
 
+        /* Backgrounds */
         .light-mode .bg-zinc-950 { background-color: #ffffff !important; }
         .light-mode .bg-zinc-900 { background-color: #f8f9fa !important; }
+        .light-mode .bg-zinc-900\\/50 { background-color: rgba(248, 249, 250, 0.8) !important; }
+        .light-mode .bg-zinc-900\\/95 { background-color: rgba(248, 249, 250, 0.95) !important; }
         .light-mode .bg-zinc-800 { background-color: #e9ecef !important; }
+        .light-mode .bg-zinc-800\\/50 { background-color: rgba(233, 236, 239, 0.5) !important; }
+        .light-mode .bg-zinc-800\\/60 { background-color: rgba(233, 236, 239, 0.6) !important; }
+        .light-mode .bg-zinc-700 { background-color: #dee2e6 !important; }
+
+        /* Text colors */
         .light-mode .text-white { color: #1a1a1a !important; }
-        .light-mode .text-zinc-400, .light-mode .text-zinc-500 { color: #6c757d !important; }
-        .light-mode .border-zinc-800, .light-mode .border-zinc-700 { border-color: #dee2e6 !important; }
+        .light-mode .text-zinc-100 { color: #212529 !important; }
+        .light-mode .text-zinc-200 { color: #343a40 !important; }
+        .light-mode .text-zinc-300 { color: #495057 !important; }
+        .light-mode .text-zinc-400 { color: #6c757d !important; }
+        .light-mode .text-zinc-500 { color: #6c757d !important; }
+        .light-mode .text-zinc-600 { color: #868e96 !important; }
+        .light-mode .text-zinc-700 { color: #adb5bd !important; }
+
+        /* Borders */
+        .light-mode .border-zinc-800 { border-color: #dee2e6 !important; }
+        .light-mode .border-zinc-700 { border-color: #ced4da !important; }
+        .light-mode .border-zinc-800\\/50 { border-color: rgba(222, 226, 230, 0.5) !important; }
+
+        /* Hover states */
         .light-mode .hover\\:bg-zinc-900:hover { background-color: #e9ecef !important; }
+        .light-mode .hover\\:bg-zinc-800:hover { background-color: #dee2e6 !important; }
+        .light-mode .hover\\:text-white:hover { color: #1a1a1a !important; }
+
+        /* Specific components */
+        .light-mode [class*="bg-zinc-800"] { background-color: #e9ecef !important; }
+        .light-mode [class*="border-zinc"] { border-color: #dee2e6 !important; }
+
+        /* Cards and dialogs */
+        .light-mode .backdrop-blur-xl { background-color: rgba(255, 255, 255, 0.95) !important; }
+
+        /* Input fields */
+        .light-mode input, .light-mode textarea, .light-mode select {
+          background-color: #ffffff !important;
+          border-color: #ced4da !important;
+          color: #1a1a1a !important;
+        }
+
+        .light-mode input::placeholder, .light-mode textarea::placeholder {
+          color: #6c757d !important;
+        }
+
+        /* Buttons and interactive elements */
+        .light-mode button[class*="bg-zinc"] {
+          background-color: #e9ecef !important;
+        }
+
+        .light-mode button[class*="text-zinc"] {
+          color: #6c757d !important;
+        }
       `}</style>
 
       {/* Mobile Header */}
