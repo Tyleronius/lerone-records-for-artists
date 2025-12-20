@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
 const PROJECT_TYPES = ["SONG", "ALBUM", "GIG", "TOUR", "CAMPAIGN", "OTHER"];
