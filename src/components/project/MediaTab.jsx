@@ -324,7 +324,7 @@ export default function MediaTab({ projectId, artistId }) {
                         size="icon"
                         variant="secondary"
                         onClick={() => setCommentingFile(file)}
-                        className="h-7 w-7 bg-zinc-900/90 hover:bg-zinc-800"
+                        className="h-7 w-7 bg-black/80 hover:bg-black text-white border border-white/20"
                       >
                         <MessageSquare className="h-3 w-3" />
                       </Button>
@@ -332,7 +332,7 @@ export default function MediaTab({ projectId, artistId }) {
                         size="icon"
                         variant="secondary"
                         onClick={() => deleteFileMutation.mutate(file.id)}
-                        className="h-7 w-7 bg-zinc-900/90 hover:bg-red-500"
+                        className="h-7 w-7 bg-black/80 hover:bg-red-600 text-white border border-white/20"
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
@@ -491,7 +491,7 @@ export default function MediaTab({ projectId, artistId }) {
                         size="icon"
                         variant="secondary"
                         onClick={() => setCommentingFile(file)}
-                        className="h-7 w-7 bg-zinc-900/90 hover:bg-zinc-800"
+                        className="h-7 w-7 bg-black/80 hover:bg-black text-white border border-white/20"
                       >
                         <MessageSquare className="h-3 w-3" />
                       </Button>
@@ -499,7 +499,7 @@ export default function MediaTab({ projectId, artistId }) {
                         <Button
                           size="icon"
                           variant="secondary"
-                          className="h-7 w-7 bg-zinc-900/90 hover:bg-zinc-800"
+                          className="h-7 w-7 bg-black/80 hover:bg-black text-white border border-white/20"
                         >
                           <ExternalLink className="h-3 w-3" />
                         </Button>
@@ -508,7 +508,7 @@ export default function MediaTab({ projectId, artistId }) {
                         size="icon"
                         variant="secondary"
                         onClick={() => deleteFileMutation.mutate(file.id)}
-                        className="h-7 w-7 bg-zinc-900/90 hover:bg-red-500"
+                        className="h-7 w-7 bg-black/80 hover:bg-red-600 text-white border border-white/20"
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>

@@ -294,7 +294,7 @@ export default function Artists() {
                 <div className="absolute top-3 right-3 z-30">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="secondary" size="icon" className="h-8 w-8 bg-black/60 hover:bg-black/80 text-white backdrop-blur-sm">
+                      <Button variant="secondary" size="icon" className="h-8 w-8 bg-black/80 hover:bg-black text-white backdrop-blur-sm border border-white/20">
                         <MoreVertical className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
