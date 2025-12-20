@@ -22,12 +22,37 @@ export default function MediaTab({ projectId, artistId }) {
   const [socialSortBy, setSocialSortBy] = useState("popular");
   const [socialFilterBy, setSocialFilterBy] = useState("all");
   const [commentingFile, setCommentingFile] = useState(null);
+  const [fullscreenFile, setFullscreenFile] = useState(null);
+  const [fullscreenCollection, setFullscreenCollection] = useState([]);
 
   const queryClient = useQueryClient();
 
   React.useEffect(() => {
     loadUser();
   }, []);
+
+  React.useEffect(() => {
+    if (!fullscreenFile) return;
+
+    const handleKeyDown = (e) => {
+      if (e.key === "ArrowRight") {
+        const currentIndex = fullscreenCollection.findIndex(f => f.id === fullscreenFile.id);
+        if (currentIndex < fullscreenCollection.length - 1) {
+          setFullscreenFile(fullscreenCollection[currentIndex + 1]);
+        }
+      } else if (e.key === "ArrowLeft") {
+        const currentIndex = fullscreenCollection.findIndex(f => f.id === fullscreenFile.id);
+        if (currentIndex > 0) {
+          setFullscreenFile(fullscreenCollection[currentIndex - 1]);
+        }
+      } else if (e.key === "Escape") {
+        setFullscreenFile(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [fullscreenFile, fullscreenCollection]);
 
   const loadUser = async () => {
     try {
@@ -283,7 +308,13 @@ export default function MediaTab({ projectId, artistId }) {
                 const userVote = getUserVote(file, user);
                 return (
                   <div key={file.id} className="relative group">
-                    <div className="aspect-square overflow-hidden rounded-lg border-2 border-zinc-700 hover:border-zinc-600">
+                    <div 
+                      className="aspect-square overflow-hidden rounded-lg border-2 border-zinc-700 hover:border-zinc-600 cursor-pointer"
+                      onClick={() => {
+                        setFullscreenFile(file);
+                        setFullscreenCollection(sortedCoverArt);
+                      }}
+                    >
                       <img
                         src={file.file_url}
                         alt={file.file_name}
@@ -439,7 +470,13 @@ export default function MediaTab({ projectId, artistId }) {
                 const userVote = getUserVote(file, user);
                 return (
                   <div key={file.id} className="relative group">
-                    <div className="aspect-square overflow-hidden rounded-lg border border-zinc-700 hover:border-zinc-600">
+                    <div 
+                      className="aspect-square overflow-hidden rounded-lg border border-zinc-700 hover:border-zinc-600 cursor-pointer"
+                      onClick={() => {
+                        setFullscreenFile(file);
+                        setFullscreenCollection(filteredAndSortedSocialMedia);
+                      }}
+                    >
                       {file.file_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
                         <img
                           src={file.file_url}
@@ -453,6 +490,7 @@ export default function MediaTab({ projectId, artistId }) {
                           className="w-full h-full object-cover"
                           preload="metadata"
                           controls
+                          onClick={(e) => e.stopPropagation()}
                         />
                       )}
                     </div>
@@ -534,6 +572,67 @@ export default function MediaTab({ projectId, artistId }) {
           )}
         </CardContent>
       </Card>
+
+      {/* Fullscreen Dialog */}
+      <Dialog open={!!fullscreenFile} onOpenChange={(open) => !open && setFullscreenFile(null)}>
+        <DialogContent className="bg-black border-none text-white max-w-[95vw] max-h-[95vh] w-full h-full p-0">
+          {fullscreenFile && (
+            <div className="relative w-full h-full flex items-center justify-center">
+              <button
+                onClick={() => setFullscreenFile(null)}
+                className="absolute top-4 right-4 z-50 text-white/70 hover:text-white text-xl font-bold w-10 h-10 flex items-center justify-center bg-black/50 rounded-full"
+              >
+                ×
+              </button>
+              {fullscreenFile.file_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
+                <img
+                  src={fullscreenFile.file_url}
+                  alt={fullscreenFile.file_name}
+                  className="max-w-full max-h-full object-contain"
+                />
+              ) : (
+                <video
+                  src={fullscreenFile.file_url}
+                  className="max-w-full max-h-full object-contain"
+                  controls
+                  autoPlay
+                />
+              )}
+              {fullscreenCollection.length > 1 && (
+                <>
+                  <button
+                    onClick={() => {
+                      const currentIndex = fullscreenCollection.findIndex(f => f.id === fullscreenFile.id);
+                      if (currentIndex > 0) {
+                        setFullscreenFile(fullscreenCollection[currentIndex - 1]);
+                      }
+                    }}
+                    disabled={fullscreenCollection.findIndex(f => f.id === fullscreenFile.id) === 0}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white text-4xl font-bold w-12 h-12 flex items-center justify-center bg-black/50 rounded-full disabled:opacity-30"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    onClick={() => {
+                      const currentIndex = fullscreenCollection.findIndex(f => f.id === fullscreenFile.id);
+                      if (currentIndex < fullscreenCollection.length - 1) {
+                        setFullscreenFile(fullscreenCollection[currentIndex + 1]);
+                      }
+                    }}
+                    disabled={fullscreenCollection.findIndex(f => f.id === fullscreenFile.id) === fullscreenCollection.length - 1}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white text-4xl font-bold w-12 h-12 flex items-center justify-center bg-black/50 rounded-full disabled:opacity-30"
+                  >
+                    ›
+                  </button>
+                </>
+              )}
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/70 px-4 py-2 rounded-full text-sm">
+                {fullscreenCollection.findIndex(f => f.id === fullscreenFile.id) + 1} / {fullscreenCollection.length}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Comment Dialog */}
       <Dialog open={!!commentingFile} onOpenChange={(open) => !open && setCommentingFile(null)}>
