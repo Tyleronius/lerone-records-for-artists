@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,16 +37,18 @@ export default function MediaTab({ projectId, artistId }) {
     }
   };
 
-  const { data: coverArt = [] } = useQuery({
+  const { data: coverArt = [], isLoading: isLoadingCover } = useQuery({
     queryKey: ["coverArt", projectId],
     queryFn: () => base44.entities.FileAsset.filter({ project_id: projectId, type: "ARTWORK" }),
     enabled: !!projectId,
+    staleTime: 30000,
   });
 
-  const { data: socialMedia = [] } = useQuery({
+  const { data: socialMedia = [], isLoading: isLoadingSocial } = useQuery({
     queryKey: ["socialMedia", projectId],
     queryFn: () => base44.entities.FileAsset.filter({ project_id: projectId, type: "SOCIAL_MEDIA" }),
     enabled: !!projectId,
+    staleTime: 30000,
   });
 
   const createFileMutation = useMutation({
@@ -134,7 +136,7 @@ export default function MediaTab({ projectId, artistId }) {
     }
   };
 
-  const handleVote = async (file, vote) => {
+  const handleVote = useCallback(async (file, vote) => {
     const user = await base44.auth.me();
     const votes = file.votes || [];
     const existingVoteIndex = votes.findIndex(v => v.user_id === user.id);
@@ -155,30 +157,30 @@ export default function MediaTab({ projectId, artistId }) {
       id: file.id,
       data: { votes: newVotes }
     });
-  };
+  }, [updateFileMutation]);
 
-  const getVoteCounts = (file) => {
+  const getVoteCounts = useCallback((file) => {
     const votes = file.votes || [];
     const doubleThumbsUp = votes.filter(v => v.vote === "double_thumbs_up").length;
     const thumbsUp = votes.filter(v => v.vote === "approved").length;
     const thumbsDown = votes.filter(v => v.vote === "rejected").length;
     return { doubleThumbsUp, thumbsUp, thumbsDown };
-  };
+  }, []);
 
-  const getUserVote = (file, user) => {
+  const getUserVote = useCallback((file, user) => {
     if (!user || !file.votes) return null;
     const userVote = file.votes.find(v => v.user_id === user.id);
     return userVote?.vote || null;
-  };
+  }, []);
 
-  const getFileScore = (file) => {
+  const getFileScore = useCallback((file) => {
     const counts = getVoteCounts(file);
     return (counts.doubleThumbsUp * 2) + counts.thumbsUp - counts.thumbsDown;
-  };
+  }, [getVoteCounts]);
 
-  const sortFiles = (files, sortBy) => {
-    const sorted = [...files];
-    switch (sortBy) {
+  const sortedCoverArt = useMemo(() => {
+    const sorted = [...coverArt];
+    switch (coverSortBy) {
       case "popular":
         return sorted.sort((a, b) => getFileScore(b) - getFileScore(a));
       case "newest":
@@ -190,7 +192,23 @@ export default function MediaTab({ projectId, artistId }) {
       default:
         return sorted;
     }
-  };
+  }, [coverArt, coverSortBy, getFileScore]);
+
+  const sortedSocialMedia = useMemo(() => {
+    const sorted = [...socialMedia];
+    switch (socialSortBy) {
+      case "popular":
+        return sorted.sort((a, b) => getFileScore(b) - getFileScore(a));
+      case "newest":
+        return sorted.sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+      case "oldest":
+        return sorted.sort((a, b) => new Date(a.created_date) - new Date(b.created_date));
+      case "name":
+        return sorted.sort((a, b) => a.file_name.localeCompare(b.file_name));
+      default:
+        return sorted;
+    }
+  }, [socialMedia, socialSortBy, getFileScore]);
 
   return (
     <div className="space-y-6">
@@ -241,13 +259,17 @@ export default function MediaTab({ projectId, artistId }) {
           </div>
         </CardHeader>
         <CardContent>
-          {coverArt.length === 0 ? (
+          {isLoadingCover ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+            </div>
+          ) : coverArt.length === 0 ? (
             <div className="text-center py-12 text-zinc-500">
               No cover art uploaded yet
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {sortFiles(coverArt, coverSortBy).map((file) => {
+              {sortedCoverArt.map((file) => {
                 const counts = getVoteCounts(file);
                 const userVote = getUserVote(file, user);
                 return (
@@ -256,6 +278,7 @@ export default function MediaTab({ projectId, artistId }) {
                       <img
                         src={file.file_url}
                         alt={file.file_name}
+                        loading="lazy"
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -380,13 +403,17 @@ export default function MediaTab({ projectId, artistId }) {
             </label>
           </div>
 
-          {socialMedia.length === 0 ? (
+          {isLoadingSocial ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+            </div>
+          ) : socialMedia.length === 0 ? (
             <div className="text-center py-12 text-zinc-500">
               No social media content yet
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {sortFiles(socialMedia, socialSortBy).map((file) => {
+              {sortedSocialMedia.map((file) => {
                 const counts = getVoteCounts(file);
                 const userVote = getUserVote(file, user);
                 return (
@@ -396,12 +423,14 @@ export default function MediaTab({ projectId, artistId }) {
                         <img
                           src={file.file_url}
                           alt={file.file_name}
+                          loading="lazy"
                           className="w-full h-full object-cover"
                         />
                       ) : (
                         <video
                           src={file.file_url}
                           className="w-full h-full object-cover"
+                          preload="metadata"
                           controls
                         />
                       )}
