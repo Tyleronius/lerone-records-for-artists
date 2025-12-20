@@ -64,6 +64,7 @@ import { cn } from "@/lib/utils";
 import { createPageUrl } from "@/utils";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
+import GoogleCalendarSync from "@/components/calendar/GoogleCalendarSync";
 
 const EVENT_TYPES = ["REHEARSAL", "STUDIO", "SHOW", "MEETING", "VIRTUAL_MEETING", "CONTENT_DAY", "OTHER"];
 
@@ -486,6 +487,9 @@ export default function Calendar() {
           </Button>
         </div>
       </div>
+
+      {/* Google Calendar Sync */}
+      <GoogleCalendarSync user={user} />
 
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Calendar Grid */}
