@@ -2,6 +2,14 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 
 Deno.serve(async (req) => {
   try {
+    // Check for Base44 headers before initializing client
+    const appId = req.headers.get('Base44-App-Id');
+    if (!appId) {
+      return Response.json({ 
+        error: 'This endpoint must be called from the app. Please use the invite link from your email.' 
+      }, { status: 400 });
+    }
+
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
 
@@ -17,12 +25,9 @@ Deno.serve(async (req) => {
 
     console.log(`[AcceptInvite] User ${user.email} attempting to accept invite`);
 
-    // Fetch all invites and find matching token (case-insensitive search)
-    const allInvites = await base44.asServiceRole.entities.Invite.list();
-    const invite = allInvites.find(inv => 
-      inv.token?.toLowerCase() === token.toLowerCase() && 
-      inv.status === 'pending'
-    );
+    // Fetch invite by token
+    const invites = await base44.asServiceRole.entities.Invite.filter({ token });
+    const invite = invites.find(inv => inv.status === 'pending' || inv.status === 'email_sent');
 
     if (!invite) {
       console.log(`[AcceptInvite] Invalid or already accepted token`);
@@ -48,11 +53,12 @@ Deno.serve(async (req) => {
       }, { status: 400 });
     }
 
-    // Validate email match
-    if (user.email.toLowerCase() !== invite.invited_email.toLowerCase()) {
-      console.log(`[AcceptInvite] Email mismatch: ${user.email} vs ${invite.invited_email}`);
+    // Validate email match (use invite.email or invite.invited_email)
+    const invitedEmail = (invite.invited_email || invite.email).toLowerCase();
+    if (user.email.toLowerCase() !== invitedEmail) {
+      console.log(`[AcceptInvite] Email mismatch: ${user.email} vs ${invitedEmail}`);
       return Response.json({ 
-        error: `This invite is for ${invite.invited_email}. Please log in with that email.`,
+        error: `This invite is for ${invitedEmail}. Please log in with that email.`,
         requires_different_email: true
       }, { status: 403 });
     }

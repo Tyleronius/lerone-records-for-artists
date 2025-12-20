@@ -83,15 +83,18 @@ Deno.serve(async (req) => {
 
     // Check for existing pending invites
     const existingInvites = await base44.asServiceRole.entities.Invite.filter({
-      email: email,
-      artist_id: artist_id,
-      status: 'pending'
+      invited_email: email.toLowerCase(),
+      artist_id: artist_id
     });
+    
+    const pendingInvite = existingInvites.find(inv => 
+      inv.status === 'pending' || inv.status === 'email_sent'
+    );
 
-    if (existingInvites.length > 0) {
+    if (pendingInvite) {
       return Response.json({ 
         error: 'An invitation has already been sent to this email for this artist.',
-        invite: existingInvites[0]
+        invite: pendingInvite
       }, { status: 400 });
     }
 
@@ -124,9 +127,9 @@ Deno.serve(async (req) => {
     const artistData = await base44.asServiceRole.entities.Artist.filter({ id: artist_id });
     const artistName = artistData[0]?.stage_name || 'the team';
 
-    // Construct invite link (frontend route)
+    // Construct invite link (frontend page route)
     const baseUrl = new URL(req.url).origin;
-    const inviteLink = `${baseUrl}/accept-invite?token=${inviteToken}`;
+    const inviteLink = `${baseUrl}/#/AcceptInvite?token=${inviteToken}`;
 
     console.log("Invite link generated:", inviteLink);
 

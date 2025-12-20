@@ -20,9 +20,10 @@ export default function AcceptInvite() {
       const currentUser = await base44.auth.me();
       setUser(currentUser);
 
-      // Get token from URL
+      // Get token from URL (check both search and hash)
       const urlParams = new URLSearchParams(window.location.search);
-      const token = urlParams.get("token");
+      const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
+      const token = urlParams.get("token") || hashParams.get("token") || localStorage.getItem("pending_invite_token");
 
       if (!token) {
         setStatus("error");
@@ -41,14 +42,21 @@ export default function AcceptInvite() {
     } catch (error) {
       // User not logged in
       const urlParams = new URLSearchParams(window.location.search);
-      const token = urlParams.get("token");
+      const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
+      const token = urlParams.get("token") || hashParams.get("token");
       
       if (token) {
         localStorage.setItem("pending_invite_token", token);
         setStatus("login_required");
       } else {
-        setStatus("error");
-        setMessage("Invalid invite link");
+        // Check localStorage for stored token
+        const storedToken = localStorage.getItem("pending_invite_token");
+        if (storedToken) {
+          setStatus("login_required");
+        } else {
+          setStatus("error");
+          setMessage("Invalid invite link - no token provided");
+        }
       }
     }
   };
