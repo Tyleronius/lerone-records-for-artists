@@ -574,65 +574,61 @@ export default function MediaTab({ projectId, artistId }) {
       </Card>
 
       {/* Fullscreen Dialog */}
-      <Dialog open={!!fullscreenFile} onOpenChange={(open) => !open && setFullscreenFile(null)}>
-        <DialogContent className="bg-black border-none text-white max-w-[95vw] max-h-[95vh] w-full h-full p-0">
-          {fullscreenFile && (
-            <div className="relative w-full h-full flex items-center justify-center">
-              <button
-                onClick={() => setFullscreenFile(null)}
-                className="absolute top-4 right-4 z-50 text-white/70 hover:text-white text-xl font-bold w-10 h-10 flex items-center justify-center bg-black/50 rounded-full"
-              >
-                ×
-              </button>
-              {fullscreenFile.file_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-                <img
-                  src={fullscreenFile.file_url}
-                  alt={fullscreenFile.file_name}
-                  className="max-w-full max-h-full object-contain"
-                />
-              ) : (
-                <video
-                  src={fullscreenFile.file_url}
-                  className="max-w-full max-h-full object-contain"
-                  controls
-                  autoPlay
-                />
-              )}
-              {fullscreenCollection.length > 1 && (
-                <>
-                  <button
-                    onClick={() => {
-                      const currentIndex = fullscreenCollection.findIndex(f => f.id === fullscreenFile.id);
-                      if (currentIndex > 0) {
-                        setFullscreenFile(fullscreenCollection[currentIndex - 1]);
-                      }
-                    }}
-                    disabled={fullscreenCollection.findIndex(f => f.id === fullscreenFile.id) === 0}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white text-4xl font-bold w-12 h-12 flex items-center justify-center bg-black/50 rounded-full disabled:opacity-30"
-                  >
-                    ‹
-                  </button>
-                  <button
-                    onClick={() => {
-                      const currentIndex = fullscreenCollection.findIndex(f => f.id === fullscreenFile.id);
-                      if (currentIndex < fullscreenCollection.length - 1) {
-                        setFullscreenFile(fullscreenCollection[currentIndex + 1]);
-                      }
-                    }}
-                    disabled={fullscreenCollection.findIndex(f => f.id === fullscreenFile.id) === fullscreenCollection.length - 1}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white text-4xl font-bold w-12 h-12 flex items-center justify-center bg-black/50 rounded-full disabled:opacity-30"
-                  >
-                    ›
-                  </button>
-                </>
-              )}
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/70 px-4 py-2 rounded-full text-sm">
-                {fullscreenCollection.findIndex(f => f.id === fullscreenFile.id) + 1} / {fullscreenCollection.length}
-              </div>
-            </div>
+      {fullscreenFile && (
+        <div className="fixed inset-0 z-[9999] bg-black flex items-center justify-center">
+          <button
+            onClick={() => setFullscreenFile(null)}
+            className="absolute top-4 right-4 z-50 text-white/70 hover:text-white text-xl font-bold w-10 h-10 flex items-center justify-center bg-black/50 rounded-full"
+          >
+            ×
+          </button>
+          {fullscreenFile.file_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
+            <img
+              src={fullscreenFile.file_url}
+              alt={fullscreenFile.file_name}
+              className="w-full h-full object-contain"
+            />
+          ) : (
+            <video
+              src={fullscreenFile.file_url}
+              className="w-full h-full object-contain"
+              controls
+              autoPlay
+            />
           )}
-        </DialogContent>
-      </Dialog>
+          {fullscreenCollection.length > 1 && (
+            <>
+              <button
+                onClick={() => {
+                  const currentIndex = fullscreenCollection.findIndex(f => f.id === fullscreenFile.id);
+                  if (currentIndex > 0) {
+                    setFullscreenFile(fullscreenCollection[currentIndex - 1]);
+                  }
+                }}
+                disabled={fullscreenCollection.findIndex(f => f.id === fullscreenFile.id) === 0}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white text-4xl font-bold w-12 h-12 flex items-center justify-center bg-black/50 rounded-full disabled:opacity-30"
+              >
+                ‹
+              </button>
+              <button
+                onClick={() => {
+                  const currentIndex = fullscreenCollection.findIndex(f => f.id === fullscreenFile.id);
+                  if (currentIndex < fullscreenCollection.length - 1) {
+                    setFullscreenFile(fullscreenCollection[currentIndex + 1]);
+                  }
+                }}
+                disabled={fullscreenCollection.findIndex(f => f.id === fullscreenFile.id) === fullscreenCollection.length - 1}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white text-4xl font-bold w-12 h-12 flex items-center justify-center bg-black/50 rounded-full disabled:opacity-30"
+              >
+                ›
+              </button>
+            </>
+          )}
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/70 px-4 py-2 rounded-full text-sm">
+            {fullscreenCollection.findIndex(f => f.id === fullscreenFile.id) + 1} / {fullscreenCollection.length}
+          </div>
+        </div>
+      )}
 
       {/* Comment Dialog */}
       <Dialog open={!!commentingFile} onOpenChange={(open) => !open && setCommentingFile(null)}>
