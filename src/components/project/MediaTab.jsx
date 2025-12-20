@@ -5,15 +5,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Upload, Loader2, ThumbsUp, ThumbsDown, ExternalLink, Trash2 } from "lucide-react";
+import { Upload, Loader2, ThumbsUp, ThumbsDown, ExternalLink, Trash2, MessageSquare, ArrowUpDown } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import CommentSection from "@/components/CommentSection";
 
 export default function MediaTab({ projectId, artistId }) {
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isUploadingSocial, setIsUploadingSocial] = useState(false);
   const [socialCaption, setSocialCaption] = useState("");
   const [user, setUser] = useState(null);
+  const [coverSortBy, setCoverSortBy] = useState("popular");
+  const [socialSortBy, setSocialSortBy] = useState("popular");
+  const [commentingFile, setCommentingFile] = useState(null);
 
   const queryClient = useQueryClient();
 
@@ -169,38 +176,68 @@ export default function MediaTab({ projectId, artistId }) {
     return (counts.doubleThumbsUp * 2) + counts.thumbsUp - counts.thumbsDown;
   };
 
+  const sortFiles = (files, sortBy) => {
+    const sorted = [...files];
+    switch (sortBy) {
+      case "popular":
+        return sorted.sort((a, b) => getFileScore(b) - getFileScore(a));
+      case "newest":
+        return sorted.sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+      case "oldest":
+        return sorted.sort((a, b) => new Date(a.created_date) - new Date(b.created_date));
+      case "name":
+        return sorted.sort((a, b) => a.file_name.localeCompare(b.file_name));
+      default:
+        return sorted;
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Cover Art Section */}
       <Card className="bg-zinc-900/50 border-zinc-800">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-3">
             <CardTitle className="text-lg text-white">Cover Art</CardTitle>
-            <label>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleCoverUpload}
-                className="hidden"
-              />
-              <Button
-                type="button"
-                size="sm"
-                className="bg-amber-500 hover:bg-amber-600 text-black"
-                disabled={isUploadingCover}
-                asChild
-              >
-                <span>
-                  {isUploadingCover ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : (
-                    <Upload className="h-4 w-4 mr-2" />
-                  )}
-                  Upload Cover
-                </span>
-              </Button>
-            </label>
+            <div className="flex items-center gap-2">
+              <Select value={coverSortBy} onValueChange={setCoverSortBy}>
+                <SelectTrigger className="w-40 bg-zinc-800 border-zinc-700 text-white">
+                  <ArrowUpDown className="h-4 w-4 mr-2" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-zinc-900 border-zinc-800">
+                  <SelectItem value="popular" className="text-zinc-300">Most Popular</SelectItem>
+                  <SelectItem value="newest" className="text-zinc-300">Newest First</SelectItem>
+                  <SelectItem value="oldest" className="text-zinc-300">Oldest First</SelectItem>
+                  <SelectItem value="name" className="text-zinc-300">Name (A-Z)</SelectItem>
+                </SelectContent>
+              </Select>
+              <label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleCoverUpload}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  className="bg-amber-500 hover:bg-amber-600 text-black"
+                  disabled={isUploadingCover}
+                  asChild
+                >
+                  <span>
+                    {isUploadingCover ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <Upload className="h-4 w-4 mr-2" />
+                    )}
+                    Upload
+                  </span>
+                </Button>
+              </label>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -210,7 +247,7 @@ export default function MediaTab({ projectId, artistId }) {
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[...coverArt].sort((a, b) => getFileScore(b) - getFileScore(a)).map((file) => {
+              {sortFiles(coverArt, coverSortBy).map((file) => {
                 const counts = getVoteCounts(file);
                 const userVote = getUserVote(file, user);
                 return (
@@ -222,7 +259,15 @@ export default function MediaTab({ projectId, artistId }) {
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                      <Button
+                        size="icon"
+                        variant="secondary"
+                        onClick={() => setCommentingFile(file)}
+                        className="h-7 w-7 bg-zinc-900/90 hover:bg-zinc-800"
+                      >
+                        <MessageSquare className="h-3 w-3" />
+                      </Button>
                       <Button
                         size="icon"
                         variant="secondary"
@@ -285,8 +330,20 @@ export default function MediaTab({ projectId, artistId }) {
       {/* Social Media Section */}
       <Card className="bg-zinc-900/50 border-zinc-800">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-3">
             <CardTitle className="text-lg text-white">Social Media Content</CardTitle>
+            <Select value={socialSortBy} onValueChange={setSocialSortBy}>
+              <SelectTrigger className="w-40 bg-zinc-800 border-zinc-700 text-white">
+                <ArrowUpDown className="h-4 w-4 mr-2" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-zinc-900 border-zinc-800">
+                <SelectItem value="popular" className="text-zinc-300">Most Popular</SelectItem>
+                <SelectItem value="newest" className="text-zinc-300">Newest First</SelectItem>
+                <SelectItem value="oldest" className="text-zinc-300">Oldest First</SelectItem>
+                <SelectItem value="name" className="text-zinc-300">Name (A-Z)</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -329,7 +386,7 @@ export default function MediaTab({ projectId, artistId }) {
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[...socialMedia].sort((a, b) => getFileScore(b) - getFileScore(a)).map((file) => {
+              {sortFiles(socialMedia, socialSortBy).map((file) => {
                 const counts = getVoteCounts(file);
                 const userVote = getUserVote(file, user);
                 return (
@@ -350,6 +407,14 @@ export default function MediaTab({ projectId, artistId }) {
                       )}
                     </div>
                     <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                      <Button
+                        size="icon"
+                        variant="secondary"
+                        onClick={() => setCommentingFile(file)}
+                        className="h-7 w-7 bg-zinc-900/90 hover:bg-zinc-800"
+                      >
+                        <MessageSquare className="h-3 w-3" />
+                      </Button>
                       <a href={file.file_url} target="_blank" rel="noopener noreferrer">
                         <Button
                           size="icon"
@@ -419,6 +484,43 @@ export default function MediaTab({ projectId, artistId }) {
           )}
         </CardContent>
       </Card>
+
+      {/* Comment Dialog */}
+      <Dialog open={!!commentingFile} onOpenChange={(open) => !open && setCommentingFile(null)}>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-2xl max-h-[90vh] flex flex-col">
+          <DialogHeader className="flex-shrink-0">
+            <DialogTitle>Comments - {commentingFile?.file_name}</DialogTitle>
+          </DialogHeader>
+          {commentingFile && (
+            <div className="flex-1 overflow-hidden flex flex-col">
+              <div className="flex-shrink-0 mb-4">
+                <div className="aspect-video w-full overflow-hidden rounded-lg border border-zinc-700">
+                  {commentingFile.file_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
+                    <img
+                      src={commentingFile.file_url}
+                      alt={commentingFile.file_name}
+                      className="w-full h-full object-contain bg-zinc-950"
+                    />
+                  ) : (
+                    <video
+                      src={commentingFile.file_url}
+                      className="w-full h-full object-contain bg-zinc-950"
+                      controls
+                    />
+                  )}
+                </div>
+              </div>
+              <div className="flex-1 overflow-hidden">
+                <CommentSection
+                  entityType="FileAsset"
+                  entityId={commentingFile.id}
+                  projectId={projectId}
+                />
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
