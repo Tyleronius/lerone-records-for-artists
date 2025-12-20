@@ -50,6 +50,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export default function Messages() {
   const [user, setUser] = useState(null);
@@ -295,6 +296,7 @@ export default function Messages() {
 
         refetchMessages();
         queryClient.invalidateQueries({ queryKey: ["tasks"] });
+        toast.success(`Extracted ${response.tasks?.length || 0} tasks`);
       } else {
         await base44.entities.ChatMessage.create({
           thread_id: selectedThread.id,
@@ -306,6 +308,7 @@ export default function Messages() {
       }
     } catch (error) {
       console.error("Error extracting tasks:", error);
+      toast.error("Failed to extract tasks");
     } finally {
       setIsExtracting(false);
     }
