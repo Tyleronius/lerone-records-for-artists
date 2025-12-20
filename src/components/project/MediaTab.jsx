@@ -16,7 +16,6 @@ import CommentSection from "@/components/CommentSection";
 export default function MediaTab({ projectId, artistId }) {
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isUploadingSocial, setIsUploadingSocial] = useState(false);
-  const [socialCaption, setSocialCaption] = useState("");
   const [user, setUser] = useState(null);
   const [coverSortBy, setCoverSortBy] = useState("popular");
   const [socialSortBy, setSocialSortBy] = useState("popular");
@@ -149,11 +148,9 @@ export default function MediaTab({ projectId, artistId }) {
           file_url,
           file_name: file.name,
           file_size: file.size,
-          notes: socialCaption,
           votes: []
         });
       }
-      setSocialCaption("");
       toast.success("Social media uploaded!");
     } catch (error) {
       toast.error("Failed to upload");
@@ -422,13 +419,7 @@ export default function MediaTab({ projectId, artistId }) {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex gap-2">
-            <Input
-              placeholder="Add caption or note..."
-              value={socialCaption}
-              onChange={(e) => setSocialCaption(e.target.value)}
-              className="bg-zinc-800 border-zinc-700 text-white"
-            />
+          <div className="flex justify-end">
             <label>
               <input
                 type="file"
@@ -446,10 +437,11 @@ export default function MediaTab({ projectId, artistId }) {
               >
                 <span>
                   {isUploadingSocial ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   ) : (
-                    <Upload className="h-4 w-4" />
+                    <Upload className="h-4 w-4 mr-2" />
                   )}
+                  Upload
                 </span>
               </Button>
             </label>
