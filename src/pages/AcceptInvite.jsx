@@ -20,15 +20,25 @@ export default function AcceptInvite() {
       const currentUser = await base44.auth.me();
       setUser(currentUser);
 
-      // Get token from URL (check both search and hash)
-      const urlParams = new URLSearchParams(window.location.search);
+      // Get token from URL (check both hash and search params)
       const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
-      const token = urlParams.get("token") || hashParams.get("token") || localStorage.getItem("pending_invite_token");
+      const urlParams = new URLSearchParams(window.location.search);
+      let token = hashParams.get("token") || urlParams.get("token");
+      
+      // If no token in URL, check localStorage (user may be returning from login)
+      if (!token) {
+        token = localStorage.getItem("pending_invite_token");
+      }
 
       if (!token) {
         setStatus("error");
         setMessage("Invalid invite link - no token provided");
         return;
+      }
+      
+      // Store token in case we need to redirect to login
+      if (!currentUser) {
+        localStorage.setItem("pending_invite_token", token);
       }
 
       // If logged in, process the invite
@@ -40,23 +50,17 @@ export default function AcceptInvite() {
         setStatus("login_required");
       }
     } catch (error) {
-      // User not logged in
-      const urlParams = new URLSearchParams(window.location.search);
+      // User not logged in - extract token and store it
       const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
-      const token = urlParams.get("token") || hashParams.get("token");
+      const urlParams = new URLSearchParams(window.location.search);
+      const token = hashParams.get("token") || urlParams.get("token") || localStorage.getItem("pending_invite_token");
       
       if (token) {
         localStorage.setItem("pending_invite_token", token);
         setStatus("login_required");
       } else {
-        // Check localStorage for stored token
-        const storedToken = localStorage.getItem("pending_invite_token");
-        if (storedToken) {
-          setStatus("login_required");
-        } else {
-          setStatus("error");
-          setMessage("Invalid invite link - no token provided");
-        }
+        setStatus("error");
+        setMessage("Invalid invite link - no token provided");
       }
     }
   };
@@ -101,18 +105,31 @@ export default function AcceptInvite() {
   };
 
   const handleLogin = () => {
-    // Redirect to login, it will come back here after login
+    // Ensure token is stored before redirecting to login
+    const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = hashParams.get("token") || urlParams.get("token");
+    
+    if (token) {
+      localStorage.setItem("pending_invite_token", token);
+    }
+    
+    // Redirect to login - will return to this page after
     base44.auth.redirectToLogin(window.location.href);
   };
 
   const handleRetry = async () => {
+    const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
     const urlParams = new URLSearchParams(window.location.search);
-    const token = urlParams.get("token") || localStorage.getItem("pending_invite_token");
+    const token = hashParams.get("token") || urlParams.get("token") || localStorage.getItem("pending_invite_token");
     
     if (token && user) {
       await processInvite(token);
-    } else {
+    } else if (token && !user) {
       setStatus("login_required");
+    } else {
+      setStatus("error");
+      setMessage("No valid token found. Please use the link from your email.");
     }
   };
 

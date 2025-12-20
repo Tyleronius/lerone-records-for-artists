@@ -32,16 +32,16 @@ Deno.serve(async (req) => {
     if (!invite) {
       console.log(`[AcceptInvite] Invalid or already accepted token`);
       return Response.json({ 
-        error: 'Invalid or expired invite link' 
+        error: 'Invalid or expired invite link. It may have already been used.' 
       }, { status: 404 });
     }
 
     // Check expiration
     if (invite.expires_at && new Date(invite.expires_at) < new Date()) {
-      console.log(`[AcceptInvite] Expired invite for ${invite.invited_email}`);
+      console.log(`[AcceptInvite] Expired invite for ${invite.invited_email || invite.email}`);
       await base44.asServiceRole.entities.Invite.update(invite.id, { status: 'expired' });
       return Response.json({ 
-        error: 'This invite has expired' 
+        error: 'This invite has expired. Please request a new invitation.' 
       }, { status: 400 });
     }
 
@@ -102,10 +102,23 @@ Deno.serve(async (req) => {
 
     console.log(`[AcceptInvite] Successfully added ${user.email} to artist ${invite.artist_id}`);
 
+    // Create notification for the inviter
+    try {
+      await base44.asServiceRole.entities.Notification.create({
+        user_id: invite.inviter_id,
+        title: "Team Invite Accepted",
+        message: `${user.full_name || user.email} accepted your invitation`,
+        type: "general",
+        is_read: false
+      });
+    } catch (notifError) {
+      console.log("[AcceptInvite] Failed to create notification:", notifError);
+    }
+
     return Response.json({
       success: true,
       artist_id: invite.artist_id,
-      message: 'Invite accepted successfully'
+      message: 'Welcome to the team! You now have access to all projects and resources.'
     });
 
   } catch (error) {
