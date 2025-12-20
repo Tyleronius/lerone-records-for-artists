@@ -20,6 +20,7 @@ export default function MediaTab({ projectId, artistId }) {
   const [user, setUser] = useState(null);
   const [coverSortBy, setCoverSortBy] = useState("popular");
   const [socialSortBy, setSocialSortBy] = useState("popular");
+  const [socialFilterBy, setSocialFilterBy] = useState("all");
   const [commentingFile, setCommentingFile] = useState(null);
 
   const queryClient = useQueryClient();
@@ -194,21 +195,29 @@ export default function MediaTab({ projectId, artistId }) {
     }
   }, [coverArt, coverSortBy, getFileScore]);
 
-  const sortedSocialMedia = useMemo(() => {
-    const sorted = [...socialMedia];
+  const filteredAndSortedSocialMedia = useMemo(() => {
+    // Filter by type
+    let filtered = [...socialMedia];
+    if (socialFilterBy === "photos") {
+      filtered = filtered.filter(f => f.file_url.match(/\.(jpg|jpeg|png|gif|webp)$/i));
+    } else if (socialFilterBy === "videos") {
+      filtered = filtered.filter(f => !f.file_url.match(/\.(jpg|jpeg|png|gif|webp)$/i));
+    }
+    
+    // Sort
     switch (socialSortBy) {
       case "popular":
-        return sorted.sort((a, b) => getFileScore(b) - getFileScore(a));
+        return filtered.sort((a, b) => getFileScore(b) - getFileScore(a));
       case "newest":
-        return sorted.sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+        return filtered.sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
       case "oldest":
-        return sorted.sort((a, b) => new Date(a.created_date) - new Date(b.created_date));
+        return filtered.sort((a, b) => new Date(a.created_date) - new Date(b.created_date));
       case "name":
-        return sorted.sort((a, b) => a.file_name.localeCompare(b.file_name));
+        return filtered.sort((a, b) => a.file_name.localeCompare(b.file_name));
       default:
-        return sorted;
+        return filtered;
     }
-  }, [socialMedia, socialSortBy, getFileScore]);
+  }, [socialMedia, socialSortBy, socialFilterBy, getFileScore]);
 
   return (
     <div className="space-y-6">
@@ -355,18 +364,30 @@ export default function MediaTab({ projectId, artistId }) {
         <CardHeader>
           <div className="flex items-center justify-between flex-wrap gap-3">
             <CardTitle className="text-lg text-white">Social Media Content</CardTitle>
-            <Select value={socialSortBy} onValueChange={setSocialSortBy}>
-              <SelectTrigger className="w-40 bg-zinc-800 border-zinc-700 text-white">
-                <ArrowUpDown className="h-4 w-4 mr-2" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-zinc-900 border-zinc-800">
-                <SelectItem value="popular" className="text-zinc-300">Most Popular</SelectItem>
-                <SelectItem value="newest" className="text-zinc-300">Newest First</SelectItem>
-                <SelectItem value="oldest" className="text-zinc-300">Oldest First</SelectItem>
-                <SelectItem value="name" className="text-zinc-300">Name (A-Z)</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="flex items-center gap-2">
+              <Select value={socialFilterBy} onValueChange={setSocialFilterBy}>
+                <SelectTrigger className="w-32 bg-zinc-800 border-zinc-700 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-zinc-900 border-zinc-800">
+                  <SelectItem value="all" className="text-zinc-300">All</SelectItem>
+                  <SelectItem value="photos" className="text-zinc-300">Photos</SelectItem>
+                  <SelectItem value="videos" className="text-zinc-300">Videos</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={socialSortBy} onValueChange={setSocialSortBy}>
+                <SelectTrigger className="w-40 bg-zinc-800 border-zinc-700 text-white">
+                  <ArrowUpDown className="h-4 w-4 mr-2" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-zinc-900 border-zinc-800">
+                  <SelectItem value="popular" className="text-zinc-300">Most Popular</SelectItem>
+                  <SelectItem value="newest" className="text-zinc-300">Newest First</SelectItem>
+                  <SelectItem value="oldest" className="text-zinc-300">Oldest First</SelectItem>
+                  <SelectItem value="name" className="text-zinc-300">Name (A-Z)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -413,7 +434,7 @@ export default function MediaTab({ projectId, artistId }) {
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {sortedSocialMedia.map((file) => {
+              {filteredAndSortedSocialMedia.map((file) => {
                 const counts = getVoteCounts(file);
                 const userVote = getUserVote(file, user);
                 return (
