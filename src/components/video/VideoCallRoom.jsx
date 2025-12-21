@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Video, VideoOff, Mic, MicOff, PhoneOff, Monitor, Users, Settings, MessageSquare, Send, Hand, UserCog, UserCheck, Shield, Clock, Circle, Square } from "lucide-react";
+import { Video, VideoOff, Mic, MicOff, PhoneOff, Monitor, Users, Settings, MessageSquare, Send, Hand, UserCog, UserCheck, Shield, Clock, Circle, Square, Bot, Sparkles, CheckCircle, Lightbulb } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -37,6 +37,16 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingBlob, setRecordingBlob] = useState(null);
   const [videoCallRecord, setVideoCallRecord] = useState(null);
+  const [aiAssistantEnabled, setAiAssistantEnabled] = useState(false);
+  const [showAiPanel, setShowAiPanel] = useState(false);
+  const [transcript, setTranscript] = useState("");
+  const [aiInsights, setAiInsights] = useState({
+    summary: "",
+    actionItems: [],
+    keyPoints: [],
+    suggestions: []
+  });
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   
   const localVideoRef = useRef(null);
   const screenPreviewRef = useRef(null);
@@ -45,6 +55,9 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
   const chatEndRef = useRef(null);
   const mediaRecorder = useRef(null);
   const recordedChunks = useRef([]);
+  const recognition = useRef(null);
+  const analysisInterval = useRef(null);
+  const aiPanelEndRef = useRef(null);
 
   useEffect(() => {
     initializeMedia();
@@ -96,6 +109,10 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
   }, [chatMessages]);
 
   useEffect(() => {
+    aiPanelEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [aiInsights]);
+
+  useEffect(() => {
     // Re-initialize audio with noise suppression settings
     if (stream) {
       const audioTrack = stream.getAudioTracks()[0];
@@ -121,6 +138,14 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
       screenStream.getTracks().forEach(track => track.stop());
     }
     Object.values(peerConnections.current).forEach(pc => pc.close());
+    
+    // Stop AI assistant
+    if (recognition.current) {
+      recognition.current.stop();
+    }
+    if (analysisInterval.current) {
+      clearInterval(analysisInterval.current);
+    }
   };
 
   const toggleVideo = () => {
@@ -451,6 +476,151 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
     }
   };
 
+  // AI Assistant Functions
+  const startAiAssistant = () => {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      toast.error("Speech recognition not supported in this browser");
+      return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition.current = new SpeechRecognition();
+    recognition.current.continuous = true;
+    recognition.current.interimResults = true;
+    recognition.current.lang = 'en-US';
+
+    recognition.current.onresult = (event) => {
+      let interimTranscript = '';
+      let finalTranscript = '';
+
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript + ' ';
+        } else {
+          interimTranscript += transcript;
+        }
+      }
+
+      if (finalTranscript) {
+        setTranscript(prev => prev + finalTranscript);
+      }
+    };
+
+    recognition.current.onerror = (event) => {
+      console.error('Speech recognition error:', event.error);
+      if (event.error === 'no-speech') {
+        // Silently restart
+        recognition.current.start();
+      }
+    };
+
+    recognition.current.onend = () => {
+      if (aiAssistantEnabled) {
+        recognition.current.start();
+      }
+    };
+
+    recognition.current.start();
+    setAiAssistantEnabled(true);
+    setShowAiPanel(true);
+    addSystemMessage("🤖 AI Meeting Assistant activated");
+    toast.success("AI Assistant started");
+
+    // Start periodic analysis
+    analysisInterval.current = setInterval(() => {
+      analyzeTranscript();
+    }, 30000); // Analyze every 30 seconds
+  };
+
+  const stopAiAssistant = async () => {
+    if (recognition.current) {
+      recognition.current.stop();
+    }
+    if (analysisInterval.current) {
+      clearInterval(analysisInterval.current);
+    }
+
+    // Final analysis
+    if (transcript) {
+      await analyzeTranscript(true);
+    }
+
+    setAiAssistantEnabled(false);
+    addSystemMessage("AI Meeting Assistant deactivated");
+    toast.success("AI Assistant stopped");
+  };
+
+  const analyzeTranscript = async (isFinal = false) => {
+    if (!transcript || isAnalyzing) return;
+
+    setIsAnalyzing(true);
+    try {
+      const response = await base44.integrations.Core.InvokeLLM({
+        prompt: `Analyze this ongoing meeting transcript and provide insights:
+
+"${transcript}"
+
+Provide:
+1. A brief summary of what has been discussed so far (2-3 sentences)
+2. Key discussion points (list up to 5)
+3. Action items mentioned (with person if specified)
+4. Suggestions for improving meeting engagement or productivity
+
+${isFinal ? 'This is the final transcript. Provide a comprehensive summary.' : 'This is an interim update. Focus on recent developments.'}`,
+        response_json_schema: {
+          type: "object",
+          properties: {
+            summary: { type: "string" },
+            keyPoints: {
+              type: "array",
+              items: { type: "string" }
+            },
+            actionItems: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  task: { type: "string" },
+                  assignedTo: { type: "string" }
+                }
+              }
+            },
+            suggestions: {
+              type: "array",
+              items: { type: "string" }
+            }
+          }
+        }
+      });
+
+      setAiInsights({
+        summary: response.summary || "",
+        keyPoints: response.keyPoints || [],
+        actionItems: response.actionItems || [],
+        suggestions: response.suggestions || []
+      });
+
+      // If final analysis, save to VideoCall record
+      if (isFinal && videoCallRecord) {
+        await base44.entities.VideoCall.update(videoCallRecord.id, {
+          meeting_summary: {
+            overview: response.summary,
+            key_points: response.keyPoints,
+            action_items: response.actionItems,
+            decisions: [],
+            follow_up: [],
+            next_steps: response.suggestions
+          }
+        });
+      }
+    } catch (error) {
+      console.error("Error analyzing transcript:", error);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   useEffect(() => {
     // Add call started message
     addSystemMessage("Call started");
@@ -458,6 +628,10 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
       // Stop recording if active
       if (isRecording) {
         stopRecording();
+      }
+      // Stop AI assistant if active
+      if (aiAssistantEnabled) {
+        stopAiAssistant();
       }
       // Add call ended message when component unmounts
       addSystemMessage("Call ended");
@@ -490,6 +664,32 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
               <Clock className="h-3 w-3 mr-1" />
               {lobbyParticipants.length} waiting
             </Badge>
+          )}
+          {isHost && (
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => aiAssistantEnabled ? stopAiAssistant() : startAiAssistant()}
+              className={cn(
+                "border-zinc-700 hover:text-white",
+                aiAssistantEnabled ? "text-purple-500 bg-purple-500/10" : "text-zinc-400"
+              )}
+            >
+              <Bot className="h-4 w-4" />
+            </Button>
+          )}
+          {aiAssistantEnabled && (
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setShowAiPanel(!showAiPanel)}
+              className={cn(
+                "border-zinc-700 hover:text-white",
+                showAiPanel ? "text-purple-500" : "text-zinc-400"
+              )}
+            >
+              <Sparkles className="h-4 w-4" />
+            </Button>
           )}
           <Button
             variant="outline"
@@ -527,7 +727,7 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Video Grid */}
-        <div className={cn("flex-1 p-4 overflow-auto", (isChatOpen || showParticipants) && "lg:mr-80")}>
+        <div className={cn("flex-1 p-4 overflow-auto", (isChatOpen || showParticipants || showAiPanel) && "lg:mr-80")}>
           <div className={cn(
             "grid gap-4 h-full",
             participants.length === 0 ? "grid-cols-1" : 
@@ -790,9 +990,122 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
           </div>
         )}
 
+        {/* AI Assistant Panel */}
+        {showAiPanel && aiAssistantEnabled && (
+          <div className="w-80 bg-zinc-900 border-l border-zinc-800 flex flex-col">
+            <div className="p-4 border-b border-zinc-800">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Bot className="h-5 w-5 text-purple-500" />
+                  <h3 className="font-medium text-white">AI Assistant</h3>
+                </div>
+                {isAnalyzing && (
+                  <Badge className="bg-purple-500/20 text-purple-400">
+                    Analyzing...
+                  </Badge>
+                )}
+              </div>
+            </div>
+            <ScrollArea className="flex-1 p-4">
+              <div className="space-y-4">
+                {/* Real-time Summary */}
+                {aiInsights.summary && (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-amber-500" />
+                      <h4 className="text-sm font-medium text-white">Summary</h4>
+                    </div>
+                    <p className="text-sm text-zinc-300 leading-relaxed">{aiInsights.summary}</p>
+                  </div>
+                )}
+
+                {/* Key Points */}
+                {aiInsights.keyPoints.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <MessageSquare className="h-4 w-4 text-blue-500" />
+                      <h4 className="text-sm font-medium text-white">Key Points</h4>
+                    </div>
+                    <ul className="space-y-1">
+                      {aiInsights.keyPoints.map((point, idx) => (
+                        <li key={idx} className="text-sm text-zinc-300 flex gap-2">
+                          <span className="text-blue-500">•</span>
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Action Items */}
+                {aiInsights.actionItems.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                      <h4 className="text-sm font-medium text-white">Action Items</h4>
+                    </div>
+                    <div className="space-y-2">
+                      {aiInsights.actionItems.map((item, idx) => (
+                        <div key={idx} className="bg-green-500/10 border border-green-500/30 rounded-lg p-2">
+                          <p className="text-sm text-zinc-300 font-medium">{item.task}</p>
+                          {item.assignedTo && (
+                            <p className="text-xs text-zinc-500 mt-1">→ {item.assignedTo}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Suggestions */}
+                {aiInsights.suggestions.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Lightbulb className="h-4 w-4 text-yellow-500" />
+                      <h4 className="text-sm font-medium text-white">Suggestions</h4>
+                    </div>
+                    <ul className="space-y-1">
+                      {aiInsights.suggestions.map((suggestion, idx) => (
+                        <li key={idx} className="text-sm text-zinc-300 flex gap-2">
+                          <span className="text-yellow-500">💡</span>
+                          <span>{suggestion}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Transcript Preview */}
+                {transcript && (
+                  <div className="space-y-2 border-t border-zinc-800 pt-4">
+                    <h4 className="text-sm font-medium text-white">Live Transcript</h4>
+                    <div className="bg-zinc-800/50 rounded-lg p-3 max-h-40 overflow-y-auto">
+                      <p className="text-xs text-zinc-400 leading-relaxed">
+                        {transcript.slice(-500)}
+                        {transcript.length > 500 && "..."}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {!aiInsights.summary && !isAnalyzing && (
+                  <div className="text-center py-8">
+                    <Bot className="h-12 w-12 text-zinc-700 mx-auto mb-3" />
+                    <p className="text-sm text-zinc-500">
+                      AI is listening... Analysis will appear shortly
+                    </p>
+                  </div>
+                )}
+
+                <div ref={aiPanelEndRef} />
+              </div>
+            </ScrollArea>
+          </div>
+        )}
+
         {/* Settings Panel */}
         {showSettings && (
-          <div className="absolute top-16 right-4 w-72 bg-zinc-900 border border-zinc-800 rounded-lg p-4 shadow-xl">
+          <div className="absolute top-16 right-4 w-72 bg-zinc-900 border border-zinc-800 rounded-lg p-4 shadow-xl z-20">
             <h3 className="font-medium text-white mb-4">Audio Settings</h3>
             <div className="space-y-4">
               <div className="flex items-center justify-between">
