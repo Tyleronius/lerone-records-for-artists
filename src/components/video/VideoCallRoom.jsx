@@ -357,9 +357,30 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
   // Recording Functions
   const startRecording = async () => {
     try {
-      if (!stream) return;
+      if (!stream) {
+        toast.error("No media stream available");
+        return;
+      }
+
+      // Ensure VideoCall record exists
+      if (!videoCallRecord) {
+        toast.error("Call record not found. Please wait and try again.");
+        return;
+      }
       
-      const options = { mimeType: 'video/webm;codecs=vp9' };
+      // Check browser support for recording
+      let options;
+      if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')) {
+        options = { mimeType: 'video/webm;codecs=vp9,opus' };
+      } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
+        options = { mimeType: 'video/webm;codecs=vp8,opus' };
+      } else if (MediaRecorder.isTypeSupported('video/webm')) {
+        options = { mimeType: 'video/webm' };
+      } else {
+        toast.error("Recording not supported in this browser");
+        return;
+      }
+      
       const recorder = new MediaRecorder(stream, options);
       
       recorder.ondataavailable = (event) => {
