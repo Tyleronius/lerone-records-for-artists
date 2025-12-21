@@ -840,31 +840,29 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
             <Hand className="h-5 w-5" />
           </Button>
 
-          {isHost && (
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={isRecording ? stopRecording : startRecording}
-              className={cn(
-                "h-12 px-6 rounded-full gap-2 font-semibold",
-                isRecording 
-                  ? "bg-red-500 hover:bg-red-600 border-red-500 text-white animate-pulse" 
-                  : "border-amber-500 text-amber-400 hover:bg-amber-500/10 hover:text-amber-300"
-              )}
-            >
-              {isRecording ? (
-                <>
-                  <Square className="h-5 w-5 fill-current" />
-                  Stop Recording
-                </>
-              ) : (
-                <>
-                  <Circle className="h-5 w-5" />
-                  Start Recording
-                </>
-              )}
-            </Button>
-          )}
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={isRecording ? stopRecording : startRecording}
+            className={cn(
+              "h-12 px-6 rounded-full gap-2 font-semibold",
+              isRecording 
+                ? "bg-red-500 hover:bg-red-600 border-red-500 text-white animate-pulse" 
+                : "border-amber-500 text-amber-400 hover:bg-amber-500/10 hover:text-amber-300"
+            )}
+          >
+            {isRecording ? (
+              <>
+                <Square className="h-5 w-5 fill-current" />
+                Stop Recording
+              </>
+            ) : (
+              <>
+                <Circle className="h-5 w-5" />
+                Start Recording
+              </>
+            )}
+          </Button>
 
           <Button
             onClick={handleLeave}
