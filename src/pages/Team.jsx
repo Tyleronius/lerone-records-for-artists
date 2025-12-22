@@ -84,7 +84,7 @@ export default function Team() {
       const accessibleBandIds = getAccessibleBandIds();
       if (accessibleBandIds === "all") return allArtists;
       if (!Array.isArray(accessibleBandIds)) return [];
-      return allArtists.filter(a => accessibleBandIds.includes(a.id));
+      return allArtists.filter(a => a.id && accessibleBandIds.includes(a.id));
     },
     enabled: !permissionsLoading && !!user,
   });
@@ -96,7 +96,7 @@ export default function Team() {
       const accessibleBandIds = getAccessibleBandIds();
       if (accessibleBandIds === "all") return allBandMembers;
       if (!Array.isArray(accessibleBandIds)) return [];
-      return allBandMembers.filter(bm => accessibleBandIds.includes(bm.band_id));
+      return allBandMembers.filter(bm => bm.band_id && accessibleBandIds.includes(bm.band_id));
     },
     enabled: !permissionsLoading && !!user,
   });
@@ -115,7 +115,7 @@ export default function Team() {
       const filtered = allInvites.filter(inv => inv.status === 'pending' || inv.status === 'email_sent' || inv.status === 'email_failed');
       if (isAdmin) return filtered;
       if (!Array.isArray(managedBandIds)) return [];
-      return filtered.filter(inv => managedBandIds.includes(inv.artist_id));
+      return filtered.filter(inv => inv.artist_id && managedBandIds.includes(inv.artist_id));
     },
     enabled: !permissionsLoading && canInviteUsers && !!user,
   });
@@ -224,6 +224,7 @@ export default function Team() {
   };
 
   const filteredMembers = bandMembers.filter((member) => {
+    if (!member.band_id) return false;
     if (!isAdmin && !isOwner && !canAccessBand(member.band_id)) return false;
     const matchesSearch = member.name?.toLowerCase().includes(search.toLowerCase()) ||
       member.instrument_role?.toLowerCase().includes(search.toLowerCase());
@@ -233,7 +234,7 @@ export default function Team() {
 
   // Group members by artist
   const membersByArtist = artists.reduce((acc, artist) => {
-    if (canAccessBand(artist.id)) {
+    if (artist.id && canAccessBand(artist.id)) {
       acc[artist.id] = bandMembers.filter(m => m.band_id === artist.id);
     }
     return acc;
