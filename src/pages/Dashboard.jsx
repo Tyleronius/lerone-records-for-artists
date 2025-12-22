@@ -18,42 +18,57 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { useAppContext } from "@/components/contexts/AppContext";
+import { usePermissions } from "@/components/contexts/PermissionsContext";
+import { base44 } from "@/api/base44Client";
 
 export default function Dashboard() {
-  const { user, isAdmin, userArtistIds } = useAppContext();
+  const { user } = useAppContext();
+  const { isAdmin, getAccessibleBandIds } = usePermissions();
 
   const { data: artists = [] } = useQuery({
-    queryKey: ["artists", userArtistIds],
+    queryKey: ["artists"],
     queryFn: async () => {
       const allArtists = await base44.entities.Artist.list();
-      return isAdmin ? allArtists : allArtists.filter(a => userArtistIds.includes(a.id));
+      const accessibleIds = getAccessibleBandIds();
+      if (accessibleIds === "all") return allArtists;
+      if (!Array.isArray(accessibleIds)) return [];
+      return allArtists.filter(a => accessibleIds.includes(a.id));
     },
     enabled: !!user,
   });
 
   const { data: projects = [] } = useQuery({
-    queryKey: ["projects", userArtistIds],
+    queryKey: ["projects"],
     queryFn: async () => {
       const allProjects = await base44.entities.Project.list("-created_date");
-      return isAdmin ? allProjects : allProjects.filter(p => userArtistIds.includes(p.artist_id));
+      const accessibleIds = getAccessibleBandIds();
+      if (accessibleIds === "all") return allProjects;
+      if (!Array.isArray(accessibleIds)) return [];
+      return allProjects.filter(p => accessibleIds.includes(p.artist_id));
     },
     enabled: !!user,
   });
 
   const { data: tasks = [] } = useQuery({
-    queryKey: ["tasks", userArtistIds],
+    queryKey: ["tasks"],
     queryFn: async () => {
       const allTasks = await base44.entities.Task.list("-created_date");
-      return isAdmin ? allTasks : allTasks.filter(t => userArtistIds.includes(t.artist_id));
+      const accessibleIds = getAccessibleBandIds();
+      if (accessibleIds === "all") return allTasks;
+      if (!Array.isArray(accessibleIds)) return [];
+      return allTasks.filter(t => accessibleIds.includes(t.artist_id));
     },
     enabled: !!user,
   });
 
   const { data: events = [] } = useQuery({
-    queryKey: ["events", userArtistIds],
+    queryKey: ["events"],
     queryFn: async () => {
       const allEvents = await base44.entities.CalendarEvent.list("start_datetime");
-      return isAdmin ? allEvents : allEvents.filter(e => userArtistIds.includes(e.artist_id));
+      const accessibleIds = getAccessibleBandIds();
+      if (accessibleIds === "all") return allEvents;
+      if (!Array.isArray(accessibleIds)) return [];
+      return allEvents.filter(e => accessibleIds.includes(e.artist_id));
     },
     enabled: !!user,
   });
