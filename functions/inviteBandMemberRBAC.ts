@@ -95,6 +95,7 @@ Deno.serve(async (req) => {
       email: email.toLowerCase(),
       invited_email: email.toLowerCase(),
       artist_id: bandId,
+      organization_id: organization.id,
       inviter_id: user.id,
       inviter_name: user.full_name || user.email,
       role: instrumentRole,
