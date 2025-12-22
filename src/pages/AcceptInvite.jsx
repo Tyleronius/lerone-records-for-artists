@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
+import { useAppContext } from "@/components/contexts/AppContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, CheckCircle2, XCircle, Mail, LogIn } from "lucide-react";
 import { createPageUrl } from "@/utils";
 
 export default function AcceptInvite() {
+  const { refreshUser } = useAppContext();
   const [status, setStatus] = useState("loading"); // loading, login_required, processing, success, error
   const [message, setMessage] = useState("");
   const [user, setUser] = useState(null);
@@ -78,6 +80,9 @@ export default function AcceptInvite() {
         
         // Clear stored token
         localStorage.removeItem("pending_invite_token");
+
+        // Refresh user context to load new permissions
+        await refreshUser();
 
         // Redirect after a short delay
         setTimeout(() => {
