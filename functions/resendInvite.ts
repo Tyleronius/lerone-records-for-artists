@@ -91,9 +91,13 @@ Deno.serve(async (req) => {
     // Get band member info if available
     let memberName = invite.email;
     if (invite.band_member_id) {
-      const bandMember = await base44.asServiceRole.entities.BandMember.get(invite.band_member_id);
-      if (bandMember) {
-        memberName = bandMember.name;
+      try {
+        const bandMember = await base44.asServiceRole.entities.BandMembership.get(invite.band_member_id);
+        if (bandMember && bandMember.name) {
+          memberName = bandMember.name;
+        }
+      } catch (e) {
+        console.log('Could not fetch band member:', e.message);
       }
     }
 
