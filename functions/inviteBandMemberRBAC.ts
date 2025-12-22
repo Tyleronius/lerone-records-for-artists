@@ -37,10 +37,23 @@ Deno.serve(async (req) => {
       }, { status: 400 });
     }
 
-    // Get organization
-    const organization = await base44.asServiceRole.entities.Organization.get(orgMembership.organization_id);
+    // Get organization - create default if none exists
+    let organization;
+    if (orgMembership?.organization_id) {
+      organization = await base44.asServiceRole.entities.Organization.get(orgMembership.organization_id);
+    }
+    
     if (!organization) {
-      return Response.json({ error: 'Organization not found' }, { status: 404 });
+      // Create default organization for built-in admins
+      const allOrgs = await base44.asServiceRole.entities.Organization.list();
+      if (allOrgs.length > 0) {
+        organization = allOrgs[0];
+      } else {
+        organization = await base44.asServiceRole.entities.Organization.create({
+          name: "Default Organization",
+          billing_enabled: false
+        });
+      }
     }
 
     // Get band details
