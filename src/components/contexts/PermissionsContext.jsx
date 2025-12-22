@@ -56,8 +56,9 @@ export const PermissionsProvider = ({ children, user }) => {
   };
 
   // Permission checks
-  const isOwner = orgMembership?.org_role === "Owner";
-  const isAdmin = orgMembership?.org_role === "Admin" || isOwner;
+  // Check both User.role (built-in) and OrganizationMembership.org_role
+  const isOwner = user?.role === "admin" || orgMembership?.org_role === "Owner";
+  const isAdmin = user?.role === "admin" || orgMembership?.org_role === "Admin" || isOwner;
   const isOrgManager = orgMembership?.org_role === "Manager";
   const isOrgMember = orgMembership?.org_role === "Member";
 
