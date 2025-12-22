@@ -9,70 +9,24 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { email, bandId, instrumentRole, name, orgRole, bandRole } = await req.json();
-
-    // Get the band first
-    const band = await base44.asServiceRole.entities.Artist.get(bandId);
-    if (!band) {
-      return Response.json({ error: 'Band not found' }, { status: 404 });
-    }
-
-    // Check if user has admin role (built-in User.role)
-    const isBuiltInAdmin = user.role === 'admin';
-
     // Check organization membership and role
     const orgMemberships = await base44.asServiceRole.entities.OrganizationMembership.filter({
       user_id: user.id,
       status: 'active'
     });
 
-    let canInvite = isBuiltInAdmin;
-    let organizationId = band.organization_id;
-
-    if (orgMemberships.length > 0) {
-      const orgMembership = orgMemberships[0];
-      if (!organizationId) organizationId = orgMembership.organization_id;
-      const isOrgAdmin = ['Owner', 'Admin'].includes(orgMembership.org_role);
-      
-      if (isOrgAdmin) {
-        canInvite = true;
-      }
+    if (orgMemberships.length === 0) {
+      return Response.json({ error: 'User not part of any organization' }, { status: 403 });
     }
 
-    // Check if user is Band Manager for this specific band
-    if (!canInvite) {
-      const userBandMemberships = await base44.asServiceRole.entities.BandMembership.filter({
-        user_id: user.id,
-        band_id: bandId,
-        status: 'active'
-      });
-      canInvite = userBandMemberships.some(bm => bm.band_role === 'Manager');
-      if (userBandMemberships.length > 0 && !organizationId) {
-        organizationId = userBandMemberships[0].organization_id;
-      }
-    }
-
-    // If still no permission, check if band has no organization (legacy) - allow anyone to invite
-    if (!canInvite && !band.organization_id) {
-      canInvite = true;
-      // Try to get any organization from user's memberships
-      if (orgMemberships.length > 0) {
-        organizationId = orgMemberships[0].organization_id;
-      }
-    }
+    const orgMembership = orgMemberships[0];
+    const canInvite = ['Owner', 'Admin'].includes(orgMembership.org_role);
 
     if (!canInvite) {
-      return Response.json({ 
-        error: 'Insufficient permissions to invite to this band',
-        debug: {
-          isBuiltInAdmin,
-          hasOrgMembership: orgMemberships.length > 0,
-          orgRole: orgMemberships[0]?.org_role,
-          userId: user.id,
-          bandId
-        }
-      }, { status: 403 });
+      return Response.json({ error: 'Only Owners and Admins can invite users' }, { status: 403 });
     }
+
+    const { email, bandId, instrumentRole, name, orgRole, bandRole } = await req.json();
 
     if (!email || !bandId || !instrumentRole || !name) {
       return Response.json({ 
@@ -80,15 +34,16 @@ Deno.serve(async (req) => {
       }, { status: 400 });
     }
 
-    // Get organization if we have an ID
-    let organization = null;
-    if (organizationId) {
-      organization = await base44.asServiceRole.entities.Organization.get(organizationId);
-    }
-    
-    // If no organization, create a default one for legacy support
+    // Get organization
+    const organization = await base44.asServiceRole.entities.Organization.get(orgMembership.organization_id);
     if (!organization) {
-      organization = { name: 'Default Organization', id: 'default' };
+      return Response.json({ error: 'Organization not found' }, { status: 404 });
+    }
+
+    // Get band details
+    const band = await base44.asServiceRole.entities.Artist.get(bandId);
+    if (!band) {
+      return Response.json({ error: 'Band not found' }, { status: 404 });
     }
 
     // Check if already exists
