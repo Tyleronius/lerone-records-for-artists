@@ -16,7 +16,11 @@ import {
   Music,
   Clock,
   RefreshCw,
-  X
+  X,
+  Building2,
+  Key,
+  Copy,
+  Send
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -65,6 +69,10 @@ export default function Team() {
   const [artistFilter, setArtistFilter] = useState("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
+  const [isOrgInviteOpen, setIsOrgInviteOpen] = useState(false);
+  const [orgInviteEmail, setOrgInviteEmail] = useState("");
+  const [orgInviteRole, setOrgInviteRole] = useState("Member");
+  const [generatedInviteUrl, setGeneratedInviteUrl] = useState("");
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -118,6 +126,18 @@ export default function Team() {
       return filtered.filter(inv => inv.artist_id && managedBandIds.includes(inv.artist_id));
     },
     enabled: !permissionsLoading && canInviteUsers && !!user,
+  });
+
+  const { data: orgMembership } = useQuery({
+    queryKey: ["orgMembership", user?.id],
+    queryFn: async () => {
+      const memberships = await base44.entities.OrganizationMembership.filter({
+        user_id: user.id,
+        status: "active"
+      });
+      return memberships[0];
+    },
+    enabled: !!user,
   });
 
   const isLoading = permissionsLoading || isLoadingArtists || isLoadingBandMembers || (canInviteUsers && isLoadingInvites);
@@ -181,6 +201,19 @@ export default function Team() {
     },
   });
 
+  const generateOrgInviteMutation = useMutation({
+    mutationFn: (data) => base44.functions.invoke('generateOrganizationInvite', data),
+    onSuccess: (response) => {
+      if (response.data.success) {
+        setGeneratedInviteUrl(response.data.invite_url);
+        toast.success('Organization invite created successfully!');
+      }
+    },
+    onError: (error) => {
+      toast.error("Failed to generate invite: " + (error.message || 'Unknown error'));
+    }
+  });
+
   useEffect(() => {
     if (artists.length > 0 && !formData.artist_id) {
       setFormData(prev => ({ ...prev, artist_id: artists[0].id }));
@@ -223,6 +256,27 @@ export default function Team() {
     }
   };
 
+  const handleGenerateOrgInvite = () => {
+    if (!orgInviteEmail) {
+      toast.error("Please enter an email address");
+      return;
+    }
+    if (!orgMembership?.organization_id) {
+      toast.error("Organization not found");
+      return;
+    }
+    generateOrgInviteMutation.mutate({
+      organization_id: orgMembership.organization_id,
+      email: orgInviteEmail,
+      org_role: orgInviteRole
+    });
+  };
+
+  const copyInviteUrl = () => {
+    navigator.clipboard.writeText(generatedInviteUrl);
+    toast.success("Invite link copied to clipboard!");
+  };
+
   const filteredMembers = bandMembers.filter((member) => {
     if (!member.band_id) return false;
     if (!isAdmin && !isOwner && !canAccessBand(member.band_id)) return false;
@@ -263,15 +317,27 @@ export default function Team() {
           <h1 className="text-3xl font-bold text-white tracking-tight">Team</h1>
           <p className="text-zinc-500 mt-1">Manage band members & collaborators</p>
         </div>
-        {(isAdmin || isOwner || canInviteUsers) && (
-          <Button
-            onClick={() => setIsCreateOpen(true)}
-            className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black font-semibold"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Add Member
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {(isOwner || isAdmin) && (
+            <Button
+              onClick={() => setIsOrgInviteOpen(true)}
+              variant="outline"
+              className="border-zinc-700 text-zinc-400 hover:text-white hover:bg-zinc-800"
+            >
+              <Building2 className="h-4 w-4 mr-2" />
+              Invite to Organization
+            </Button>
+          )}
+          {(isAdmin || isOwner || canInviteUsers) && (
+            <Button
+              onClick={() => setIsCreateOpen(true)}
+              className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black font-semibold"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Band Member
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Pending Invitations */}
@@ -711,6 +777,138 @@ export default function Team() {
             >
               {editingMember ? "Save Changes" : (inviteMutation.isPending ? "Adding & Sending Invite..." : "Add & Invite Member")}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Organization Invite Dialog */}
+      <Dialog open={isOrgInviteOpen} onOpenChange={(open) => {
+        if (!open) {
+          setIsOrgInviteOpen(false);
+          setOrgInviteEmail("");
+          setOrgInviteRole("Member");
+          setGeneratedInviteUrl("");
+        }
+      }}>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Building2 className="h-5 w-5 text-[#D4AF37]" />
+              Invite to Organization
+            </DialogTitle>
+            <p className="text-sm text-zinc-500">Send an invitation to join your organization</p>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            {!generatedInviteUrl ? (
+              <>
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">Email Address *</Label>
+                  <Input
+                    type="email"
+                    value={orgInviteEmail}
+                    onChange={(e) => setOrgInviteEmail(e.target.value)}
+                    placeholder="colleague@example.com"
+                    className="bg-zinc-800 border-zinc-700 text-white"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">Organization Role</Label>
+                  <Select value={orgInviteRole} onValueChange={setOrgInviteRole}>
+                    <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-zinc-800 border-zinc-700">
+                      <SelectItem value="Member" className="text-zinc-300">Member</SelectItem>
+                      {isOwner && (
+                        <>
+                          <SelectItem value="Manager" className="text-zinc-300">Manager</SelectItem>
+                          <SelectItem value="Admin" className="text-zinc-300">Admin</SelectItem>
+                        </>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-zinc-500">
+                    {orgInviteRole === "Member" && "Can view and collaborate on projects"}
+                    {orgInviteRole === "Manager" && "Can manage bands and invite members"}
+                    {orgInviteRole === "Admin" && "Full access to organization settings"}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-3">
+                <div className="p-4 bg-green-500/10 border border-green-500/30 rounded-lg">
+                  <div className="flex items-start gap-2">
+                    <Mail className="h-5 w-5 text-green-400 mt-0.5" />
+                    <div>
+                      <p className="text-sm text-green-400 font-medium">Invitation Sent!</p>
+                      <p className="text-xs text-zinc-400 mt-1">
+                        An email has been sent to {orgInviteEmail}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">Invite Link</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      value={generatedInviteUrl}
+                      readOnly
+                      className="bg-zinc-800 border-zinc-700 text-white text-xs"
+                    />
+                    <Button
+                      onClick={copyInviteUrl}
+                      variant="outline"
+                      size="icon"
+                      className="border-zinc-700 text-zinc-400 hover:text-white shrink-0"
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <p className="text-xs text-zinc-500">
+                    Share this link with the invitee if they didn't receive the email
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            {!generatedInviteUrl ? (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsOrgInviteOpen(false)}
+                  className="border-zinc-700 text-zinc-400 hover:text-white"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleGenerateOrgInvite}
+                  disabled={!orgInviteEmail || generateOrgInviteMutation.isPending}
+                  className="bg-[#D4AF37] hover:bg-[#C9A66C] text-black"
+                >
+                  {generateOrgInviteMutation.isPending ? (
+                    "Sending..."
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4 mr-2" />
+                      Send Invitation
+                    </>
+                  )}
+                </Button>
+              </>
+            ) : (
+              <Button
+                onClick={() => {
+                  setIsOrgInviteOpen(false);
+                  setOrgInviteEmail("");
+                  setOrgInviteRole("Member");
+                  setGeneratedInviteUrl("");
+                }}
+                className="w-full bg-[#D4AF37] hover:bg-[#C9A66C] text-black"
+              >
+                Done
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
