@@ -387,6 +387,11 @@ export default function Team() {
           <TabsTrigger value="byArtist" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
             By Artist
           </TabsTrigger>
+          {(isAdmin || isOwner) && (
+            <TabsTrigger value="permissions" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
+              Permissions
+            </TabsTrigger>
+          )}
         </TabsList>
 
         {/* Grid View */}
@@ -590,7 +595,15 @@ export default function Team() {
             );
           })}
         </TabsContent>
-      </Tabs>
+
+        {/* Permissions Management */}
+        {(isAdmin || isOwner) && (
+          <TabsContent value="permissions" className="mt-6 space-y-6">
+            <CustomRoleManager />
+            <PermissionAuditViewer />
+          </TabsContent>
+        )}
+        </Tabs>
 
       {/* Create/Edit Dialog */}
       <Dialog open={isCreateOpen || !!editingMember} onOpenChange={(open) => {
