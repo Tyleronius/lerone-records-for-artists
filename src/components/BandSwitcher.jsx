@@ -25,6 +25,7 @@ export default function BandSwitcher() {
   const accessibleArtists = React.useMemo(() => {
     const bandIds = getAccessibleBandIds();
     if (bandIds === "all") return allArtists;
+    if (!Array.isArray(bandIds)) return [];
     return allArtists.filter(artist => bandIds.includes(artist.id));
   }, [allArtists, getAccessibleBandIds]);
 

@@ -78,11 +78,13 @@ export const PermissionsProvider = ({ children, user }) => {
   };
 
   const getAccessibleBandIds = () => {
+    if (loading) return [];
     if (isAdmin) return "all";
     return bandMemberships.map(m => m.band_id);
   };
 
   const getManagedBandIds = () => {
+    if (loading) return [];
     if (isAdmin) return "all";
     return bandMemberships
       .filter(m => m.band_role === "Manager")

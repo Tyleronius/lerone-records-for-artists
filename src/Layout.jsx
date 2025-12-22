@@ -42,7 +42,7 @@ import AIAssistant from "@/components/AIAssistant";
 function LayoutContent({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, selectedArtist, setSelectedArtist, artists } = useAppContext();
-  const { isAdmin, canManageOrg, canCreateBands, isOwner, canAccessBilling, loading: permissionsLoading } = usePermissions();
+  const { isAdmin = false, canManageOrg = false, canCreateBands = false, isOwner = false, canAccessBilling = false, loading: permissionsLoading } = usePermissions() || {};
 
   const navigation = [
     { name: "Dashboard", icon: LayoutDashboard, page: "Dashboard" },
