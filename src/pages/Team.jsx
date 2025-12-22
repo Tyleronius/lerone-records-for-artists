@@ -11,7 +11,10 @@ import {
   Trash2,
   Mail,
   Phone,
-  Music
+  Music,
+  Clock,
+  RefreshCw,
+  X
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -75,6 +78,15 @@ export default function Team() {
     queryFn: () => base44.entities.User.list(),
   });
 
+  const { data: pendingInvites = [] } = useQuery({
+    queryKey: ["pendingInvites"],
+    queryFn: async () => {
+      const invites = await base44.entities.Invite.list("-created_date");
+      return invites.filter(inv => inv.status === 'pending' || inv.status === 'email_sent' || inv.status === 'email_failed');
+    },
+    enabled: user?.user_role === 'LABEL_ADMIN',
+  });
+
   const inviteMutation = useMutation({
     mutationFn: (data) => {
       // Only admins can add members
@@ -113,6 +125,25 @@ export default function Team() {
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.BandMember.delete(id),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bandMembers"] });
+    },
+  });
+
+  const resendInviteMutation = useMutation({
+    mutationFn: (inviteId) => base44.functions.invoke('resendInvite', { inviteId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["pendingInvites"] });
+      alert('Invitation resent successfully!');
+    },
+    onError: (error) => {
+      alert("Failed to resend invitation: " + (error.message || error.response?.data?.error || 'Unknown error'));
+    }
+  });
+
+  const cancelInviteMutation = useMutation({
+    mutationFn: (inviteId) => base44.entities.Invite.delete(inviteId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["pendingInvites"] });
       queryClient.invalidateQueries({ queryKey: ["bandMembers"] });
     },
   });
@@ -202,6 +233,84 @@ export default function Team() {
           </Button>
         )}
       </div>
+
+      {/* Pending Invitations */}
+      {user?.user_role === 'LABEL_ADMIN' && pendingInvites.length > 0 && (
+        <Card className="bg-zinc-900/50 border-zinc-800">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-white flex items-center gap-2">
+                <Clock className="h-5 w-5 text-amber-500" />
+                Pending Invitations
+              </CardTitle>
+              <Badge variant="outline" className="border-amber-500 text-amber-400">
+                {pendingInvites.length} pending
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {pendingInvites.map((invite) => {
+                const artist = artists.find(a => a.id === invite.artist_id);
+                const isExpired = invite.expires_at && new Date(invite.expires_at) < new Date();
+                
+                return (
+                  <div
+                    key={invite.id}
+                    className="flex items-center justify-between p-3 rounded-lg bg-zinc-800/50 border border-zinc-800"
+                  >
+                    <div className="flex items-center gap-3 flex-1">
+                      <div className="p-2 rounded-lg bg-amber-500/20">
+                        <Mail className="h-4 w-4 text-amber-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-white truncate">{invite.email}</p>
+                        <div className="flex items-center gap-2 text-xs text-zinc-500">
+                          <span>{artist?.stage_name}</span>
+                          <span>•</span>
+                          <span>{invite.role}</span>
+                          {isExpired && (
+                            <>
+                              <span>•</span>
+                              <span className="text-red-400">Expired</span>
+                            </>
+                          )}
+                          {invite.status === 'email_failed' && (
+                            <>
+                              <span>•</span>
+                              <span className="text-red-400">Email failed</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => resendInviteMutation.mutate(invite.id)}
+                        disabled={resendInviteMutation.isPending || isExpired}
+                        className="border-zinc-700 text-zinc-400 hover:text-white"
+                      >
+                        <RefreshCw className="h-3 w-3 mr-1" />
+                        {isExpired ? 'Expired' : 'Resend'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => cancelInviteMutation.mutate(invite.id)}
+                        className="text-zinc-500 hover:text-red-400"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
