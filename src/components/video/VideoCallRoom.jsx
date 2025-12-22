@@ -30,8 +30,8 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
   const [participants, setParticipants] = useState([]);
   const [lobbyParticipants, setLobbyParticipants] = useState([]);
   const [handRaised, setHandRaised] = useState(false);
-  const [isHost, setIsHost] = useState(false);
   const [myRole, setMyRole] = useState("participant");
+  const isHost = myRole === "host";
   const [stream, setStream] = useState(null);
   const [screenStream, setScreenStream] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -75,8 +75,20 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
     try {
       const calls = await base44.entities.VideoCall.filter({ room_id: roomId });
       if (calls.length > 0) {
-        setVideoCallRecord(calls[0]);
-        setIsRecording(calls[0].recording_enabled || false);
+        const call = calls[0];
+        setVideoCallRecord(call);
+        setIsRecording(call.recording_enabled || false);
+        
+        // Set user role based on call data
+        if (call.host_id === userId) {
+          setMyRole("host");
+        } else {
+          // Check if user is in participants list with a specific role
+          const participant = call.participants?.find(p => p.user_id === userId);
+          if (participant) {
+            setMyRole(participant.role || "participant");
+          }
+        }
       }
     } catch (error) {
       console.error("Error loading call record:", error);

@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
               title: 'Event Reminder',
               message: `"${event.title}" starts in ${event.reminder_minutes >= 60 ? Math.floor(event.reminder_minutes / 60) + ' hour(s)' : event.reminder_minutes + ' minutes'}`,
               type: 'event',
-              link: `/calendar`,
+              link: `/Calendar`,
               related_entity_id: event.id,
               is_read: false
             });

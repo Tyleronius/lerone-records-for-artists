@@ -37,7 +37,32 @@ export default function VideoCallButton({ threadId, artistId, userId, userName, 
       setRoomId(newRoomId);
       setIsInCall(true);
 
-      // In production: Send notifications to thread participants
+      // Send notifications to thread participants
+      if (threadId && participants.length > 0) {
+        try {
+          // Import notification helper at runtime
+          const { createNotification } = await import("@/components/notifications/NotificationHelper");
+          
+          // Notify all thread participants except the host
+          const notifications = participants
+            .filter(pId => pId !== userId)
+            .map(participantId => 
+              createNotification({
+                userId: participantId,
+                title: "Video Call Started",
+                message: `${userName} started a video call`,
+                type: "message",
+                link: `/Messages?joinCall=${newRoomId}`,
+                relatedEntityId: newRoomId
+              })
+            );
+          
+          await Promise.all(notifications);
+        } catch (error) {
+          console.error("Error sending call notifications:", error);
+        }
+      }
+      
       toast.success("Call started!");
     } catch (error) {
       console.error("Error starting call:", error);

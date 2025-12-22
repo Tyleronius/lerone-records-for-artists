@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
             title: 'Task Ready',
             message: `Your task "${item.title}" is now ready! The prerequisite "${completedItem.title}" has been completed.`,
             type: 'task',
-            link: `/project-detail?id=${checklist.project_id}`,
+            link: `/ProjectDetail?id=${checklist.project_id}`,
             related_entity_id: checklistId,
             is_read: false
           });

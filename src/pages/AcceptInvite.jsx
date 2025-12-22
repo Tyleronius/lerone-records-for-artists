@@ -81,7 +81,7 @@ export default function AcceptInvite() {
 
         // Redirect after a short delay
         setTimeout(() => {
-          window.location.href = "/";
+          window.location.hash = "#/Dashboard";
         }, 2000);
       } else {
         setStatus("error");
@@ -187,7 +187,7 @@ export default function AcceptInvite() {
               <div className="flex gap-2 justify-center">
                 <Button
                   variant="outline"
-                  onClick={() => window.location.href = "/"}
+                  onClick={() => window.location.hash = "#/Dashboard"}
                   className="border-zinc-700 text-zinc-400 hover:text-white"
                 >
                   Go to Dashboard
