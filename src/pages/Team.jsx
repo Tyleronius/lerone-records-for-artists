@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAppContext } from "@/components/contexts/AppContext";
+import { usePermissions } from "@/components/contexts/PermissionsContext";
+import { toast } from "sonner";
 import {
   Plus,
   Search,
@@ -48,6 +50,17 @@ import { cn } from "@/lib/utils";
 
 export default function Team() {
   const { user } = useAppContext();
+  const { 
+    isOwner, 
+    isAdmin, 
+    canInviteUsers, 
+    isBandManager, 
+    canAccessBand, 
+    getAccessibleBandIds,
+    getManagedBandIds,
+    loading: permissionsLoading
+  } = usePermissions();
+  
   const [search, setSearch] = useState("");
   const [artistFilter, setArtistFilter] = useState("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -58,71 +71,94 @@ export default function Team() {
     phone: "",
     artist_id: "",
     instrument_role: "",
-    notes: ""
+    notes: "",
+    band_role: "Member"
   });
 
   const queryClient = useQueryClient();
 
-  const { data: bandMembers = [], isLoading } = useQuery({
-    queryKey: ["bandMembers"],
-    queryFn: () => base44.entities.BandMember.list(),
+  const { data: artists = [], isLoading: isLoadingArtists } = useQuery({
+    queryKey: ["artists", getAccessibleBandIds()],
+    queryFn: async () => {
+      const allArtists = await base44.entities.Artist.list();
+      const accessibleBandIds = getAccessibleBandIds();
+      if (accessibleBandIds === "all") return allArtists;
+      if (!Array.isArray(accessibleBandIds)) return [];
+      return allArtists.filter(a => accessibleBandIds.includes(a.id));
+    },
+    enabled: !permissionsLoading && !!user,
   });
 
-  const { data: artists = [] } = useQuery({
-    queryKey: ["artists"],
-    queryFn: () => base44.entities.Artist.list(),
+  const { data: bandMembers = [], isLoading: isLoadingBandMembers } = useQuery({
+    queryKey: ["bandMembers", getAccessibleBandIds()],
+    queryFn: async () => {
+      const allBandMembers = await base44.entities.BandMembership.list();
+      const accessibleBandIds = getAccessibleBandIds();
+      if (accessibleBandIds === "all") return allBandMembers;
+      if (!Array.isArray(accessibleBandIds)) return [];
+      return allBandMembers.filter(bm => accessibleBandIds.includes(bm.band_id));
+    },
+    enabled: !permissionsLoading && !!user,
   });
 
-  const { data: users = [] } = useQuery({
+  const { data: allUsers = [] } = useQuery({
     queryKey: ["users"],
     queryFn: () => base44.entities.User.list(),
+    enabled: !permissionsLoading && (isAdmin || isOwner),
   });
 
-  const { data: pendingInvites = [] } = useQuery({
-    queryKey: ["pendingInvites"],
+  const { data: pendingInvites = [], isLoading: isLoadingInvites } = useQuery({
+    queryKey: ["pendingInvites", getManagedBandIds()],
     queryFn: async () => {
-      const invites = await base44.entities.Invite.list("-created_date");
-      return invites.filter(inv => inv.status === 'pending' || inv.status === 'email_sent' || inv.status === 'email_failed');
+      const allInvites = await base44.entities.Invite.list("-created_date");
+      const managedBandIds = getManagedBandIds();
+      const filtered = allInvites.filter(inv => inv.status === 'pending' || inv.status === 'email_sent' || inv.status === 'email_failed');
+      if (isAdmin) return filtered;
+      if (!Array.isArray(managedBandIds)) return [];
+      return filtered.filter(inv => managedBandIds.includes(inv.artist_id));
     },
-    enabled: user?.user_role === 'LABEL_ADMIN',
+    enabled: !permissionsLoading && canInviteUsers && !!user,
   });
+
+  const isLoading = permissionsLoading || isLoadingArtists || isLoadingBandMembers || (canInviteUsers && isLoadingInvites);
 
   const inviteMutation = useMutation({
     mutationFn: (data) => {
-      // Use new RBAC-aware invite function
       return base44.functions.invoke('inviteBandMemberRBAC', {
         email: data.email,
         bandId: data.artist_id,
         instrumentRole: data.instrument_role,
         name: data.name,
-        bandRole: data.band_role || 'Member'
+        bandRole: (isAdmin || isOwner) ? data.band_role : 'Member'
       });
     },
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["bandMembers"] });
-      queryClient.invalidateQueries({ queryKey: ["invites"] });
+      queryClient.invalidateQueries({ queryKey: ["pendingInvites"] });
       setIsCreateOpen(false);
       resetForm();
-      alert(response.data.message || 'Member added and invitation sent successfully');
+      toast.success(response.data.message || 'Member added and invitation sent successfully');
     },
     onError: (error) => {
-      alert("Failed to add member: " + (error.message || error.response?.data?.error || 'Unknown error'));
+      toast.error("Failed to add member: " + (error.message || error.response?.data?.error || 'Unknown error'));
     }
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.BandMember.update(id, data),
+    mutationFn: ({ id, data }) => base44.entities.BandMembership.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bandMembers"] });
       setEditingMember(null);
       resetForm();
+      toast.success('Member updated successfully');
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.BandMember.delete(id),
+    mutationFn: (id) => base44.entities.BandMembership.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bandMembers"] });
+      toast.success('Member removed successfully');
     },
   });
 
@@ -130,10 +166,10 @@ export default function Team() {
     mutationFn: (inviteId) => base44.functions.invoke('resendInvite', { inviteId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pendingInvites"] });
-      alert('Invitation resent successfully!');
+      toast.success('Invitation resent successfully!');
     },
     onError: (error) => {
-      alert("Failed to resend invitation: " + (error.message || error.response?.data?.error || 'Unknown error'));
+      toast.error("Failed to resend invitation: " + (error.message || error.response?.data?.error || 'Unknown error'));
     }
   });
 
@@ -154,13 +190,15 @@ export default function Team() {
 
 
   const resetForm = () => {
+    const defaultArtist = artists.find(a => (isAdmin || isOwner || isBandManager(a.id)));
     setFormData({
       name: "",
       email: "",
       phone: "",
-      artist_id: artists[0]?.id || "",
+      artist_id: defaultArtist?.id || "",
       instrument_role: "",
-      notes: ""
+      notes: "",
+      band_role: "Member"
     });
   };
 
@@ -169,31 +207,35 @@ export default function Team() {
       name: member.name || "",
       email: member.email || "",
       phone: member.phone || "",
-      artist_id: member.artist_id || "",
+      artist_id: member.band_id || "",
       instrument_role: member.instrument_role || "",
-      notes: member.notes || ""
+      notes: member.notes || "",
+      band_role: member.band_role || "Member"
     });
     setEditingMember(member);
   };
 
   const handleSubmit = () => {
     if (editingMember) {
-      updateMutation.mutate({ id: editingMember.id, data: formData });
+      updateMutation.mutate({ id: editingMember.id, data: { ...formData, band_id: formData.artist_id } });
     } else {
-      inviteMutation.mutate(formData);
+      inviteMutation.mutate({ ...formData });
     }
   };
 
   const filteredMembers = bandMembers.filter((member) => {
+    if (!isAdmin && !isOwner && !canAccessBand(member.band_id)) return false;
     const matchesSearch = member.name?.toLowerCase().includes(search.toLowerCase()) ||
       member.instrument_role?.toLowerCase().includes(search.toLowerCase());
-    const matchesArtist = artistFilter === "all" || member.artist_id === artistFilter;
+    const matchesArtist = artistFilter === "all" || member.band_id === artistFilter;
     return matchesSearch && matchesArtist;
   });
 
   // Group members by artist
   const membersByArtist = artists.reduce((acc, artist) => {
-    acc[artist.id] = bandMembers.filter(m => m.artist_id === artist.id);
+    if (canAccessBand(artist.id)) {
+      acc[artist.id] = bandMembers.filter(m => m.band_id === artist.id);
+    }
     return acc;
   }, {});
 
@@ -220,7 +262,7 @@ export default function Team() {
           <h1 className="text-3xl font-bold text-white tracking-tight">Team</h1>
           <p className="text-zinc-500 mt-1">Manage band members & collaborators</p>
         </div>
-        {user?.user_role === 'LABEL_ADMIN' && (
+        {(isAdmin || isOwner || canInviteUsers) && (
           <Button
             onClick={() => setIsCreateOpen(true)}
             className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black font-semibold"
@@ -232,7 +274,7 @@ export default function Team() {
       </div>
 
       {/* Pending Invitations */}
-      {user?.user_role === 'LABEL_ADMIN' && pendingInvites.length > 0 && (
+      {canInviteUsers && pendingInvites.length > 0 && (
         <Card className="bg-zinc-900/50 border-zinc-800">
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -370,9 +412,9 @@ export default function Team() {
                 <Users className="h-16 w-16 text-zinc-700 mb-4" />
                 <h3 className="text-xl font-semibold text-white mb-2">No team members found</h3>
                 <p className="text-zinc-500 text-center mb-6">
-                  {search ? "Try adjusting your search" : user?.user_role === 'LABEL_ADMIN' ? "Start by adding band members" : "No members found"}
+                  {search ? "Try adjusting your search" : (isAdmin || isOwner || canInviteUsers) ? "Start by adding band members" : "No members found"}
                 </p>
-                {user?.user_role === 'LABEL_ADMIN' && (
+                {(isAdmin || isOwner || canInviteUsers) && (
                   <Button
                     onClick={() => setIsCreateOpen(true)}
                     className="bg-amber-500 hover:bg-amber-600 text-black"
@@ -386,7 +428,9 @@ export default function Team() {
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredMembers.map((member) => {
-                const artist = artists.find(a => a.id === member.artist_id);
+                const artist = artists.find(a => a.id === member.band_id);
+                const memberUser = allUsers.find(u => u.id === member.user_id);
+                const canEditMember = (isAdmin || isOwner) || (isBandManager(member.band_id) && member.band_role === "Member");
                 return (
                   <Card
                     key={member.id}
@@ -396,45 +440,50 @@ export default function Team() {
                       <div className="flex items-start justify-between mb-4">
                         <div className="flex items-center gap-4">
                           <Avatar className="h-12 w-12 border border-zinc-700">
-                            <AvatarImage src={member.profile_image} />
+                            <AvatarImage src={member.profile_image || memberUser?.profile_image} />
                             <AvatarFallback className="bg-zinc-800 text-amber-500">
-                              {member.name?.charAt(0)}
+                              {member.name?.charAt(0) || member.email?.charAt(0)}
                             </AvatarFallback>
                           </Avatar>
                           <div>
                             <h3 className="font-bold text-white">{member.name}</h3>
-                            <Badge className={cn("mt-1", getRoleColor(member.instrument_role))}>
-                              {member.instrument_role}
-                            </Badge>
+                            <div className="flex items-center gap-2 mt-1">
+                              <Badge className={cn(getRoleColor(member.instrument_role))}>
+                                {member.instrument_role}
+                              </Badge>
+                              {(member.band_role && member.band_role !== "Member") && (
+                                <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30">
+                                  {member.band_role}
+                                </Badge>
+                              )}
+                            </div>
                           </div>
                         </div>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
-                            {user?.user_role === 'LABEL_ADMIN' && (
-                              <>
-                                <DropdownMenuItem
-                                  onClick={() => handleEdit(member)}
-                                  className="text-zinc-300 hover:text-white hover:bg-zinc-800"
-                                >
-                                  <Edit className="h-4 w-4 mr-2" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => deleteMutation.mutate(member.id)}
-                                  className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
-                                >
-                                  <Trash2 className="h-4 w-4 mr-2" />
-                                  Delete
-                                </DropdownMenuItem>
-                              </>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        {canEditMember && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
+                              <DropdownMenuItem
+                                onClick={() => handleEdit(member)}
+                                className="text-zinc-300 hover:text-white hover:bg-zinc-800"
+                              >
+                                <Edit className="h-4 w-4 mr-2" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => deleteMutation.mutate(member.id)}
+                                className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
                       </div>
 
                       {artist && (
@@ -475,6 +524,7 @@ export default function Team() {
           {artists.map((artist) => {
             const members = membersByArtist[artist.id] || [];
             if (artistFilter !== "all" && artist.id !== artistFilter) return null;
+            if (!(isAdmin || isOwner || canAccessBand(artist.id))) return null;
             
             return (
               <Card key={artist.id} className="bg-zinc-900/50 border-zinc-800">
@@ -495,30 +545,43 @@ export default function Team() {
                     <p className="text-zinc-500 text-sm py-4 text-center">No band members added yet</p>
                   ) : (
                     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {members.map((member) => (
-                        <div
-                          key={member.id}
-                          className="flex items-center gap-3 p-3 rounded-lg bg-zinc-800/50 border border-zinc-800"
-                        >
-                          <Avatar className="h-10 w-10 border border-zinc-700">
-                            <AvatarFallback className="bg-zinc-800 text-amber-500 text-sm">
-                              {member.name?.charAt(0)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-white truncate">{member.name}</p>
-                            <p className="text-xs text-zinc-500">{member.instrument_role}</p>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEdit(member)}
-                            className="text-zinc-500 hover:text-white shrink-0"
+                      {members.map((member) => {
+                        const canEditMember = (isAdmin || isOwner) || (isBandManager(member.band_id) && member.band_role === "Member");
+                        const memberUser = allUsers.find(u => u.id === member.user_id);
+                        
+                        return (
+                          <div
+                            key={member.id}
+                            className="flex items-center gap-3 p-3 rounded-lg bg-zinc-800/50 border border-zinc-800"
                           >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ))}
+                            <Avatar className="h-10 w-10 border border-zinc-700">
+                              <AvatarImage src={member.profile_image || memberUser?.profile_image} />
+                              <AvatarFallback className="bg-zinc-800 text-amber-500 text-sm">
+                                {member.name?.charAt(0) || member.email?.charAt(0)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium text-white truncate">{member.name}</p>
+                              <p className="text-xs text-zinc-500">{member.instrument_role}</p>
+                              {(member.band_role && member.band_role !== "Member") && (
+                                <Badge className="mt-1 text-xs bg-blue-500/20 text-blue-400 border-blue-500/30">
+                                  {member.band_role}
+                                </Badge>
+                              )}
+                            </div>
+                            {canEditMember && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEdit(member)}
+                                className="text-zinc-500 hover:text-white shrink-0"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </CardContent>
@@ -572,7 +635,7 @@ export default function Team() {
                   <SelectValue placeholder="Select artist" />
                 </SelectTrigger>
                 <SelectContent className="bg-zinc-800 border-zinc-700">
-                  {artists.map((artist) => (
+                  {artists.filter(artist => (isAdmin || isOwner || isBandManager(artist.id))).map((artist) => (
                     <SelectItem key={artist.id} value={artist.id} className="text-zinc-300">
                       {artist.stage_name}
                     </SelectItem>
@@ -601,6 +664,23 @@ export default function Team() {
                 />
               </div>
             </div>
+            {(isAdmin || isOwner) && (
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Band Role</Label>
+                <Select
+                  value={formData.band_role || "Member"}
+                  onValueChange={(value) => setFormData({ ...formData, band_role: value })}
+                >
+                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                    <SelectValue placeholder="Select role" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    <SelectItem value="Member" className="text-zinc-300">Member</SelectItem>
+                    <SelectItem value="Manager" className="text-zinc-300">Manager</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="space-y-2">
               <Label className="text-zinc-400">Notes</Label>
               <Textarea
