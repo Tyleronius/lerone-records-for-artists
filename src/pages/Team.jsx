@@ -81,7 +81,13 @@ export default function Team() {
       if (user?.user_role !== 'LABEL_ADMIN') {
         throw new Error('Only admins can invite band members');
       }
-      return base44.functions.invoke('inviteBandMemberAdmin', data);
+      // Map form data to function parameters
+      return base44.functions.invoke('inviteBandMemberAdmin', {
+        email: data.email,
+        artistId: data.artist_id,
+        instrumentRole: data.instrument_role,
+        name: data.name
+      });
     },
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["bandMembers"] });
