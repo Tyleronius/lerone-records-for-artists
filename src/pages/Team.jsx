@@ -47,6 +47,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import CustomRoleManager from "@/components/permissions/CustomRoleManager";
+import PermissionAuditViewer from "@/components/permissions/PermissionAuditViewer";
 
 export default function Team() {
   const { user } = useAppContext();
