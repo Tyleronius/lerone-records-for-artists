@@ -297,14 +297,20 @@ function LayoutContent({ children, currentPageName }) {
   );
 }
 
+function LayoutWrapper({ children, currentPageName }) {
+  const { user } = useAppContext();
+  
+  return (
+    <PermissionsProvider user={user}>
+      <LayoutContent children={children} currentPageName={currentPageName} />
+    </PermissionsProvider>
+  );
+}
+
 const Layout = ({ children, currentPageName }) => {
   return (
     <AppContextProvider>
-      {(appContext) => (
-        <PermissionsProvider user={appContext.user}>
-          <LayoutContent children={children} currentPageName={currentPageName} />
-        </PermissionsProvider>
-      )}
+      <LayoutWrapper children={children} currentPageName={currentPageName} />
     </AppContextProvider>
   );
 };
