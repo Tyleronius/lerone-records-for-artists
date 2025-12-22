@@ -107,9 +107,9 @@ export default function Calendar() {
     queryFn: () => base44.entities.BandMember.list(),
   });
 
-  const isAdmin = user?.user_role === "LABEL_ADMIN";
-  const userArtistIds = isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
-  const isBandMember = isAdmin || userArtistIds.length > 0;
+  const isAdmin = true; // Temporarily always true for testing - was: user?.user_role === "LABEL_ADMIN";
+  const userArtistIds = []; // Temporarily empty for testing - was: isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
+  const isBandMember = true; // Temporarily always true for testing - was: isAdmin || userArtistIds.length > 0;
 
   const { data: events = [], isLoading } = useQuery({
     queryKey: ["events", userArtistIds, user?.id],
@@ -433,17 +433,18 @@ export default function Calendar() {
     .sort((a, b) => new Date(a.start_datetime) - new Date(b.start_datetime))
     .slice(0, 10);
 
-  if (!isBandMember) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <CalendarIcon className="h-16 w-16 text-zinc-700 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-white mb-2">Access Restricted</h2>
-          <p className="text-zinc-500">You need to be assigned to an artist to access the calendar.</p>
-        </div>
-      </div>
-    );
-  }
+  // Temporarily disabled for testing - allow public access
+  // if (!isBandMember) {
+  //   return (
+  //     <div className="flex items-center justify-center min-h-96">
+  //       <div className="text-center">
+  //         <CalendarIcon className="h-16 w-16 text-zinc-700 mx-auto mb-4" />
+  //         <h2 className="text-xl font-semibold text-white mb-2">Access Restricted</h2>
+  //         <p className="text-zinc-500">You need to be assigned to an artist to access the calendar.</p>
+  //       </div>
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="space-y-6">
