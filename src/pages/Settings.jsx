@@ -13,7 +13,8 @@ import {
   ListChecks,
   Loader2,
   Upload,
-  Camera
+  Camera,
+  LogOut
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -495,10 +496,20 @@ export default function Settings() {
                 <p className="text-xs text-zinc-600">Email cannot be changed</p>
               </div>
 
-              <Button onClick={saveProfile} className="bg-amber-500 hover:bg-amber-600 text-black">
-                <Save className="h-4 w-4 mr-2" />
-                Save Changes
-              </Button>
+              <div className="flex items-center gap-3">
+                <Button onClick={saveProfile} className="bg-amber-500 hover:bg-amber-600 text-black">
+                  <Save className="h-4 w-4 mr-2" />
+                  Save Changes
+                </Button>
+                <Button 
+                  onClick={() => base44.auth.logout()} 
+                  variant="outline"
+                  className="border-red-500/50 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                >
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Log Out
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
