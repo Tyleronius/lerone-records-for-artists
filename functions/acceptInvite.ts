@@ -75,40 +75,58 @@ Deno.serve(async (req) => {
       bandMembership = existingMemberships[0];
       
       // Update the existing membership with user_id and set status to active
+      // Also update the band_role from the invite if it was set
       await base44.asServiceRole.entities.BandMembership.update(bandMembership.id, {
         user_id: user.id,
+        band_role: invite.band_role || bandMembership.band_role || 'Member',
         status: 'active'
       });
     } else {
       // Create new BandMembership if none exists
       console.log(`[AcceptInvite] Creating new BandMembership`);
+      
+      // Get the artist to find organization_id
+      const artist = await base44.asServiceRole.entities.Artist.get(invite.artist_id);
+      
       bandMembership = await base44.asServiceRole.entities.BandMembership.create({
         user_id: user.id,
         band_id: invite.artist_id,
+        organization_id: artist?.organization_id,
         email: user.email.toLowerCase(),
         name: user.full_name || user.email,
         instrument_role: invite.role || 'Member',
-        band_role: 'Member',
+        band_role: invite.band_role || 'Member',
         status: 'active'
       });
     }
 
     // Also ensure OrganizationMembership exists
-    if (invite.organization_id || bandMembership.organization_id) {
-      const orgId = invite.organization_id || bandMembership.organization_id;
+    // Fetch the artist to get organization_id if not in invite
+    let orgId = invite.organization_id;
+    if (!orgId) {
+      const artist = await base44.asServiceRole.entities.Artist.get(invite.artist_id);
+      orgId = artist?.organization_id;
+    }
+
+    if (orgId) {
       const existingOrgMemberships = await base44.asServiceRole.entities.OrganizationMembership.filter({
         user_id: user.id,
         organization_id: orgId
       });
 
       if (existingOrgMemberships.length === 0) {
+        console.log(`[AcceptInvite] Creating OrganizationMembership for user ${user.email}`);
         await base44.asServiceRole.entities.OrganizationMembership.create({
           user_id: user.id,
           organization_id: orgId,
           org_role: 'Member',
           status: 'active'
         });
+      } else {
+        console.log(`[AcceptInvite] OrganizationMembership already exists for user ${user.email}`);
       }
+    } else {
+      console.log(`[AcceptInvite] Warning: No organization_id found for artist ${invite.artist_id}`);
     }
 
     // Update invite status and increment uses
