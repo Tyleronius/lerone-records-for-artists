@@ -68,9 +68,8 @@ Deno.serve(async (req) => {
       band_member_id: bandMember.id
     });
 
-    // Get app URL from environment or use default
-    const appUrl = Deno.env.get('APP_URL') || 'https://your-app.base44.app';
-    const inviteLink = `${appUrl}/accept-invite?token=${token}`;
+    // Use the app domain for invite links
+    const inviteLink = `https://artists.leronerecords.com/#/AcceptInvite?token=${token}`;
 
     // Send invitation email
     try {

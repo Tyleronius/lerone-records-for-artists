@@ -127,9 +127,8 @@ Deno.serve(async (req) => {
     const artistData = await base44.asServiceRole.entities.Artist.filter({ id: artist_id });
     const artistName = artistData[0]?.stage_name || 'the team';
 
-    // Construct invite link using canonical public URL format
-    const baseUrl = new URL(req.url).origin;
-    const inviteLink = `${baseUrl}/#/AcceptInvite?token=${inviteToken}`;
+    // Construct invite link using the app domain
+    const inviteLink = `https://artists.leronerecords.com/#/AcceptInvite?token=${inviteToken}`;
 
     console.log("[SendInvite] Invite link generated for", email);
 
