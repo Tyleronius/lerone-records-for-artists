@@ -876,26 +876,13 @@ ${isFinal ? 'This is the final transcript. Provide a comprehensive summary.' : '
               {lobbyParticipants.length} waiting
             </Badge>
           )}
-          {isHost && (
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => aiAssistantEnabled ? stopAiAssistant() : startAiAssistant()}
-              className={cn(
-                "border-zinc-700 hover:text-white",
-                aiAssistantEnabled ? "text-purple-500 bg-purple-500/10" : "text-zinc-400"
-              )}
-            >
-              <Bot className="h-4 w-4" />
-            </Button>
-          )}
           {aiAssistantEnabled && (
             <Button
               variant="outline"
               size="icon"
               onClick={() => setShowAiPanel(!showAiPanel)}
               className={cn(
-                "border-zinc-700 hover:text-white",
+                "border-zinc-700 hover:text-white hidden lg:flex",
                 showAiPanel ? "text-purple-500" : "text-zinc-400"
               )}
             >
@@ -1333,7 +1320,7 @@ ${isFinal ? 'This is the final transcript. Provide a comprehensive summary.' : '
         {/* Settings Panel */}
         {showSettings && (
           <div className="absolute top-16 right-4 w-72 bg-zinc-900 border border-zinc-800 rounded-lg p-4 shadow-xl z-20">
-            <h3 className="font-medium text-white mb-4">Audio Settings</h3>
+            <h3 className="font-medium text-white mb-4">Settings</h3>
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -1345,6 +1332,43 @@ ${isFinal ? 'This is the final transcript. Provide a comprehensive summary.' : '
                   onCheckedChange={setIsNoiseSuppressionEnabled}
                 />
               </div>
+              
+              {isHost && (
+                <>
+                  <div className="border-t border-zinc-700 pt-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label className="text-white">AI Meeting Assistant</Label>
+                        <p className="text-xs text-zinc-500 mt-0.5">
+                          {aiAssistantEnabled 
+                            ? "Real-time transcription active" 
+                            : "Enable AI transcription"}
+                        </p>
+                      </div>
+                      <Switch
+                        checked={aiAssistantEnabled}
+                        onCheckedChange={(checked) => 
+                          checked ? startAiAssistant() : stopAiAssistant()
+                        }
+                      />
+                    </div>
+                  </div>
+                  
+                  {aiAssistantEnabled && (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setShowAiPanel(true);
+                        setShowSettings(false);
+                      }}
+                      className="w-full border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
+                    >
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      View AI Insights
+                    </Button>
+                  )}
+                </>
+              )}
             </div>
           </div>
         )}
