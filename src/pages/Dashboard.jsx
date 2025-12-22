@@ -32,7 +32,7 @@ export default function Dashboard() {
       const accessibleIds = getAccessibleBandIds();
       if (accessibleIds === "all") return allArtists;
       if (!Array.isArray(accessibleIds)) return [];
-      return allArtists.filter(a => accessibleIds.includes(a.id));
+      return allArtists.filter(a => a.id && accessibleIds.includes(a.id));
     },
     enabled: !!user,
   });
@@ -44,7 +44,7 @@ export default function Dashboard() {
       const accessibleIds = getAccessibleBandIds();
       if (accessibleIds === "all") return allProjects;
       if (!Array.isArray(accessibleIds)) return [];
-      return allProjects.filter(p => accessibleIds.includes(p.artist_id));
+      return allProjects.filter(p => p.artist_id && accessibleIds.includes(p.artist_id));
     },
     enabled: !!user,
   });
@@ -56,7 +56,7 @@ export default function Dashboard() {
       const accessibleIds = getAccessibleBandIds();
       if (accessibleIds === "all") return allTasks;
       if (!Array.isArray(accessibleIds)) return [];
-      return allTasks.filter(t => accessibleIds.includes(t.artist_id));
+      return allTasks.filter(t => t.artist_id && accessibleIds.includes(t.artist_id));
     },
     enabled: !!user,
   });
@@ -68,7 +68,7 @@ export default function Dashboard() {
       const accessibleIds = getAccessibleBandIds();
       if (accessibleIds === "all") return allEvents;
       if (!Array.isArray(accessibleIds)) return [];
-      return allEvents.filter(e => accessibleIds.includes(e.artist_id));
+      return allEvents.filter(e => e.artist_id && accessibleIds.includes(e.artist_id));
     },
     enabled: !!user,
   });
