@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { createPageUrl } from "./utils";
 import { base44 } from "@/api/base44Client";
 import { AppContextProvider, useAppContext } from "@/components/contexts/AppContext";
+import { PermissionsProvider, usePermissions } from "@/components/contexts/PermissionsContext";
+import BandSwitcher from "@/components/BandSwitcher";
+import PermissionGate from "@/components/PermissionGate";
 import {
   LayoutDashboard,
   Users,
@@ -38,24 +41,25 @@ import AIAssistant from "@/components/AIAssistant";
 
 function LayoutContent({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user, selectedArtist, setSelectedArtist, artists, isAdmin, isBandMember } = useAppContext();
+  const { user, selectedArtist, setSelectedArtist, artists } = useAppContext();
+  const { isAdmin, canManageOrg, canCreateBands, isOwner, canAccessBilling, loading: permissionsLoading } = usePermissions();
 
   const navigation = [
     { name: "Dashboard", icon: LayoutDashboard, page: "Dashboard" },
-    { name: "Artists", icon: Music, page: "Artists", adminOnly: true },
-    { name: "Projects", icon: FolderOpen, page: "Projects", requiresBandMember: true },
-    { name: "Calendar", icon: Calendar, page: "Calendar", requiresBandMember: true },
-    { name: "Chat", icon: MessageSquare, page: "Messages", requiresBandMember: true },
-    { name: "Marketing", icon: Megaphone, page: "Marketing", requiresBandMember: true },
-    { name: "Streaming Analytics", icon: TrendingUp, page: "StreamingAnalytics", requiresBandMember: true },
-    { name: "AI Tools", icon: Sparkles, page: "AITools", requiresBandMember: true },
-    { name: "Team", icon: Users, page: "Team", adminOnly: true },
+    { name: "Artists", icon: Music, page: "Artists", requirePermission: "admin" },
+    { name: "Projects", icon: FolderOpen, page: "Projects" },
+    { name: "Calendar", icon: Calendar, page: "Calendar" },
+    { name: "Chat", icon: MessageSquare, page: "Messages" },
+    { name: "Marketing", icon: Megaphone, page: "Marketing" },
+    { name: "Streaming Analytics", icon: TrendingUp, page: "StreamingAnalytics" },
+    { name: "AI Tools", icon: Sparkles, page: "AITools" },
+    { name: "Team", icon: Users, page: "Team", requirePermission: "manageOrg" },
     { name: "Settings", icon: Settings, page: "Settings" },
   ];
 
   const filteredNav = navigation.filter(item => {
-    if (item.adminOnly && !isAdmin) return false;
-    if (item.requiresBandMember && !isBandMember) return false;
+    if (item.requirePermission === "admin" && !isAdmin) return false;
+    if (item.requirePermission === "manageOrg" && !canManageOrg) return false;
     return true;
   });
 
@@ -201,6 +205,9 @@ function LayoutContent({ children, currentPageName }) {
             </div>
           </div>
 
+          {/* Band Switcher */}
+          <BandSwitcher />
+
           {/* Navigation */}
           <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
             {filteredNav.map((item) => {
@@ -293,7 +300,11 @@ function LayoutContent({ children, currentPageName }) {
 const Layout = ({ children, currentPageName }) => {
   return (
     <AppContextProvider>
-      <LayoutContent children={children} currentPageName={currentPageName} />
+      {(appContext) => (
+        <PermissionsProvider user={appContext.user}>
+          <LayoutContent children={children} currentPageName={currentPageName} />
+        </PermissionsProvider>
+      )}
     </AppContextProvider>
   );
 };
