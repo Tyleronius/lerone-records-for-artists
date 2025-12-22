@@ -53,7 +53,7 @@ function LayoutContent({ children, currentPageName }) {
     { name: "Marketing", icon: Megaphone, page: "Marketing" },
     { name: "Streaming Analytics", icon: TrendingUp, page: "StreamingAnalytics" },
     { name: "AI Tools", icon: Sparkles, page: "AITools" },
-    { name: "Team", icon: Users, page: "Team", requirePermission: "manageOrg" },
+    { name: "Team", icon: Users, page: "Team" },
     { name: "Settings", icon: Settings, page: "Settings" },
   ];
 
