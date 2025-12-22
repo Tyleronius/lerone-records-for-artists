@@ -16,6 +16,7 @@ import Settings from './pages/Settings';
 import StreamingAnalytics from './pages/StreamingAnalytics';
 import StudioHours from './pages/StudioHours';
 import Team from './pages/Team';
+import PermissionsManagement from './pages/PermissionsManagement';
 import __Layout from './Layout.jsx';
 
 
@@ -38,6 +39,7 @@ export const PAGES = {
     "StreamingAnalytics": StreamingAnalytics,
     "StudioHours": StudioHours,
     "Team": Team,
+    "PermissionsManagement": PermissionsManagement,
 }
 
 export const pagesConfig = {
