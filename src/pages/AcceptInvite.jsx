@@ -81,12 +81,10 @@ export default function AcceptInvite() {
         // Clear stored token
         localStorage.removeItem("pending_invite_token");
 
-        // Refresh user context to load new permissions
-        await refreshUser();
-
-        // Redirect after a short delay
+        // Force full page reload to refresh all contexts and permissions
         setTimeout(() => {
-          window.location.hash = "#/Dashboard";
+          window.location.href = window.location.origin + window.location.pathname + "#/Dashboard";
+          window.location.reload();
         }, 2000);
       } else {
         setStatus("error");

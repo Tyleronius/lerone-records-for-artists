@@ -12,10 +12,10 @@ import Marketing from './pages/Marketing';
 import Messages from './pages/Messages';
 import ProjectDetail from './pages/ProjectDetail';
 import Projects from './pages/Projects';
+import Settings from './pages/Settings';
 import StreamingAnalytics from './pages/StreamingAnalytics';
 import StudioHours from './pages/StudioHours';
 import Team from './pages/Team';
-import Settings from './pages/Settings';
 import __Layout from './Layout.jsx';
 
 
@@ -34,10 +34,10 @@ export const PAGES = {
     "Messages": Messages,
     "ProjectDetail": ProjectDetail,
     "Projects": Projects,
+    "Settings": Settings,
     "StreamingAnalytics": StreamingAnalytics,
     "StudioHours": StudioHours,
     "Team": Team,
-    "Settings": Settings,
 }
 
 export const pagesConfig = {
