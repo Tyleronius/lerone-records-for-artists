@@ -72,7 +72,31 @@ export default function Messages() {
 
   useEffect(() => {
     loadUser();
-  }, []);
+    
+    // Check if there's a call to join from URL params
+    const urlParams = new URLSearchParams(window.location.search);
+    const joinCallId = urlParams.get('joinCall');
+    if (joinCallId && user) {
+      handleJoinCall(joinCallId);
+    }
+  }, [user]);
+
+  const handleJoinCall = async (roomId) => {
+    try {
+      // Find the active call
+      const calls = await base44.entities.VideoCall.filter({ room_id: roomId, status: 'active' });
+      if (calls.length > 0) {
+        const call = calls[0];
+        // Open the call - this would need to be implemented with a state to show VideoCallRoom
+        toast.info("Joining call...");
+      } else {
+        toast.error("Call has ended or doesn't exist");
+      }
+    } catch (error) {
+      console.error("Error joining call:", error);
+      toast.error("Could not join call");
+    }
+  };
 
   const loadUser = async () => {
     try {
