@@ -89,16 +89,13 @@ export default function Team() {
 
   const inviteMutation = useMutation({
     mutationFn: (data) => {
-      // Only admins can add members
-      if (user?.user_role !== 'LABEL_ADMIN') {
-        throw new Error('Only admins can invite band members');
-      }
-      // Map form data to function parameters
-      return base44.functions.invoke('inviteBandMemberAdmin', {
+      // Use new RBAC-aware invite function
+      return base44.functions.invoke('inviteBandMemberRBAC', {
         email: data.email,
-        artistId: data.artist_id,
+        bandId: data.artist_id,
         instrumentRole: data.instrument_role,
-        name: data.name
+        name: data.name,
+        bandRole: data.band_role || 'Member'
       });
     },
     onSuccess: (response) => {

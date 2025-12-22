@@ -22,10 +22,7 @@ export const AppContextProvider = ({ children }) => {
     queryFn: () => base44.entities.Artist.list(),
   });
 
-  const { data: bandMembers = [] } = useQuery({
-    queryKey: ["bandMembers"],
-    queryFn: () => base44.entities.BandMember.list(),
-  });
+
 
   useEffect(() => {
     loadUser();
@@ -55,21 +52,13 @@ export const AppContextProvider = ({ children }) => {
     }
   };
 
-  const isAdmin = user?.user_role === "LABEL_ADMIN" || !user?.user_role;
-  const userArtistIds = isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
-  const isBandMember = isAdmin || userArtistIds.length > 0;
-
   const value = {
     user,
     setUser,
     selectedArtist,
     setSelectedArtist,
     artists,
-    bandMembers,
     isLoadingUser,
-    isAdmin,
-    isBandMember,
-    userArtistIds,
     refreshUser: loadUser,
   };
 
