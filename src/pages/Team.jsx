@@ -76,19 +76,22 @@ export default function Team() {
   });
 
   const inviteMutation = useMutation({
-    mutationFn: (data) => base44.functions.invoke('sendBandMemberInvite', data),
+    mutationFn: (data) => {
+      // Only admins can add members
+      if (user?.user_role !== 'LABEL_ADMIN') {
+        throw new Error('Only admins can invite band members');
+      }
+      return base44.functions.invoke('inviteBandMemberAdmin', data);
+    },
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["bandMembers"] });
+      queryClient.invalidateQueries({ queryKey: ["invites"] });
       setIsCreateOpen(false);
       resetForm();
-      if (response.data.inviteSent) {
-        alert(response.data.message);
-      } else {
-        alert(response.data.message + "\n\nInvite Link:\n" + response.data.inviteLink);
-      }
+      alert(response.data.message || 'Member added and invitation sent successfully');
     },
     onError: (error) => {
-      alert("Failed to send invite: " + (error.response?.data?.error || error.message));
+      alert("Failed to add member: " + (error.message || error.response?.data?.error || 'Unknown error'));
     }
   });
 
@@ -114,40 +117,7 @@ export default function Team() {
     }
   }, [artists]);
 
-  // Auto-add band member from invite URL parameters
-  useEffect(() => {
-    if (!user || bandMembers.length === 0) return;
-    
-    const urlParams = new URLSearchParams(window.location.search);
-    const inviteEmail = urlParams.get('inviteEmail');
-    const inviteArtistId = urlParams.get('inviteArtistId');
-    const inviteName = urlParams.get('inviteName');
-    const inviteRole = urlParams.get('inviteRole');
 
-    if (inviteEmail && inviteArtistId && inviteName && inviteRole) {
-      // Check if already a member
-      const alreadyMember = bandMembers.some(bm => 
-        bm.user_id === user.id && bm.artist_id === inviteArtistId
-      );
-      
-      if (!alreadyMember) {
-        inviteMutation.mutate({
-          email: user.email,
-          artist_id: inviteArtistId,
-          name: user.full_name || user.email,
-          instrument_role: inviteRole
-        }, {
-          onSuccess: () => {
-            // Clear URL params
-            window.history.replaceState({}, document.title, window.location.pathname);
-          }
-        });
-      } else {
-        // Clear params if already member
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-    }
-  }, [user, bandMembers]);
 
   const resetForm = () => {
     setFormData({
@@ -216,13 +186,15 @@ export default function Team() {
           <h1 className="text-3xl font-bold text-white tracking-tight">Team</h1>
           <p className="text-zinc-500 mt-1">Manage band members & collaborators</p>
         </div>
-        <Button
-          onClick={() => setIsCreateOpen(true)}
-          className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black font-semibold"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Add Member
-        </Button>
+        {user?.user_role === 'LABEL_ADMIN' && (
+          <Button
+            onClick={() => setIsCreateOpen(true)}
+            className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black font-semibold"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Member
+          </Button>
+        )}
       </div>
 
       {/* Filters */}
@@ -286,15 +258,17 @@ export default function Team() {
                 <Users className="h-16 w-16 text-zinc-700 mb-4" />
                 <h3 className="text-xl font-semibold text-white mb-2">No team members found</h3>
                 <p className="text-zinc-500 text-center mb-6">
-                  {search ? "Try adjusting your search" : "Start by adding band members"}
+                  {search ? "Try adjusting your search" : user?.user_role === 'LABEL_ADMIN' ? "Start by adding band members" : "No members found"}
                 </p>
-                <Button
-                  onClick={() => setIsCreateOpen(true)}
-                  className="bg-amber-500 hover:bg-amber-600 text-black"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Member
-                </Button>
+                {user?.user_role === 'LABEL_ADMIN' && (
+                  <Button
+                    onClick={() => setIsCreateOpen(true)}
+                    className="bg-amber-500 hover:bg-amber-600 text-black"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Member
+                  </Button>
+                )}
               </CardContent>
             </Card>
           ) : (
@@ -329,20 +303,24 @@ export default function Team() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
-                            <DropdownMenuItem
-                              onClick={() => handleEdit(member)}
-                              className="text-zinc-300 hover:text-white hover:bg-zinc-800"
-                            >
-                              <Edit className="h-4 w-4 mr-2" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => deleteMutation.mutate(member.id)}
-                              className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
-                            >
-                              <Trash2 className="h-4 w-4 mr-2" />
-                              Delete
-                            </DropdownMenuItem>
+                            {user?.user_role === 'LABEL_ADMIN' && (
+                              <>
+                                <DropdownMenuItem
+                                  onClick={() => handleEdit(member)}
+                                  className="text-zinc-300 hover:text-white hover:bg-zinc-800"
+                                >
+                                  <Edit className="h-4 w-4 mr-2" />
+                                  Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => deleteMutation.mutate(member.id)}
+                                  className="text-red-400 hover:text-red-300 hover:bg-zinc-800"
+                                >
+                                  <Trash2 className="h-4 w-4 mr-2" />
+                                  Delete
+                                </DropdownMenuItem>
+                              </>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -448,9 +426,10 @@ export default function Team() {
       }}>
         <DialogContent className="bg-zinc-900 border-zinc-800 text-white max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingMember ? "Edit Member" : "Add Band Member"}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
+            <DialogTitle>{editingMember ? "Edit Member" : "Invite Band Member"}</DialogTitle>
+            <p className="text-sm text-zinc-500">Member will be added immediately and invited via email</p>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="text-zinc-400">Name *</Label>
@@ -537,7 +516,7 @@ export default function Team() {
               disabled={!formData.name || !formData.artist_id || !formData.instrument_role || (!formData.email && !editingMember) || inviteMutation.isPending}
               className="bg-amber-500 hover:bg-amber-600 text-black"
             >
-              {editingMember ? "Save Changes" : (inviteMutation.isPending ? "Sending..." : "Invite Member")}
+              {editingMember ? "Save Changes" : (inviteMutation.isPending ? "Adding & Sending Invite..." : "Add & Invite Member")}
             </Button>
           </DialogFooter>
         </DialogContent>
