@@ -20,13 +20,24 @@ Deno.serve(async (req) => {
     }
 
     const orgMembership = orgMemberships[0];
-    const canInvite = ['Owner', 'Admin'].includes(orgMembership.org_role);
+    const { email, bandId, instrumentRole, name, orgRole, bandRole } = await req.json();
 
+    // Check if user can invite: Owner/Admin OR Band Manager for this specific band
+    const isOrgAdmin = ['Owner', 'Admin'].includes(orgMembership.org_role);
+    
+    let canInvite = isOrgAdmin;
     if (!canInvite) {
-      return Response.json({ error: 'Only Owners and Admins can invite users' }, { status: 403 });
+      const userBandMemberships = await base44.asServiceRole.entities.BandMembership.filter({
+        user_id: user.id,
+        band_id: bandId,
+        status: 'active'
+      });
+      canInvite = userBandMemberships.some(bm => bm.band_role === 'Manager');
     }
 
-    const { email, bandId, instrumentRole, name, orgRole, bandRole } = await req.json();
+    if (!canInvite) {
+      return Response.json({ error: 'Insufficient permissions to invite to this band' }, { status: 403 });
+    }
 
     if (!email || !bandId || !instrumentRole || !name) {
       return Response.json({ 
