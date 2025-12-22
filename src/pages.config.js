@@ -1,41 +1,43 @@
-import Dashboard from './pages/Dashboard';
-import Artists from './pages/Artists';
-import Projects from './pages/Projects';
-import ProjectDetail from './pages/ProjectDetail';
-import Calendar from './pages/Calendar';
-import Messages from './pages/Messages';
-import BrandTools from './pages/BrandTools';
-import Team from './pages/Team';
-import Settings from './pages/Settings';
-import ArtistDetail from './pages/ArtistDetail';
 import AIFeedback from './pages/AIFeedback';
-import Marketing from './pages/Marketing';
-import StreamingAnalytics from './pages/StreamingAnalytics';
 import AITools from './pages/AITools';
 import AcceptInvite from './pages/AcceptInvite';
-import StudioHours from './pages/StudioHours';
+import ArtistDetail from './pages/ArtistDetail';
+import Artists from './pages/Artists';
 import BookingPage from './pages/BookingPage';
+import BrandTools from './pages/BrandTools';
+import Calendar from './pages/Calendar';
+import Dashboard from './pages/Dashboard';
+import Home from './pages/Home';
+import Marketing from './pages/Marketing';
+import Messages from './pages/Messages';
+import ProjectDetail from './pages/ProjectDetail';
+import Projects from './pages/Projects';
+import Settings from './pages/Settings';
+import StreamingAnalytics from './pages/StreamingAnalytics';
+import StudioHours from './pages/StudioHours';
+import Team from './pages/Team';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
-    "Dashboard": Dashboard,
-    "Artists": Artists,
-    "Projects": Projects,
-    "ProjectDetail": ProjectDetail,
-    "Calendar": Calendar,
-    "Messages": Messages,
-    "BrandTools": BrandTools,
-    "Team": Team,
-    "Settings": Settings,
-    "ArtistDetail": ArtistDetail,
     "AIFeedback": AIFeedback,
-    "Marketing": Marketing,
-    "StreamingAnalytics": StreamingAnalytics,
     "AITools": AITools,
     "AcceptInvite": AcceptInvite,
-    "StudioHours": StudioHours,
+    "ArtistDetail": ArtistDetail,
+    "Artists": Artists,
     "BookingPage": BookingPage,
+    "BrandTools": BrandTools,
+    "Calendar": Calendar,
+    "Dashboard": Dashboard,
+    "Home": Home,
+    "Marketing": Marketing,
+    "Messages": Messages,
+    "ProjectDetail": ProjectDetail,
+    "Projects": Projects,
+    "Settings": Settings,
+    "StreamingAnalytics": StreamingAnalytics,
+    "StudioHours": StudioHours,
+    "Team": Team,
 }
 
 export const pagesConfig = {
