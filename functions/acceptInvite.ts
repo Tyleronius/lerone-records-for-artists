@@ -63,35 +63,53 @@ Deno.serve(async (req) => {
       }, { status: 403 });
     }
 
-    // Check if already a band member (idempotent)
-    const existingMembers = await base44.asServiceRole.entities.BandMember.filter({ 
-      user_id: user.id,
-      artist_id: invite.artist_id 
+    // Check if already a band member using BandMembership (not BandMember)
+    const existingMemberships = await base44.asServiceRole.entities.BandMembership.filter({ 
+      email: user.email.toLowerCase(),
+      band_id: invite.artist_id 
     });
 
-    if (existingMembers.length > 0) {
-      console.log(`[AcceptInvite] User already a member, marking invite as accepted`);
-      await base44.asServiceRole.entities.Invite.update(invite.id, { 
-        status: 'accepted',
-        accepted_at: new Date().toISOString()
-      });
+    let bandMembership;
+    if (existingMemberships.length > 0) {
+      console.log(`[AcceptInvite] Found existing BandMembership, updating with user_id`);
+      bandMembership = existingMemberships[0];
       
-      return Response.json({ 
-        success: true,
-        already_member: true,
-        artist_id: invite.artist_id,
-        message: 'You are already a member of this team'
+      // Update the existing membership with user_id and set status to active
+      await base44.asServiceRole.entities.BandMembership.update(bandMembership.id, {
+        user_id: user.id,
+        status: 'active'
+      });
+    } else {
+      // Create new BandMembership if none exists
+      console.log(`[AcceptInvite] Creating new BandMembership`);
+      bandMembership = await base44.asServiceRole.entities.BandMembership.create({
+        user_id: user.id,
+        band_id: invite.artist_id,
+        email: user.email.toLowerCase(),
+        name: user.full_name || user.email,
+        instrument_role: invite.role || 'Member',
+        band_role: 'Member',
+        status: 'active'
       });
     }
 
-    // Create band member
-    await base44.asServiceRole.entities.BandMember.create({
-      user_id: user.id,
-      artist_id: invite.artist_id,
-      name: user.full_name || user.email,
-      email: user.email,
-      instrument_role: invite.role || 'Member'
-    });
+    // Also ensure OrganizationMembership exists
+    if (invite.organization_id || bandMembership.organization_id) {
+      const orgId = invite.organization_id || bandMembership.organization_id;
+      const existingOrgMemberships = await base44.asServiceRole.entities.OrganizationMembership.filter({
+        user_id: user.id,
+        organization_id: orgId
+      });
+
+      if (existingOrgMemberships.length === 0) {
+        await base44.asServiceRole.entities.OrganizationMembership.create({
+          user_id: user.id,
+          organization_id: orgId,
+          org_role: 'Member',
+          status: 'active'
+        });
+      }
+    }
 
     // Update invite status and increment uses
     await base44.asServiceRole.entities.Invite.update(invite.id, {
