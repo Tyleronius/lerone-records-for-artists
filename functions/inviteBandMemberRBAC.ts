@@ -10,17 +10,20 @@ Deno.serve(async (req) => {
     }
 
     // Check organization membership and role
+    // Also check built-in User.role for backward compatibility
+    const isBuiltInAdmin = user.role === 'admin';
+    
     const orgMemberships = await base44.asServiceRole.entities.OrganizationMembership.filter({
       user_id: user.id,
       status: 'active'
     });
 
-    if (orgMemberships.length === 0) {
+    if (orgMemberships.length === 0 && !isBuiltInAdmin) {
       return Response.json({ error: 'User not part of any organization' }, { status: 403 });
     }
 
     const orgMembership = orgMemberships[0];
-    const canInvite = ['Owner', 'Admin'].includes(orgMembership.org_role);
+    const canInvite = isBuiltInAdmin || (orgMembership && ['Owner', 'Admin'].includes(orgMembership.org_role));
 
     if (!canInvite) {
       return Response.json({ error: 'Only Owners and Admins can invite users' }, { status: 403 });
