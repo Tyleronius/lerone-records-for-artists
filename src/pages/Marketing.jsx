@@ -45,9 +45,9 @@ export default function Marketing() {
 
   const isAdmin = user?.user_role === "LABEL_ADMIN";
   const userArtistIds = isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
-  const isBandMember = isAdmin || userArtistIds.length > 0;
+  const isBandMember = isAdmin || (Array.isArray(userArtistIds) && userArtistIds.length > 0);
 
-  const filteredArtists = isAdmin ? artists : artists.filter(a => userArtistIds.includes(a.id));
+  const filteredArtists = isAdmin ? artists : artists.filter(a => a.id && Array.isArray(userArtistIds) && userArtistIds.includes(a.id));
 
   useEffect(() => {
     if (filteredArtists.length > 0 && !selectedArtist) {
