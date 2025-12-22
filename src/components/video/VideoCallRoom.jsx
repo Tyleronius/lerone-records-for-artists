@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Video, VideoOff, Mic, MicOff, PhoneOff, Monitor, Users, Settings, MessageSquare, Send, Hand, UserCog, UserCheck, Shield, Clock, Circle, Square, Bot, Sparkles, CheckCircle, Lightbulb } from "lucide-react";
+import { Video, VideoOff, Mic, MicOff, PhoneOff, Monitor, Users, Settings, MessageSquare, Send, Hand, UserCog, UserCheck, Shield, Clock, Circle, Square, Bot, Sparkles, CheckCircle, Lightbulb, Paperclip } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -295,9 +295,67 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
 
   const muteAllParticipants = () => {
     if (!isHost) return;
+    broadcastToDataChannels({
+      type: "host_command",
+      command: "mute_all"
+    });
     toast.success("All participants muted");
     addSystemMessage("Host muted all participants");
-    // In production: broadcast mute command
+  };
+
+  const muteParticipant = (participantId) => {
+    if (!isHost) return;
+    broadcastToDataChannels({
+      type: "host_command",
+      command: "mute_participant",
+      targetUserId: participantId
+    });
+    toast.success("Participant muted");
+  };
+
+  const makeCoHost = (participantId) => {
+    if (!isHost) return;
+    setParticipants(prev => prev.map(p => 
+      p.user_id === participantId ? { ...p, role: "co-host" } : p
+    ));
+    broadcastToDataChannels({
+      type: "role_change",
+      userId: participantId,
+      role: "co-host"
+    });
+    const participant = participants.find(p => p.user_id === participantId);
+    if (participant) {
+      addSystemMessage(`${participant.user_name} is now a co-host`);
+    }
+  };
+
+  const shareFile = async (file) => {
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      
+      const fileMessage = {
+        id: Date.now(),
+        userName,
+        userId,
+        content: `📎 Shared file: ${file.name}`,
+        fileUrl: file_url,
+        fileName: file.name,
+        timestamp: new Date().toLocaleTimeString(),
+        type: "file"
+      };
+      
+      setChatMessages(prev => [...prev, fileMessage]);
+      
+      broadcastToDataChannels({
+        type: "file_share",
+        file: fileMessage
+      });
+      
+      toast.success("File shared");
+    } catch (error) {
+      console.error("Error sharing file:", error);
+      toast.error("Failed to share file");
+    }
   };
 
   const admitFromLobby = (participantId) => {
@@ -357,14 +415,48 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
         case "participant_status":
           updateParticipantStatus(message);
           break;
-        case "file_transfer":
-          handleFileTransfer(message);
+        case "file_share":
+          setChatMessages(prev => [...prev, message.file]);
+          break;
+        case "host_command":
+          handleHostCommand(message);
+          break;
+        case "role_change":
+          if (message.userId === userId) {
+            setMyRole(message.role);
+            toast.success(`You are now a ${message.role}`);
+          }
+          setParticipants(prev => prev.map(p =>
+            p.user_id === message.userId ? { ...p, role: message.role } : p
+          ));
           break;
         default:
           console.log("Unknown message type:", message.type);
       }
     } catch (error) {
       console.error("Error handling data channel message:", error);
+    }
+  };
+
+  const handleHostCommand = (command) => {
+    if (command.command === "mute_all") {
+      if (stream) {
+        const audioTrack = stream.getAudioTracks()[0];
+        if (audioTrack) {
+          audioTrack.enabled = false;
+          setIsAudioEnabled(false);
+          toast.info("Host muted all participants");
+        }
+      }
+    } else if (command.command === "mute_participant" && command.targetUserId === userId) {
+      if (stream) {
+        const audioTrack = stream.getAudioTracks()[0];
+        if (audioTrack) {
+          audioTrack.enabled = false;
+          setIsAudioEnabled(false);
+          toast.info("Host muted you");
+        }
+      }
     }
   };
 
@@ -1102,7 +1194,7 @@ ${isFinal ? 'This is the final transcript. Provide a comprehensive summary.' : '
                       {p.is_muted && <MicOff className="h-3 w-3 text-red-400" />}
                       {p.is_video_off && <VideoOff className="h-3 w-3 text-red-400" />}
                       {p.hand_raised && <Hand className="h-3 w-3 text-amber-500" />}
-                      {isHost && (
+                      {(isHost || myRole === "co-host") && (
                         <div className="opacity-0 group-hover:opacity-100">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -1111,6 +1203,14 @@ ${isFinal ? 'This is the final transcript. Provide a comprehensive summary.' : '
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent className="bg-zinc-900 border-zinc-800">
+                              {isHost && (
+                                <DropdownMenuItem
+                                  onClick={() => makeCoHost(p.user_id)}
+                                  className="text-amber-400 hover:text-amber-300 hover:bg-zinc-800"
+                                >
+                                  Make Co-Host
+                                </DropdownMenuItem>
+                              )}
                               <DropdownMenuItem
                                 onClick={() => changeParticipantRole(p.user_id, "presenter")}
                                 className="text-zinc-300 hover:text-white hover:bg-zinc-800"
@@ -1122,6 +1222,12 @@ ${isFinal ? 'This is the final transcript. Provide a comprehensive summary.' : '
                                 className="text-zinc-300 hover:text-white hover:bg-zinc-800"
                               >
                                 Make Participant
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => muteParticipant(p.user_id)}
+                                className="text-blue-400 hover:text-blue-300 hover:bg-zinc-800"
+                              >
+                                Mute Participant
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={() => removeParticipant(p.user_id)}
@@ -1183,7 +1289,26 @@ ${isFinal ? 'This is the final transcript. Provide a comprehensive summary.' : '
                 <div ref={chatEndRef} />
               </div>
             </ScrollArea>
-            <div className="p-4 border-t border-zinc-800">
+            <div className="p-4 border-t border-zinc-800 space-y-2">
+              <input
+                type="file"
+                id="call-file-upload"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) shareFile(file);
+                  e.target.value = '';
+                }}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => document.getElementById('call-file-upload').click()}
+                className="w-full border-zinc-700 text-zinc-400 hover:text-white"
+              >
+                <Paperclip className="h-4 w-4 mr-2" />
+                Share File
+              </Button>
               <div className="flex gap-2">
                 <Input
                   value={chatMessage}
