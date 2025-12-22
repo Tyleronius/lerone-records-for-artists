@@ -9,23 +9,31 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const { email, bandId, instrumentRole, name, orgRole, bandRole } = await req.json();
+
+    // Check if user has admin role (built-in User.role)
+    const isBuiltInAdmin = user.role === 'admin';
+
     // Check organization membership and role
     const orgMemberships = await base44.asServiceRole.entities.OrganizationMembership.filter({
       user_id: user.id,
       status: 'active'
     });
 
-    if (orgMemberships.length === 0) {
-      return Response.json({ error: 'User not part of any organization' }, { status: 403 });
+    let canInvite = isBuiltInAdmin;
+    let organizationId = null;
+
+    if (orgMemberships.length > 0) {
+      const orgMembership = orgMemberships[0];
+      organizationId = orgMembership.organization_id;
+      const isOrgAdmin = ['Owner', 'Admin'].includes(orgMembership.org_role);
+      
+      if (isOrgAdmin) {
+        canInvite = true;
+      }
     }
 
-    const orgMembership = orgMemberships[0];
-    const { email, bandId, instrumentRole, name, orgRole, bandRole } = await req.json();
-
-    // Check if user can invite: Owner/Admin OR Band Manager for this specific band
-    const isOrgAdmin = ['Owner', 'Admin'].includes(orgMembership.org_role);
-    
-    let canInvite = isOrgAdmin;
+    // Check if user is Band Manager for this specific band
     if (!canInvite) {
       const userBandMemberships = await base44.asServiceRole.entities.BandMembership.filter({
         user_id: user.id,
@@ -33,10 +41,17 @@ Deno.serve(async (req) => {
         status: 'active'
       });
       canInvite = userBandMemberships.some(bm => bm.band_role === 'Manager');
+      if (userBandMemberships.length > 0) {
+        organizationId = userBandMemberships[0].organization_id;
+      }
     }
 
     if (!canInvite) {
       return Response.json({ error: 'Insufficient permissions to invite to this band' }, { status: 403 });
+    }
+
+    if (!organizationId) {
+      return Response.json({ error: 'Organization context not found' }, { status: 403 });
     }
 
     if (!email || !bandId || !instrumentRole || !name) {
@@ -46,7 +61,7 @@ Deno.serve(async (req) => {
     }
 
     // Get organization
-    const organization = await base44.asServiceRole.entities.Organization.get(orgMembership.organization_id);
+    const organization = await base44.asServiceRole.entities.Organization.get(organizationId);
     if (!organization) {
       return Response.json({ error: 'Organization not found' }, { status: 404 });
     }
