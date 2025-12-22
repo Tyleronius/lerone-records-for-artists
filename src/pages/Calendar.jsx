@@ -118,6 +118,7 @@ export default function Calendar() {
       // Filter to show: team events for user's artists OR personal events created by user
       return allEvents.filter(e => {
         if (isAdmin) return true;
+        if (!Array.isArray(userArtistIds)) return e.visibility === "PERSONAL" && e.created_by_user_id === user?.id;
         const isTeamEvent = e.visibility === "TEAM" && userArtistIds.includes(e.artist_id);
         const isPersonalEvent = e.visibility === "PERSONAL" && e.created_by_user_id === user?.id;
         return isTeamEvent || isPersonalEvent;
@@ -130,7 +131,9 @@ export default function Calendar() {
     queryKey: ["artists", userArtistIds],
     queryFn: async () => {
       const allArtists = await base44.entities.Artist.list();
-      return isAdmin ? allArtists : allArtists.filter(a => userArtistIds.includes(a.id));
+      if (isAdmin) return allArtists;
+      if (!Array.isArray(userArtistIds)) return [];
+      return allArtists.filter(a => userArtistIds.includes(a.id));
     },
     enabled: !!user,
   });
@@ -145,7 +148,9 @@ export default function Calendar() {
     queryKey: ["projects", userArtistIds],
     queryFn: async () => {
       const allProjects = await base44.entities.Project.list();
-      return isAdmin ? allProjects : allProjects.filter(p => userArtistIds.includes(p.artist_id));
+      if (isAdmin) return allProjects;
+      if (!Array.isArray(userArtistIds)) return [];
+      return allProjects.filter(p => userArtistIds.includes(p.artist_id));
     },
     enabled: !!user,
   });

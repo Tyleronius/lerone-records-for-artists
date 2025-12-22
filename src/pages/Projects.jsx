@@ -98,13 +98,15 @@ export default function Projects() {
 
   const isAdmin = user?.user_role === "LABEL_ADMIN";
   const userArtistIds = isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
-  const isBandMember = isAdmin || userArtistIds.length > 0;
+  const isBandMember = isAdmin || (Array.isArray(userArtistIds) && userArtistIds.length > 0);
 
   const { data: projects = [], isLoading } = useQuery({
     queryKey: ["projects", userArtistIds],
     queryFn: async () => {
       const allProjects = await base44.entities.Project.list("-created_date");
-      return isAdmin ? allProjects : allProjects.filter(p => userArtistIds.includes(p.artist_id));
+      if (isAdmin) return allProjects;
+      if (!Array.isArray(userArtistIds)) return [];
+      return allProjects.filter(p => userArtistIds.includes(p.artist_id));
     },
     enabled: !!user,
   });
@@ -113,7 +115,9 @@ export default function Projects() {
     queryKey: ["artists", userArtistIds],
     queryFn: async () => {
       const allArtists = await base44.entities.Artist.list();
-      return isAdmin ? allArtists : allArtists.filter(a => userArtistIds.includes(a.id));
+      if (isAdmin) return allArtists;
+      if (!Array.isArray(userArtistIds)) return [];
+      return allArtists.filter(a => userArtistIds.includes(a.id));
     },
     enabled: !!user,
   });
@@ -122,7 +126,9 @@ export default function Projects() {
     queryKey: ["tasks", userArtistIds],
     queryFn: async () => {
       const allTasks = await base44.entities.Task.list();
-      return isAdmin ? allTasks : allTasks.filter(t => userArtistIds.includes(t.artist_id));
+      if (isAdmin) return allTasks;
+      if (!Array.isArray(userArtistIds)) return [];
+      return allTasks.filter(t => userArtistIds.includes(t.artist_id));
     },
     enabled: !!user,
   });
