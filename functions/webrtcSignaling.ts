@@ -1,6 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 
-const connections = new Map();
+// Store room connections and pending signals
+const rooms = new Map();
+const pendingSignals = new Map();
 
 Deno.serve(async (req) => {
   try {
@@ -16,36 +18,82 @@ Deno.serve(async (req) => {
     switch (action) {
       case 'join':
         // User joins a room
-        if (!connections.has(roomId)) {
-          connections.set(roomId, new Map());
+        if (!rooms.has(roomId)) {
+          rooms.set(roomId, new Map());
+          pendingSignals.set(roomId, []);
         }
-        connections.get(roomId).set(user.id, { 
+        
+        rooms.get(roomId).set(user.id, { 
           userId: user.id, 
-          userName: user.full_name,
+          userName: user.full_name || user.email,
+          joinedAt: Date.now(),
           ...userData 
         });
         
-        // Get all participants
-        const participants = Array.from(connections.get(roomId).values());
+        // Get all other participants
+        const participants = Array.from(rooms.get(roomId).values())
+          .filter(p => p.userId !== user.id);
         
         return Response.json({
           success: true,
-          participants: participants.filter(p => p.userId !== user.id)
+          participants,
+          userId: user.id
         });
 
       case 'signal':
-        // Forward WebRTC signal to target user
+        // Store signal for target user to poll
+        if (!pendingSignals.has(roomId)) {
+          pendingSignals.set(roomId, []);
+        }
+        
+        pendingSignals.get(roomId).push({
+          from: user.id,
+          to: targetUserId,
+          signal,
+          timestamp: Date.now()
+        });
+        
+        // Clean old signals (older than 30 seconds)
+        const signals = pendingSignals.get(roomId);
+        const now = Date.now();
+        pendingSignals.set(
+          roomId, 
+          signals.filter(s => now - s.timestamp < 30000)
+        );
+        
+        return Response.json({ success: true });
+
+      case 'poll':
+        // Get pending signals for this user
+        const userSignals = (pendingSignals.get(roomId) || [])
+          .filter(s => s.to === user.id);
+        
+        // Remove returned signals
+        if (pendingSignals.has(roomId)) {
+          pendingSignals.set(
+            roomId,
+            pendingSignals.get(roomId).filter(s => s.to !== user.id)
+          );
+        }
+        
+        // Get current participants
+        const currentParticipants = rooms.has(roomId) 
+          ? Array.from(rooms.get(roomId).values()).filter(p => p.userId !== user.id)
+          : [];
+        
         return Response.json({
           success: true,
-          message: 'Signal would be forwarded via WebSocket in production'
+          signals: userSignals,
+          participants: currentParticipants
         });
 
       case 'leave':
         // User leaves the room
-        if (connections.has(roomId)) {
-          connections.get(roomId).delete(user.id);
-          if (connections.get(roomId).size === 0) {
-            connections.delete(roomId);
+        if (rooms.has(roomId)) {
+          rooms.get(roomId).delete(user.id);
+          if (rooms.get(roomId).size === 0) {
+            rooms.delete(roomId);
+            pendingSignals.delete(roomId);
           }
         }
         

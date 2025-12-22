@@ -52,16 +52,20 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
   const screenPreviewRef = useRef(null);
   const peerConnections = useRef({});
   const dataChannels = useRef({});
+  const remoteVideos = useRef({});
   const chatEndRef = useRef(null);
   const mediaRecorder = useRef(null);
   const recordedChunks = useRef([]);
   const recognition = useRef(null);
   const analysisInterval = useRef(null);
   const aiPanelEndRef = useRef(null);
+  const pollingInterval = useRef(null);
 
   useEffect(() => {
     initializeMedia();
     loadVideoCallRecord();
+    joinRoom();
+    startPolling();
     return () => {
       cleanup();
     };
@@ -130,7 +134,7 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
     }
   }, [screenStream]);
 
-  const cleanup = () => {
+  const cleanup = async () => {
     if (stream) {
       stream.getTracks().forEach(track => track.stop());
     }
@@ -145,6 +149,19 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
     }
     if (analysisInterval.current) {
       clearInterval(analysisInterval.current);
+    }
+    if (pollingInterval.current) {
+      clearInterval(pollingInterval.current);
+    }
+    
+    // Leave room
+    try {
+      await base44.functions.invoke('webrtcSignaling', {
+        action: 'leave',
+        roomId
+      });
+    } catch (error) {
+      console.error('Error leaving room:', error);
     }
   };
 
@@ -377,6 +394,200 @@ export default function VideoCallRoom({ roomId, userName, userId, onLeave }) {
   const handleFileTransfer = (fileData) => {
     // Handle received file
     addSystemMessage(`${fileData.senderName} sent a file: ${fileData.fileName}`);
+  };
+
+  // WebRTC Connection Management
+  const joinRoom = async () => {
+    try {
+      const response = await base44.functions.invoke('webrtcSignaling', {
+        action: 'join',
+        roomId,
+        userData: { userName, userId }
+      });
+      
+      if (response.data.success && response.data.participants) {
+        // Update participants list
+        setParticipants(response.data.participants.map(p => ({
+          user_id: p.userId,
+          user_name: p.userName,
+          is_muted: false,
+          is_video_off: false,
+          hand_raised: false,
+          role: 'participant'
+        })));
+        
+        // Create peer connections for existing participants
+        response.data.participants.forEach(participant => {
+          createPeerConnection(participant.userId, true);
+        });
+      }
+    } catch (error) {
+      console.error('Error joining room:', error);
+      toast.error('Failed to join call');
+    }
+  };
+
+  const startPolling = () => {
+    pollingInterval.current = setInterval(async () => {
+      try {
+        const response = await base44.functions.invoke('webrtcSignaling', {
+          action: 'poll',
+          roomId
+        });
+        
+        if (response.data.success) {
+          // Process pending signals
+          response.data.signals?.forEach(({ from, signal }) => {
+            handleSignal(from, signal);
+          });
+          
+          // Update participants
+          if (response.data.participants) {
+            const newParticipantIds = response.data.participants.map(p => p.userId);
+            const currentParticipantIds = participants.map(p => p.user_id);
+            
+            // Add new participants
+            newParticipantIds.forEach(id => {
+              if (!currentParticipantIds.includes(id) && !peerConnections.current[id]) {
+                const participant = response.data.participants.find(p => p.userId === id);
+                createPeerConnection(id, false);
+                addSystemMessage(`${participant.userName} joined the call`);
+              }
+            });
+            
+            // Update participants state
+            setParticipants(response.data.participants.map(p => ({
+              user_id: p.userId,
+              user_name: p.userName,
+              is_muted: false,
+              is_video_off: false,
+              hand_raised: false,
+              role: 'participant'
+            })));
+          }
+        }
+      } catch (error) {
+        console.error('Polling error:', error);
+      }
+    }, 2000); // Poll every 2 seconds
+  };
+
+  const createPeerConnection = (peerId, isInitiator) => {
+    try {
+      const pc = new RTCPeerConnection({
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]
+      });
+
+      // Add local stream tracks
+      if (stream) {
+        stream.getTracks().forEach(track => {
+          pc.addTrack(track, stream);
+        });
+      }
+
+      // Handle incoming tracks
+      pc.ontrack = (event) => {
+        if (event.streams && event.streams[0]) {
+          remoteVideos.current[peerId] = event.streams[0];
+          // Trigger re-render to show remote video
+          setParticipants(prev => [...prev]);
+        }
+      };
+
+      // Handle ICE candidates
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          sendSignal(peerId, {
+            type: 'candidate',
+            candidate: event.candidate
+          });
+        }
+      };
+
+      // Create data channel for chat
+      if (isInitiator) {
+        const dataChannel = pc.createDataChannel('chat');
+        setupDataChannelHandlers(dataChannel, peerId);
+        dataChannels.current[peerId] = dataChannel;
+      } else {
+        pc.ondatachannel = (event) => {
+          setupDataChannelHandlers(event.channel, peerId);
+          dataChannels.current[peerId] = event.channel;
+        };
+      }
+
+      peerConnections.current[peerId] = pc;
+
+      // If initiator, create and send offer
+      if (isInitiator) {
+        pc.createOffer()
+          .then(offer => pc.setLocalDescription(offer))
+          .then(() => {
+            sendSignal(peerId, {
+              type: 'offer',
+              sdp: pc.localDescription
+            });
+          })
+          .catch(err => console.error('Error creating offer:', err));
+      }
+    } catch (error) {
+      console.error('Error creating peer connection:', error);
+    }
+  };
+
+  const setupDataChannelHandlers = (channel, peerId) => {
+    channel.onopen = () => {
+      console.log(`Data channel opened with ${peerId}`);
+    };
+    
+    channel.onmessage = (event) => {
+      handleDataChannelMessage(event.data);
+    };
+  };
+
+  const sendSignal = async (targetUserId, signal) => {
+    try {
+      await base44.functions.invoke('webrtcSignaling', {
+        action: 'signal',
+        roomId,
+        targetUserId,
+        signal
+      });
+    } catch (error) {
+      console.error('Error sending signal:', error);
+    }
+  };
+
+  const handleSignal = async (fromUserId, signal) => {
+    try {
+      const pc = peerConnections.current[fromUserId];
+      
+      if (signal.type === 'offer') {
+        // Create peer connection if it doesn't exist
+        if (!pc) {
+          createPeerConnection(fromUserId, false);
+        }
+        
+        const connection = peerConnections.current[fromUserId];
+        await connection.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+        const answer = await connection.createAnswer();
+        await connection.setLocalDescription(answer);
+        
+        sendSignal(fromUserId, {
+          type: 'answer',
+          sdp: connection.localDescription
+        });
+      } else if (signal.type === 'answer' && pc) {
+        await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+      } else if (signal.type === 'candidate' && pc) {
+        await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
+      }
+    } catch (error) {
+      console.error('Error handling signal:', error);
+    }
   };
 
   // Recording Functions
@@ -766,30 +977,46 @@ ${isFinal ? 'This is the final transcript. Provide a comprehensive summary.' : '
             </div>
           </Card>
 
-          {/* Remote Videos Placeholder */}
-          {participants.map((participant, index) => (
-            <Card key={index} className="relative bg-zinc-900 border-zinc-800 overflow-hidden aspect-video">
-              <div className="w-full h-full flex items-center justify-center">
-                <div className="w-16 h-16 rounded-full bg-blue-500/20 flex items-center justify-center">
-                  <span className="text-2xl text-blue-500 font-bold">
-                    {participant.user_name?.charAt(0)?.toUpperCase()}
-                  </span>
-                </div>
-              </div>
-              <div className="absolute bottom-3 left-3 flex items-center gap-2">
-                <Badge className="bg-zinc-900/90 text-white border-zinc-700">
-                  {participant.user_name} {participant.is_muted && "🔇"}
-                  {participant.role === "host" && " (Host)"}
-                  {participant.role === "presenter" && " (Presenter)"}
-                </Badge>
-                {participant.hand_raised && (
-                  <Badge className="bg-amber-500 text-black animate-pulse">
-                    <Hand className="h-3 w-3" />
-                  </Badge>
+          {/* Remote Videos */}
+          {participants.map((participant, index) => {
+            const remoteStream = remoteVideos.current[participant.user_id];
+            return (
+              <Card key={index} className="relative bg-zinc-900 border-zinc-800 overflow-hidden aspect-video">
+                {remoteStream ? (
+                  <video
+                    ref={(el) => {
+                      if (el && remoteStream) {
+                        el.srcObject = remoteStream;
+                      }
+                    }}
+                    autoPlay
+                    playsInline
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-full bg-blue-500/20 flex items-center justify-center">
+                      <span className="text-2xl text-blue-500 font-bold">
+                        {participant.user_name?.charAt(0)?.toUpperCase()}
+                      </span>
+                    </div>
+                  </div>
                 )}
-              </div>
-            </Card>
-          ))}
+                <div className="absolute bottom-3 left-3 flex items-center gap-2">
+                  <Badge className="bg-zinc-900/90 text-white border-zinc-700">
+                    {participant.user_name} {participant.is_muted && "🔇"}
+                    {participant.role === "host" && " (Host)"}
+                    {participant.role === "presenter" && " (Presenter)"}
+                  </Badge>
+                  {participant.hand_raised && (
+                    <Badge className="bg-amber-500 text-black animate-pulse">
+                      <Hand className="h-3 w-3" />
+                    </Badge>
+                  )}
+                </div>
+              </Card>
+            );
+          })}
           </div>
 
           {/* Screen Share Preview (Picture-in-Picture) */}
