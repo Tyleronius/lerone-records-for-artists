@@ -45,8 +45,16 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Check if user is admin
-    if (user.user_role !== 'LABEL_ADMIN') {
+    // Check if user is admin using built-in role or organization membership
+    const isBuiltInAdmin = user.role === 'admin';
+    const orgMemberships = await base44.asServiceRole.entities.OrganizationMembership.filter({
+      user_id: user.id,
+      status: 'active'
+    });
+    const orgMembership = orgMemberships[0];
+    const canResend = isBuiltInAdmin || (orgMembership && ['Owner', 'Admin'].includes(orgMembership.org_role));
+
+    if (!canResend) {
       return Response.json({ error: 'Only admins can resend invitations' }, { status: 403 });
     }
 
