@@ -126,6 +126,15 @@ export default function Settings() {
     default_event_reminder_minutes: 60,
     in_app_notifications_enabled: true,
     email_notifications_enabled: true,
+    notification_preferences: {
+      invitations: { in_app: true, email: true },
+      task_assignments: { in_app: true, email: true },
+      project_updates: { in_app: true, email: false },
+      file_comments: { in_app: true, email: true },
+      mentions: { in_app: true, email: true },
+      chat_messages: { in_app: true, email: false },
+      video_calls: { in_app: true, email: false }
+    },
     scheduling_preferences: {
       available_days: [],
       preferred_time_start: "09:00",
@@ -163,6 +172,15 @@ export default function Settings() {
         default_event_reminder_minutes: userSettingsData[0].default_event_reminder_minutes || 60,
         in_app_notifications_enabled: userSettingsData[0].in_app_notifications_enabled !== false,
         email_notifications_enabled: userSettingsData[0].email_notifications_enabled !== false,
+        notification_preferences: userSettingsData[0].notification_preferences || {
+          invitations: { in_app: true, email: true },
+          task_assignments: { in_app: true, email: true },
+          project_updates: { in_app: true, email: false },
+          file_comments: { in_app: true, email: true },
+          mentions: { in_app: true, email: true },
+          chat_messages: { in_app: true, email: false },
+          video_calls: { in_app: true, email: false }
+        },
         scheduling_preferences: userSettingsData[0].scheduling_preferences || {
           available_days: [],
           preferred_time_start: "09:00",
@@ -173,6 +191,19 @@ export default function Settings() {
       });
     }
   }, [userSettingsData]);
+
+  const toggleNotificationPref = (category, channel) => {
+    setUserSettings(prev => ({
+      ...prev,
+      notification_preferences: {
+        ...prev.notification_preferences,
+        [category]: {
+          ...prev.notification_preferences[category],
+          [channel]: !prev.notification_preferences[category][channel]
+        }
+      }
+    }));
+  };
 
   const loadUser = async () => {
     try {
@@ -505,31 +536,80 @@ export default function Settings() {
 
           <Card className="bg-zinc-900/50 border-zinc-800">
             <CardHeader>
-              <CardTitle className="text-white">Notifications</CardTitle>
+              <CardTitle className="text-white flex items-center gap-2">
+                <Bell className="h-5 w-5" />
+                Notification Preferences
+              </CardTitle>
               <CardDescription className="text-zinc-500">
-                Manage how you receive notifications
+                Control how you receive notifications
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Label className="text-white">Push Notifications</Label>
-                  <p className="text-sm text-zinc-500">Receive notifications in the app</p>
+            <CardContent className="space-y-6">
+              <div className="space-y-4 pb-4 border-b border-zinc-800">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <Label className="text-white">Master In-App Notifications</Label>
+                    <p className="text-sm text-zinc-500">Enable or disable all in-app notifications</p>
+                  </div>
+                  <Switch
+                    checked={userSettings.in_app_notifications_enabled}
+                    onCheckedChange={(checked) =>
+                      setUserSettings({ ...userSettings, in_app_notifications_enabled: checked })
+                    }
+                  />
                 </div>
-                <Switch
-                  checked={preferences.notifications_enabled}
-                  onCheckedChange={(checked) => setPreferences({ ...preferences, notifications_enabled: checked })}
-                />
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <Label className="text-white">Master Email Notifications</Label>
+                    <p className="text-sm text-zinc-500">Enable or disable all email notifications</p>
+                  </div>
+                  <Switch
+                    checked={userSettings.email_notifications_enabled}
+                    onCheckedChange={(checked) =>
+                      setUserSettings({ ...userSettings, email_notifications_enabled: checked })
+                    }
+                  />
+                </div>
               </div>
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Label className="text-white">Email Notifications</Label>
-                  <p className="text-sm text-zinc-500">Receive updates via email</p>
-                </div>
-                <Switch
-                  checked={preferences.email_notifications}
-                  onCheckedChange={(checked) => setPreferences({ ...preferences, email_notifications: checked })}
-                />
+
+              <div className="space-y-4">
+                <h3 className="text-sm font-medium text-zinc-400">Notification Types</h3>
+                
+                {[
+                  { key: 'invitations', label: 'Invitations', desc: 'New band invitations' },
+                  { key: 'task_assignments', label: 'Task Assignments', desc: 'When you\'re assigned a task' },
+                  { key: 'project_updates', label: 'Project Updates', desc: 'Changes to projects you\'re part of' },
+                  { key: 'file_comments', label: 'File Comments', desc: 'Comments on shared files' },
+                  { key: 'mentions', label: 'Mentions', desc: 'When someone mentions you' },
+                  { key: 'chat_messages', label: 'Chat Messages', desc: 'New messages in chat threads' },
+                  { key: 'video_calls', label: 'Video Calls', desc: 'When someone starts a video call' }
+                ].map(({ key, label, desc }) => (
+                  <div key={key} className="flex items-start justify-between py-3 border-b border-zinc-800 last:border-0">
+                    <div className="flex-1">
+                      <Label className="text-white">{label}</Label>
+                      <p className="text-xs text-zinc-500">{desc}</p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="flex flex-col items-center gap-1">
+                        <span className="text-xs text-zinc-500">In-App</span>
+                        <Switch
+                          checked={userSettings.notification_preferences[key]?.in_app ?? true}
+                          onCheckedChange={() => toggleNotificationPref(key, 'in_app')}
+                          disabled={!userSettings.in_app_notifications_enabled}
+                        />
+                      </div>
+                      <div className="flex flex-col items-center gap-1">
+                        <span className="text-xs text-zinc-500">Email</span>
+                        <Switch
+                          checked={userSettings.notification_preferences[key]?.email ?? true}
+                          onCheckedChange={() => toggleNotificationPref(key, 'email')}
+                          disabled={!userSettings.email_notifications_enabled}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>

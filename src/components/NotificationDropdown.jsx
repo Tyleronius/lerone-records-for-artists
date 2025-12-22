@@ -23,6 +23,7 @@ export default function NotificationDropdown({ user }) {
     queryKey: ["notifications", user?.id],
     queryFn: () => base44.entities.Notification.filter({ user_id: user?.id }, "-created_date", 20),
     enabled: !!user?.id,
+    refetchInterval: 30000,
   });
 
   const markAsReadMutation = useMutation({
@@ -63,13 +64,16 @@ export default function NotificationDropdown({ user }) {
 
   const getTypeColor = (type) => {
     const colors = {
-      task: "bg-blue-500/20 text-blue-400",
-      project: "bg-purple-500/20 text-purple-400",
-      event: "bg-[#D4AF37]/20 text-[#D4AF37]",
-      message: "bg-green-500/20 text-green-400",
-      general: "bg-zinc-500/20 text-zinc-400",
+      invitation: "bg-purple-500/20 text-purple-400",
+      task_assignment: "bg-blue-500/20 text-blue-400",
+      project_update: "bg-amber-500/20 text-amber-400",
+      file_comment: "bg-green-500/20 text-green-400",
+      mention: "bg-pink-500/20 text-pink-400",
+      chat_message: "bg-cyan-500/20 text-cyan-400",
+      video_call: "bg-red-500/20 text-red-400",
+      system: "bg-zinc-500/20 text-zinc-400",
     };
-    return colors[type] || colors.general;
+    return colors[type] || colors.system;
   };
 
   return (
