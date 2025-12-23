@@ -23,13 +23,13 @@ import { base44 } from "@/api/base44Client";
 
 export default function Dashboard() {
   const { user } = useAppContext();
-  const { isAdmin, getAccessibleBandIds } = usePermissions();
+  const { isAdmin, canManageOrganization, getAccessibleArtistIds } = usePermissions();
 
   const { data: artists = [] } = useQuery({
     queryKey: ["artists"],
     queryFn: async () => {
       const allArtists = await base44.entities.Artist.list();
-      const accessibleIds = getAccessibleBandIds();
+      const accessibleIds = getAccessibleArtistIds();
       if (accessibleIds === "all") return allArtists;
       if (!Array.isArray(accessibleIds)) return [];
       return allArtists.filter(a => a.id && accessibleIds.includes(a.id));
@@ -41,7 +41,7 @@ export default function Dashboard() {
     queryKey: ["projects"],
     queryFn: async () => {
       const allProjects = await base44.entities.Project.list("-created_date");
-      const accessibleIds = getAccessibleBandIds();
+      const accessibleIds = getAccessibleArtistIds();
       if (accessibleIds === "all") return allProjects;
       if (!Array.isArray(accessibleIds)) return [];
       return allProjects.filter(p => p.artist_id && accessibleIds.includes(p.artist_id));
@@ -53,7 +53,7 @@ export default function Dashboard() {
     queryKey: ["tasks"],
     queryFn: async () => {
       const allTasks = await base44.entities.Task.list("-created_date");
-      const accessibleIds = getAccessibleBandIds();
+      const accessibleIds = getAccessibleArtistIds();
       if (accessibleIds === "all") return allTasks;
       if (!Array.isArray(accessibleIds)) return [];
       return allTasks.filter(t => t.artist_id && accessibleIds.includes(t.artist_id));
@@ -65,7 +65,7 @@ export default function Dashboard() {
     queryKey: ["events"],
     queryFn: async () => {
       const allEvents = await base44.entities.CalendarEvent.list("start_datetime");
-      const accessibleIds = getAccessibleBandIds();
+      const accessibleIds = getAccessibleArtistIds();
       if (accessibleIds === "all") return allEvents;
       if (!Array.isArray(accessibleIds)) return [];
       return allEvents.filter(e => e.artist_id && accessibleIds.includes(e.artist_id));
