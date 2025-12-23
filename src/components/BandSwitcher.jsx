@@ -14,7 +14,7 @@ import { Music } from "lucide-react";
 
 export default function BandSwitcher() {
   const { selectedArtist, setSelectedArtist } = useAppContext();
-  const { isAdmin, getAccessibleBandIds, bandMemberships } = usePermissions();
+  const { canManageOrganization, artistMemberships } = usePermissions();
 
   const { data: allArtists = [] } = useQuery({
     queryKey: ["artists"],
@@ -23,11 +23,10 @@ export default function BandSwitcher() {
 
   // Filter artists based on permissions
   const accessibleArtists = React.useMemo(() => {
-    const bandIds = getAccessibleBandIds();
-    if (bandIds === "all") return allArtists;
-    if (!Array.isArray(bandIds)) return [];
-    return allArtists.filter(artist => bandIds.includes(artist.id));
-  }, [allArtists, getAccessibleBandIds]);
+    if (canManageOrganization) return allArtists;
+    const accessibleIds = artistMemberships.map(m => m.artist_id);
+    return allArtists.filter(artist => accessibleIds.includes(artist.id));
+  }, [allArtists, canManageOrganization, artistMemberships]);
 
   if (accessibleArtists.length === 0) return null;
 
@@ -48,8 +47,8 @@ export default function BandSwitcher() {
         </SelectTrigger>
         <SelectContent className="bg-zinc-900 border-zinc-800">
           {accessibleArtists.map((artist) => {
-            const membership = bandMemberships.find(m => m.band_id === artist.id);
-            const role = isAdmin ? "Admin" : membership?.band_role || "Member";
+            const membership = artistMemberships.find(m => m.artist_id === artist.id);
+            const role = canManageOrganization ? "Admin" : membership?.role || "Member";
             
             return (
               <SelectItem key={artist.id} value={artist.id} className="text-zinc-300">
