@@ -256,7 +256,7 @@ export default function Team() {
           <h1 className="text-3xl font-bold text-white tracking-tight">Team</h1>
           <p className="text-zinc-500 mt-1">Manage band members & collaborators</p>
         </div>
-        {(isAdmin || isOwner || canInviteUsers) && (
+        {canManageOrganization && (
           <Button
             onClick={() => setIsCreateOpen(true)}
             className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black font-semibold"
