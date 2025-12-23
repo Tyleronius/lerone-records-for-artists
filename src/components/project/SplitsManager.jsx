@@ -76,8 +76,8 @@ export default function SplitsManager({ projectId, artistId, tracks = [], projec
   });
 
   const { data: bandMembers = [] } = useQuery({
-    queryKey: ["bandMembers", artistId],
-    queryFn: () => base44.entities.BandMember.filter({ artist_id: artistId }),
+    queryKey: ["artistMembers", artistId],
+    queryFn: () => base44.entities.ArtistMembership.filter({ artist_id: artistId }),
     enabled: !!artistId,
   });
 
