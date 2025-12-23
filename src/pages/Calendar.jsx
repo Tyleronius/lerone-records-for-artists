@@ -97,19 +97,39 @@ export default function Calendar() {
   const queryClient = useQueryClient();
 
   const [user, setUser] = useState(null);
+  const [permissions, setPermissions] = useState(null);
 
   useEffect(() => {
-    base44.auth.me().then(setUser).catch(() => {});
+    loadUserAndPermissions();
   }, []);
 
-  const { data: bandMembers = [] } = useQuery({
-    queryKey: ["bandMembers"],
-    queryFn: () => base44.entities.BandMember.list(),
-  });
+  const loadUserAndPermissions = async () => {
+    try {
+      const userData = await base44.auth.me();
+      setUser(userData);
 
-  const isAdmin = true; // Temporarily always true for testing - was: user?.user_role === "LABEL_ADMIN";
-  const userArtistIds = []; // Temporarily empty for testing - was: isAdmin ? [] : bandMembers.filter(m => m.user_id === user?.id).map(m => m.artist_id);
-  const isBandMember = true; // Temporarily always true for testing - was: isAdmin || userArtistIds.length > 0;
+      // Load permissions
+      const orgMemberships = await base44.entities.OrganizationMembership.filter({
+        user_id: userData.id,
+        status: "active"
+      });
+      const artistMemberships = await base44.entities.ArtistMembership.filter({
+        user_id: userData.id,
+        status: "active"
+      });
+
+      const isOrgAdmin = orgMemberships.some(m => m.role === "Owner" || m.role === "Admin");
+      const accessibleArtistIds = isOrgAdmin ? "all" : artistMemberships.map(m => m.artist_id);
+
+      setPermissions({ isOrgAdmin, accessibleArtistIds, artistMemberships });
+    } catch (e) {
+      console.log("Not logged in");
+    }
+  };
+
+  const isAdmin = permissions?.isOrgAdmin || false;
+  const userArtistIds = permissions?.accessibleArtistIds === "all" ? [] : (permissions?.accessibleArtistIds || []);
+  const isBandMember = isAdmin || (Array.isArray(userArtistIds) && userArtistIds.length > 0);
 
   const { data: events = [], isLoading } = useQuery({
     queryKey: ["events", userArtistIds, user?.id],
