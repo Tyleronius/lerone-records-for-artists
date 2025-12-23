@@ -424,7 +424,7 @@ export default function Team() {
                       <div className="flex items-start justify-between mb-4">
                         <div className="flex items-center gap-4">
                           <Avatar className="h-12 w-12 border border-zinc-700">
-                            <AvatarImage src={member.profile_image || memberUser?.profile_image} />
+                            <AvatarImage src={(member.user_id === user?.id ? user?.profile_image : member.profile_image) || memberUser?.profile_image} />
                             <AvatarFallback className="bg-zinc-800 text-amber-500">
                               {member.name?.charAt(0) || member.email?.charAt(0)}
                             </AvatarFallback>
@@ -539,7 +539,7 @@ export default function Team() {
                             className="flex items-center gap-3 p-3 rounded-lg bg-zinc-800/50 border border-zinc-800"
                           >
                             <Avatar className="h-10 w-10 border border-zinc-700">
-                              <AvatarImage src={member.profile_image || memberUser?.profile_image} />
+                              <AvatarImage src={(member.user_id === user?.id ? user?.profile_image : member.profile_image) || memberUser?.profile_image} />
                               <AvatarFallback className="bg-zinc-800 text-amber-500 text-sm">
                                 {member.name?.charAt(0) || member.email?.charAt(0)}
                               </AvatarFallback>
