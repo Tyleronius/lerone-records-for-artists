@@ -114,7 +114,6 @@ export default function Settings() {
   const [profileData, setProfileData] = useState({
     full_name: "",
     phone: "",
-    user_role: "BAND_MEMBER",
     profile_image: ""
   });
   const [preferences, setPreferences] = useState({
@@ -212,7 +211,6 @@ export default function Settings() {
       setProfileData({
         full_name: userData.full_name ? userData.full_name.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ') : "",
         phone: userData.phone || "",
-        user_role: userData.user_role || "BAND_MEMBER",
         profile_image: userData.profile_image || ""
       });
       setPreferences({
@@ -454,14 +452,6 @@ export default function Settings() {
                 <div>
                   <h3 className="font-semibold text-white">{user?.full_name ? user.full_name.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ') : "User"}</h3>
                   <p className="text-sm text-zinc-500">{user?.email}</p>
-                  <Badge className={cn(
-                    "mt-2",
-                    user?.user_role === "LABEL_ADMIN" ? "bg-amber-500/20 text-amber-400" :
-                    user?.user_role === "ARTIST" ? "bg-purple-500/20 text-purple-400" :
-                    "bg-zinc-500/20 text-zinc-400"
-                  )}>
-                    {user?.user_role || "User"}
-                  </Badge>
                 </div>
               </div>
 
