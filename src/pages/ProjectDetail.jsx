@@ -128,8 +128,8 @@ export default function ProjectDetail() {
   });
 
   const { data: bandMembers = [] } = useQuery({
-    queryKey: ["bandMembers"],
-    queryFn: () => base44.entities.BandMember.list(),
+    queryKey: ["artistMembers"],
+    queryFn: () => base44.entities.ArtistMembership.list(),
   });
 
   const { data: events = [] } = useQuery({
