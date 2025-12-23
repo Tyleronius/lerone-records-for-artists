@@ -411,7 +411,7 @@ export default function TrackTodos({ projectId, tracks, bandMembers, artistId })
                   </SelectTrigger>
                   <SelectContent className="bg-zinc-800 border-zinc-700">
                     <SelectItem value={null} className="text-zinc-300">Unassigned</SelectItem>
-                    {bandMembers.map((member) => (
+                    {bandMembers.filter(m => m.artist_id === artistId).map((member) => (
                       <SelectItem key={member.id} value={member.name} className="text-zinc-300">
                         {member.name}
                       </SelectItem>
