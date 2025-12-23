@@ -35,7 +35,25 @@ export const PermissionsProvider = ({ children, user }) => {
         user_id: user.id,
         status: "active"
       });
-      setOrganizationMembership(orgMemberships[0] || null);
+      
+      // If user has LABEL_ADMIN role but no OrganizationMembership, create one
+      if (user.user_role === "LABEL_ADMIN" && orgMemberships.length === 0) {
+        const organizations = await base44.entities.Organization.list();
+        if (organizations.length > 0) {
+          const newMembership = await base44.entities.OrganizationMembership.create({
+            organization_id: organizations[0].id,
+            user_id: user.id,
+            role: "Owner",
+            status: "active",
+            joined_at: new Date().toISOString()
+          });
+          setOrganizationMembership(newMembership);
+        } else {
+          setOrganizationMembership(null);
+        }
+      } else {
+        setOrganizationMembership(orgMemberships[0] || null);
+      }
 
       // Fetch artist memberships (SINGLE SOURCE OF TRUTH)
       const memberships = await base44.entities.ArtistMembership.filter({
@@ -52,8 +70,8 @@ export const PermissionsProvider = ({ children, user }) => {
   };
 
   // Organization-level permissions
-  const isOwner = organizationMembership?.role === "Owner";
-  const isAdmin = organizationMembership?.role === "Admin";
+  const isOwner = organizationMembership?.role === "Owner" || user?.user_role === "LABEL_ADMIN";
+  const isAdmin = organizationMembership?.role === "Admin" || user?.user_role === "LABEL_ADMIN";
   const canManageOrganization = isOwner || isAdmin;
 
   // Artist-level permissions
