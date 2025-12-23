@@ -28,7 +28,38 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { format } from "date-fns";
 
 export default function StreamingAnalytics() {
-  const { user, artists, bandMembers, isAdmin, userArtistIds, isBandMember } = useAppContext();
+  const { user, artists } = useAppContext();
+  const [permissions, setPermissions] = React.useState(null);
+  
+  React.useEffect(() => {
+    if (user?.id) {
+      loadPermissions();
+    }
+  }, [user?.id]);
+
+  const loadPermissions = async () => {
+    try {
+      const orgMemberships = await base44.entities.OrganizationMembership.filter({
+        user_id: user.id,
+        status: "active"
+      });
+      const artistMemberships = await base44.entities.ArtistMembership.filter({
+        user_id: user.id,
+        status: "active"
+      });
+
+      const isOrgAdmin = orgMemberships.some(m => m.role === "Owner" || m.role === "Admin");
+      const accessibleArtistIds = isOrgAdmin ? "all" : artistMemberships.map(m => m.artist_id);
+
+      setPermissions({ isOrgAdmin, accessibleArtistIds, isBandMember: isOrgAdmin || artistMemberships.length > 0 });
+    } catch (e) {
+      console.log("Error loading permissions");
+    }
+  };
+
+  const isAdmin = permissions?.isOrgAdmin || false;
+  const userArtistIds = permissions?.accessibleArtistIds === "all" ? [] : (permissions?.accessibleArtistIds || []);
+  const isBandMember = permissions?.isBandMember || false;
   const [selectedArtist, setSelectedArtist] = useState(null);
   const queryClient = useQueryClient();
 

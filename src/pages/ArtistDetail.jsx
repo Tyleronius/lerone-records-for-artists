@@ -70,7 +70,7 @@ export default function ArtistDetail() {
 
   const { data: bandMembers = [] } = useQuery({
     queryKey: ["artistMembers", artistId],
-    queryFn: () => base44.entities.BandMember.filter({ artist_id: artistId }),
+    queryFn: () => base44.entities.ArtistMembership.filter({ artist_id: artistId }),
     enabled: !!artistId,
   });
 
