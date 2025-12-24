@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
+import { useAppContext } from "@/components/contexts/AppContext";
+import { usePermissions } from "@/components/contexts/PermissionsContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Plus,
@@ -48,6 +50,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
 export default function Artists() {
+  const { user } = useAppContext();
+  const { organizationMembership, canManageOrganization } = usePermissions();
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -62,14 +67,22 @@ export default function Artists() {
     status: "active",
     profile_image: "",
     band_image: "",
-    social_links: {}
+    social_links: {},
+    organization_id: ""
   });
 
   const queryClient = useQueryClient();
 
   const { data: artists = [], isLoading } = useQuery({
     queryKey: ["artists"],
-    queryFn: () => base44.entities.Artist.list(),
+    queryFn: async () => {
+      const allArtists = await base44.entities.Artist.list();
+      if (canManageOrganization && organizationMembership?.organization_id) {
+        return allArtists.filter(artist => artist.organization_id === organizationMembership.organization_id);
+      }
+      return allArtists;
+    },
+    enabled: !!user,
   });
 
   const { data: projects = [] } = useQuery({
@@ -116,7 +129,8 @@ export default function Artists() {
       status: "active",
       profile_image: "",
       band_image: "",
-      social_links: {}
+      social_links: {},
+      organization_id: (canManageOrganization && organizationMembership?.organization_id) ? organizationMembership.organization_id : ""
     });
   };
 
@@ -129,7 +143,8 @@ export default function Artists() {
       status: artist.status || "active",
       profile_image: artist.profile_image || "",
       band_image: artist.band_image || "",
-      social_links: artist.social_links || {}
+      social_links: artist.social_links || {},
+      organization_id: artist.organization_id || ""
     });
     setEditingArtist(artist);
   };
@@ -165,10 +180,15 @@ export default function Artists() {
   };
 
   const handleSubmit = () => {
+    const dataToSubmit = { ...formData };
+    if (canManageOrganization && organizationMembership?.organization_id && !dataToSubmit.organization_id) {
+      dataToSubmit.organization_id = organizationMembership.organization_id;
+    }
+    
     if (editingArtist) {
-      updateMutation.mutate({ id: editingArtist.id, data: formData });
+      updateMutation.mutate({ id: editingArtist.id, data: dataToSubmit });
     } else {
-      createMutation.mutate(formData);
+      createMutation.mutate(dataToSubmit);
     }
   };
 
