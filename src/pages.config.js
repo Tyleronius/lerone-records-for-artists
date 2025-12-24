@@ -2,7 +2,6 @@ import AIFeedback from './pages/AIFeedback';
 import AITools from './pages/AITools';
 import AcceptInvite from './pages/AcceptInvite';
 import ArtistDetail from './pages/ArtistDetail';
-import Artists from './pages/Artists';
 import BookingPage from './pages/BookingPage';
 import BrandTools from './pages/BrandTools';
 import Calendar from './pages/Calendar';
@@ -16,6 +15,7 @@ import Settings from './pages/Settings';
 import StreamingAnalytics from './pages/StreamingAnalytics';
 import StudioHours from './pages/StudioHours';
 import Team from './pages/Team';
+import Artists from './pages/Artists';
 import __Layout from './Layout.jsx';
 
 
@@ -24,7 +24,6 @@ export const PAGES = {
     "AITools": AITools,
     "AcceptInvite": AcceptInvite,
     "ArtistDetail": ArtistDetail,
-    "Artists": Artists,
     "BookingPage": BookingPage,
     "BrandTools": BrandTools,
     "Calendar": Calendar,
@@ -38,6 +37,7 @@ export const PAGES = {
     "StreamingAnalytics": StreamingAnalytics,
     "StudioHours": StudioHours,
     "Team": Team,
+    "Artists": Artists,
 }
 
 export const pagesConfig = {
