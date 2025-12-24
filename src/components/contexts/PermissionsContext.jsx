@@ -14,6 +14,8 @@ export const usePermissions = () => {
 export const PermissionsProvider = ({ children, user }) => {
   const [organizationMembership, setOrganizationMembership] = useState(null);
   const [artistMemberships, setArtistMemberships] = useState([]);
+  const [organizations, setOrganizations] = useState([]);
+  const [artists, setArtists] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -44,6 +46,12 @@ export const PermissionsProvider = ({ children, user }) => {
       });
       setArtistMemberships(memberships);
 
+      // Fetch organizations and artists for reference
+      const orgs = await base44.entities.Organization.list();
+      const allArtists = await base44.entities.Artist.list();
+      setOrganizations(orgs);
+      setArtists(allArtists);
+
     } catch (error) {
       console.error("Error loading permissions:", error);
     } finally {
@@ -69,7 +77,14 @@ export const PermissionsProvider = ({ children, user }) => {
   };
 
   const getAccessibleArtistIds = () => {
-    if (canManageOrganization) return "all";
+    // If user is org owner/admin, return all artists in their organization
+    if (canManageOrganization && organizationMembership?.organization_id) {
+      const orgArtists = artists.filter(a => 
+        a.organization_id === organizationMembership.organization_id
+      );
+      return orgArtists.map(a => a.id);
+    }
+    // Otherwise return only artists they're directly a member of
     return artistMemberships.map(m => m.artist_id);
   };
 
@@ -111,6 +126,8 @@ export const PermissionsProvider = ({ children, user }) => {
   const value = {
     organizationMembership,
     artistMemberships,
+    organizations,
+    artists,
     loading,
     isOwner,
     isAdmin,
