@@ -51,7 +51,7 @@ import { cn } from "@/lib/utils";
 
 export default function Artists() {
   const { user } = useAppContext();
-  const { organizationMembership, canManageOrganization, loading: permissionsLoading } = usePermissions();
+  const { organizationMembership, canManageOrganization } = usePermissions();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -82,7 +82,7 @@ export default function Artists() {
       }
       return allArtists;
     },
-    enabled: !!user && !permissionsLoading,
+    enabled: !!user,
   });
 
   const { data: projects = [] } = useQuery({
@@ -208,14 +208,6 @@ export default function Artists() {
       activeProjects: artistProjects.filter(p => !["RELEASED", "ARCHIVED"].includes(p.status)).length
     };
   };
-
-  if (permissionsLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">
