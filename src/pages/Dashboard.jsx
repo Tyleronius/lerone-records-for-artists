@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { useQuery } from "@tanstack/react-query";
-import { format, isToday, isTomorrow, parseISO } from "date-fns";
+import { format, parseISO } from "date-fns";
 import {
   FolderOpen,
   Calendar,
@@ -23,14 +23,16 @@ import { base44 } from "@/api/base44Client";
 
 export default function Dashboard() {
   const { user } = useAppContext();
-  const { isAdmin, canManageOrganization, getAccessibleArtistIds } = usePermissions();
+  const { isAdmin, canManageOrganization, organizationMembership, getAccessibleArtistIds } = usePermissions();
 
   const { data: artists = [] } = useQuery({
     queryKey: ["artists"],
     queryFn: async () => {
       const allArtists = await base44.entities.Artist.list();
+      if (canManageOrganization && organizationMembership?.organization_id) {
+        return allArtists.filter(artist => artist.organization_id === organizationMembership.organization_id);
+      }
       const accessibleIds = getAccessibleArtistIds();
-      if (accessibleIds === "all") return allArtists;
       if (!Array.isArray(accessibleIds)) return [];
       return allArtists.filter(a => a.id && accessibleIds.includes(a.id));
     },
@@ -41,36 +43,45 @@ export default function Dashboard() {
     queryKey: ["projects"],
     queryFn: async () => {
       const allProjects = await base44.entities.Project.list("-created_date");
+      if (canManageOrganization && organizationMembership?.organization_id) {
+        const orgArtistIds = artists.filter(artist => artist.organization_id === organizationMembership.organization_id).map(a => a.id);
+        return allProjects.filter(p => p.artist_id && orgArtistIds.includes(p.artist_id));
+      }
       const accessibleIds = getAccessibleArtistIds();
-      if (accessibleIds === "all") return allProjects;
       if (!Array.isArray(accessibleIds)) return [];
       return allProjects.filter(p => p.artist_id && accessibleIds.includes(p.artist_id));
     },
-    enabled: !!user,
+    enabled: !!user && artists.length >= 0,
   });
 
   const { data: tasks = [] } = useQuery({
     queryKey: ["tasks"],
     queryFn: async () => {
       const allTasks = await base44.entities.Task.list("-created_date");
+      if (canManageOrganization && organizationMembership?.organization_id) {
+        const orgArtistIds = artists.filter(artist => artist.organization_id === organizationMembership.organization_id).map(a => a.id);
+        return allTasks.filter(t => t.artist_id && orgArtistIds.includes(t.artist_id));
+      }
       const accessibleIds = getAccessibleArtistIds();
-      if (accessibleIds === "all") return allTasks;
       if (!Array.isArray(accessibleIds)) return [];
       return allTasks.filter(t => t.artist_id && accessibleIds.includes(t.artist_id));
     },
-    enabled: !!user,
+    enabled: !!user && artists.length >= 0,
   });
 
   const { data: events = [] } = useQuery({
     queryKey: ["events"],
     queryFn: async () => {
       const allEvents = await base44.entities.CalendarEvent.list("start_datetime");
+      if (canManageOrganization && organizationMembership?.organization_id) {
+        const orgArtistIds = artists.filter(artist => artist.organization_id === organizationMembership.organization_id).map(a => a.id);
+        return allEvents.filter(e => e.artist_id && orgArtistIds.includes(e.artist_id));
+      }
       const accessibleIds = getAccessibleArtistIds();
-      if (accessibleIds === "all") return allEvents;
       if (!Array.isArray(accessibleIds)) return [];
       return allEvents.filter(e => e.artist_id && accessibleIds.includes(e.artist_id));
     },
-    enabled: !!user,
+    enabled: !!user && artists.length >= 0,
   });
 
   const activeProjects = projects.filter(p => !["RELEASED", "ARCHIVED"].includes(p.status));
@@ -91,8 +102,8 @@ export default function Dashboard() {
 
   const getEventDateLabel = (dateStr) => {
     const date = parseISO(dateStr);
-    if (isToday(date)) return "Today";
-    if (isTomorrow(date)) return "Tomorrow";
+    if (format(date, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd')) return "Today";
+    if (format(date, 'yyyy-MM-dd') === format(new Date(Date.now() + 86400000), 'yyyy-MM-dd')) return "Tomorrow";
     return format(date, "MMM d");
   };
 
@@ -119,15 +130,6 @@ export default function Dashboard() {
       ARCHIVED: "bg-zinc-600/20 text-zinc-500",
     };
     return colors[status] || colors.IDEA;
-  };
-
-  const getPriorityColor = (priority) => {
-    const colors = {
-      HIGH: "text-red-400",
-      MEDIUM: "text-amber-400",
-      LOW: "text-green-400",
-    };
-    return colors[priority] || colors.MEDIUM;
   };
 
   return (

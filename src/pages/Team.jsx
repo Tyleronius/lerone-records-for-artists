@@ -55,6 +55,7 @@ export default function Team() {
     isOwner, 
     isAdmin, 
     canManageOrganization,
+    organizationMembership,
     isArtistAdmin, 
     canAccessArtist, 
     getAccessibleArtistIds,
@@ -81,8 +82,10 @@ export default function Team() {
     queryKey: ["artists", getAccessibleArtistIds()],
     queryFn: async () => {
       const allArtists = await base44.entities.Artist.list();
+      if (canManageOrganization && organizationMembership?.organization_id) {
+        return allArtists.filter(artist => artist.organization_id === organizationMembership.organization_id);
+      }
       const accessibleArtistIds = getAccessibleArtistIds();
-      if (accessibleArtistIds === "all") return allArtists;
       if (!Array.isArray(accessibleArtistIds)) return [];
       return allArtists.filter(a => a.id && accessibleArtistIds.includes(a.id));
     },
@@ -93,12 +96,15 @@ export default function Team() {
     queryKey: ["artistMembers", getAccessibleArtistIds()],
     queryFn: async () => {
       const allMembers = await base44.entities.ArtistMembership.list();
+      if (canManageOrganization && organizationMembership?.organization_id) {
+        const orgArtistIds = artists.filter(artist => artist.organization_id === organizationMembership.organization_id).map(a => a.id);
+        return allMembers.filter(m => m.artist_id && orgArtistIds.includes(m.artist_id));
+      }
       const accessibleArtistIds = getAccessibleArtistIds();
-      if (accessibleArtistIds === "all") return allMembers;
       if (!Array.isArray(accessibleArtistIds)) return [];
       return allMembers.filter(m => m.artist_id && accessibleArtistIds.includes(m.artist_id));
     },
-    enabled: !permissionsLoading && !!user,
+    enabled: !permissionsLoading && !!user && artists.length >= 0,
   });
 
   const { data: allUsers = [] } = useQuery({
@@ -115,11 +121,14 @@ export default function Team() {
       const filtered = allInvites.filter(inv => 
         inv.status === 'pending' || inv.status === 'email_sent' || inv.status === 'email_failed'
       );
-      if (canManageOrganization) return filtered;
+      if (canManageOrganization && organizationMembership?.organization_id) {
+        const orgArtistIds = artists.filter(artist => artist.organization_id === organizationMembership.organization_id).map(a => a.id);
+        return filtered.filter(inv => inv.artist_id && orgArtistIds.includes(inv.artist_id));
+      }
       if (!Array.isArray(accessibleArtistIds)) return [];
       return filtered.filter(inv => inv.artist_id && accessibleArtistIds.includes(inv.artist_id));
     },
-    enabled: !permissionsLoading && !!user,
+    enabled: !permissionsLoading && !!user && artists.length >= 0,
   });
 
   const isLoading = permissionsLoading || isLoadingArtists || isLoadingArtistMembers || isLoadingInvites;
