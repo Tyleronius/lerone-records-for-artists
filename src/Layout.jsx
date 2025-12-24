@@ -46,7 +46,7 @@ function LayoutContent({ children, currentPageName }) {
 
   const navigation = [
     { name: "Dashboard", icon: LayoutDashboard, page: "Dashboard" },
-    { name: "Artists", icon: Music, page: "Artists", requirePermission: "admin" },
+    { name: "Artists", icon: Music, page: "Artists" },
     { name: "Projects", icon: FolderOpen, page: "Projects" },
     { name: "Calendar", icon: Calendar, page: "Calendar" },
     { name: "Chat", icon: MessageSquare, page: "Messages" },

@@ -77,12 +77,9 @@ export const PermissionsProvider = ({ children, user }) => {
   };
 
   const getAccessibleArtistIds = () => {
-    // If user is org owner/admin, return all artists in their organization
-    if (canManageOrganization && organizationMembership?.organization_id) {
-      const orgArtists = artists.filter(a => 
-        a.organization_id === organizationMembership.organization_id
-      );
-      return orgArtists.map(a => a.id);
+    // If user is org owner/admin, return ALL artists (regardless of organization_id)
+    if (canManageOrganization) {
+      return artists.map(a => a.id);
     }
     // Otherwise return only artists they're directly a member of
     return artistMemberships.map(m => m.artist_id);
