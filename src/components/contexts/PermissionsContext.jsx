@@ -60,8 +60,8 @@ export const PermissionsProvider = ({ children, user }) => {
   };
 
   // Organization-level permissions
-  const isOwner = organizationMembership?.role === "Owner";
-  const isAdmin = organizationMembership?.role === "Admin";
+  const isOwner = organizationMembership?.role === "Owner" || organizationMembership?.org_role === "Owner";
+  const isAdmin = organizationMembership?.role === "Admin" || organizationMembership?.org_role === "Admin";
   const canManageOrganization = isOwner || isAdmin;
 
   // Artist-level permissions
