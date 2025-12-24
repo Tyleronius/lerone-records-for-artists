@@ -180,7 +180,27 @@ export default function Team() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pendingInvites"] });
       queryClient.invalidateQueries({ queryKey: ["artistMembers"] });
+      toast.success('Invitation cancelled');
     },
+  });
+
+  const resendInviteMutation = useMutation({
+    mutationFn: (invite) => {
+      return base44.functions.invoke('inviteArtistMember', {
+        email: invite.email,
+        artistId: invite.artist_id,
+        instrumentRole: invite.instrument_role || invite.role,
+        name: invite.name || invite.email,
+        role: invite.role || 'ArtistMember'
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["pendingInvites"] });
+      toast.success('Invitation resent successfully');
+    },
+    onError: (error) => {
+      toast.error("Failed to resend invitation: " + (error.message || 'Unknown error'));
+    }
   });
 
   useEffect(() => {
@@ -330,8 +350,19 @@ export default function Team() {
                       <Button
                         size="sm"
                         variant="ghost"
+                        onClick={() => resendInviteMutation.mutate(invite)}
+                        disabled={resendInviteMutation.isPending}
+                        className="text-zinc-400 hover:text-white"
+                        title="Resend invitation email"
+                      >
+                        <RefreshCw className={cn("h-4 w-4", resendInviteMutation.isPending && "animate-spin")} />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
                         onClick={() => cancelInviteMutation.mutate(invite.id)}
                         className="text-zinc-500 hover:text-red-400"
+                        title="Cancel invitation"
                       >
                         <X className="h-4 w-4" />
                       </Button>
