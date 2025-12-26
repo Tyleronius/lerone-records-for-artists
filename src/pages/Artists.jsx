@@ -50,7 +50,6 @@ import { cn } from "@/lib/utils";
 
 export default function Artists() {
   const { user } = useAppContext();
-  const { organizationMembership, canManageOrganization } = usePermissions();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -74,13 +73,7 @@ export default function Artists() {
 
   const { data: artists = [], isLoading } = useQuery({
     queryKey: ["artists"],
-    queryFn: async () => {
-      const allArtists = await base44.entities.Artist.list();
-      if (canManageOrganization && organizationMembership?.organization_id) {
-        return allArtists.filter(artist => artist.organization_id === organizationMembership.organization_id);
-      }
-      return allArtists;
-    },
+    queryFn: () => base44.entities.Artist.list(),
     enabled: !!user,
   });
 
@@ -129,7 +122,7 @@ export default function Artists() {
       profile_image: "",
       band_image: "",
       social_links: {},
-      organization_id: (canManageOrganization && organizationMembership?.organization_id) ? organizationMembership.organization_id : ""
+      organization_id: ""
     });
   };
 
@@ -179,15 +172,10 @@ export default function Artists() {
   };
 
   const handleSubmit = () => {
-    const dataToSubmit = { ...formData };
-    if (canManageOrganization && organizationMembership?.organization_id && !dataToSubmit.organization_id) {
-      dataToSubmit.organization_id = organizationMembership.organization_id;
-    }
-    
     if (editingArtist) {
-      updateMutation.mutate({ id: editingArtist.id, data: dataToSubmit });
+      updateMutation.mutate({ id: editingArtist.id, data: formData });
     } else {
-      createMutation.mutate(dataToSubmit);
+      createMutation.mutate(formData);
     }
   };
 
