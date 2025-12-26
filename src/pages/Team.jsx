@@ -51,16 +51,6 @@ import { cn } from "@/lib/utils";
 
 export default function Team() {
   const { user } = useAppContext();
-  const { 
-    isOwner, 
-    isAdmin, 
-    canManageOrganization,
-    organizationMembership,
-    isArtistAdmin, 
-    canAccessArtist, 
-    getAccessibleArtistIds,
-    loading: permissionsLoading
-  } = usePermissions();
   
   const [search, setSearch] = useState("");
   const [artistFilter, setArtistFilter] = useState("all");
@@ -79,48 +69,35 @@ export default function Team() {
   const queryClient = useQueryClient();
 
   const { data: artists = [], isLoading: isLoadingArtists } = useQuery({
-    queryKey: ["artists", getAccessibleArtistIds()],
-    queryFn: async () => {
-      const allArtists = await base44.entities.Artist.list();
-      const accessibleArtistIds = getAccessibleArtistIds();
-      if (!Array.isArray(accessibleArtistIds)) return [];
-      return allArtists.filter(a => a.id && accessibleArtistIds.includes(a.id));
-    },
-    enabled: !permissionsLoading && !!user,
+    queryKey: ["artists"],
+    queryFn: () => base44.entities.Artist.list(),
+    enabled: !!user,
   });
 
   const { data: artistMembers = [], isLoading: isLoadingArtistMembers } = useQuery({
-    queryKey: ["artistMembers", getAccessibleArtistIds()],
-    queryFn: async () => {
-      const allMembers = await base44.entities.ArtistMembership.list();
-      const accessibleArtistIds = getAccessibleArtistIds();
-      if (!Array.isArray(accessibleArtistIds)) return [];
-      return allMembers.filter(m => m.artist_id && accessibleArtistIds.includes(m.artist_id));
-    },
-    enabled: !permissionsLoading && !!user && artists.length >= 0,
+    queryKey: ["artistMembers"],
+    queryFn: () => base44.entities.ArtistMembership.list(),
+    enabled: !!user,
   });
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ["users"],
     queryFn: () => base44.entities.User.list(),
-    enabled: !permissionsLoading && (isAdmin || isOwner),
+    enabled: !!user,
   });
 
   const { data: pendingInvites = [], isLoading: isLoadingInvites } = useQuery({
-    queryKey: ["pendingInvites", getAccessibleArtistIds()],
+    queryKey: ["pendingInvites"],
     queryFn: async () => {
       const allInvites = await base44.entities.Invite.list("-created_date");
-      const accessibleArtistIds = getAccessibleArtistIds();
-      const filtered = allInvites.filter(inv => 
+      return allInvites.filter(inv => 
         inv.status === 'pending' || inv.status === 'email_sent' || inv.status === 'email_failed'
       );
-      if (!Array.isArray(accessibleArtistIds)) return [];
-      return filtered.filter(inv => inv.artist_id && accessibleArtistIds.includes(inv.artist_id));
     },
-    enabled: !permissionsLoading && !!user && artists.length >= 0,
+    enabled: !!user,
   });
 
-  const isLoading = permissionsLoading || isLoadingArtists || isLoadingArtistMembers || isLoadingInvites;
+  const isLoading = isLoadingArtists || isLoadingArtistMembers || isLoadingInvites;
 
   const inviteMutation = useMutation({
     mutationFn: (data) => {
@@ -129,7 +106,7 @@ export default function Team() {
         artistId: data.artist_id,
         instrumentRole: data.instrument_role,
         name: data.name,
-        role: (canManageOrganization) ? data.role : 'ArtistMember'
+        role: data.role || 'ArtistMember'
       });
     },
     onSuccess: (response) => {
@@ -197,12 +174,11 @@ export default function Team() {
   }, [artists]);
 
   const resetForm = () => {
-    const defaultArtist = artists.find(a => (canManageOrganization || isArtistAdmin(a.id)));
     setFormData({
       name: "",
       email: "",
       phone: "",
-      artist_id: defaultArtist?.id || "",
+      artist_id: artists[0]?.id || "",
       instrument_role: "",
       notes: "",
       role: "ArtistMember"
@@ -231,8 +207,6 @@ export default function Team() {
   };
 
   const filteredMembers = artistMembers.filter((member) => {
-    if (!member.artist_id) return false;
-    if (!canManageOrganization && !canAccessArtist(member.artist_id)) return false;
     const matchesSearch = member.name?.toLowerCase().includes(search.toLowerCase()) ||
       member.instrument_role?.toLowerCase().includes(search.toLowerCase());
     const matchesArtist = artistFilter === "all" || member.artist_id === artistFilter;
@@ -240,7 +214,7 @@ export default function Team() {
   });
 
   const membersByArtist = artists.reduce((acc, artist) => {
-    if (artist.id && canAccessArtist(artist.id)) {
+    if (artist.id) {
       acc[artist.id] = artistMembers.filter(m => m.artist_id === artist.id);
     }
     return acc;
@@ -433,7 +407,6 @@ export default function Team() {
               {filteredMembers.map((member) => {
                 const artist = artists.find(a => a.id === member.artist_id);
                 const memberUser = allUsers.find(u => u.id === member.user_id);
-                const canEditMember = canManageOrganization || (isArtistAdmin(member.artist_id) && member.role !== "ArtistAdmin");
                 return (
                   <Card
                     key={member.id}
@@ -462,8 +435,7 @@ export default function Team() {
                             </div>
                           </div>
                         </div>
-                        {canEditMember && (
-                          <DropdownMenu>
+                        <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white">
                                 <MoreVertical className="h-4 w-4" />
@@ -486,7 +458,6 @@ export default function Team() {
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
-                        )}
                       </div>
 
                       {artist && (
@@ -526,7 +497,6 @@ export default function Team() {
           {artists.map((artist) => {
             const members = membersByArtist[artist.id] || [];
             if (artistFilter !== "all" && artist.id !== artistFilter) return null;
-            if (!canAccessArtist(artist.id)) return null;
             
             return (
               <Card key={artist.id} className="bg-zinc-900/50 border-zinc-800">
@@ -548,7 +518,6 @@ export default function Team() {
                   ) : (
                     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       {members.map((member) => {
-                        const canEditMember = canManageOrganization || (isArtistAdmin(member.artist_id) && member.role !== "ArtistAdmin");
                         const memberUser = allUsers.find(u => u.id === member.user_id);
                         
                         return (
@@ -571,8 +540,7 @@ export default function Team() {
                                 </Badge>
                               )}
                             </div>
-                            {canEditMember && (
-                              <Button
+                            <Button
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => handleEdit(member)}
@@ -580,7 +548,6 @@ export default function Team() {
                               >
                                 <Edit className="h-4 w-4" />
                               </Button>
-                            )}
                           </div>
                         );
                       })}
@@ -636,7 +603,7 @@ export default function Team() {
                   <SelectValue placeholder="Select artist" />
                 </SelectTrigger>
                 <SelectContent className="bg-zinc-800 border-zinc-700">
-                  {artists.filter(artist => (canManageOrganization || isArtistAdmin(artist.id))).map((artist) => (
+                {artists.map((artist) => (
                     <SelectItem key={artist.id} value={artist.id} className="text-zinc-300">
                       {artist.stage_name}
                     </SelectItem>
