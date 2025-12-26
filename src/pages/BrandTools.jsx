@@ -72,40 +72,6 @@ export default function BrandTools() {
 
   const queryClient = useQueryClient();
 
-  const [user, setUser] = useState(null);
-  const [permissions, setPermissions] = useState(null);
-
-  useEffect(() => {
-    loadUserAndPermissions();
-  }, []);
-
-  const loadUserAndPermissions = async () => {
-    try {
-      const userData = await base44.auth.me();
-      setUser(userData);
-
-      const orgMemberships = await base44.entities.OrganizationMembership.filter({
-        user_id: userData.id,
-        status: "active"
-      });
-      const artistMemberships = await base44.entities.ArtistMembership.filter({
-        user_id: userData.id,
-        status: "active"
-      });
-
-      const isOrgAdmin = orgMemberships.some(m => m.role === "Owner" || m.role === "Admin");
-      const accessibleArtistIds = isOrgAdmin ? "all" : artistMemberships.map(m => m.artist_id);
-
-      setPermissions({ isOrgAdmin, accessibleArtistIds });
-    } catch (e) {
-      console.log("Not logged in");
-    }
-  };
-
-  const isAdmin = permissions?.isOrgAdmin || false;
-  const userArtistIds = permissions?.accessibleArtistIds === "all" ? [] : (permissions?.accessibleArtistIds || []);
-  const isBandMember = isAdmin || (Array.isArray(userArtistIds) && userArtistIds.length > 0);
-
   const { data: artists = [] } = useQuery({
     queryKey: ["artists"],
     queryFn: () => base44.entities.Artist.list(),
