@@ -45,47 +45,9 @@ export default function AIFeedback() {
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  const [user, setUser] = useState(null);
-  const [permissions, setPermissions] = useState(null);
-
-  useEffect(() => {
-    loadUserAndPermissions();
-  }, []);
-
-  const loadUserAndPermissions = async () => {
-    try {
-      const userData = await base44.auth.me();
-      setUser(userData);
-
-      const orgMemberships = await base44.entities.OrganizationMembership.filter({
-        user_id: userData.id,
-        status: "active"
-      });
-      const artistMemberships = await base44.entities.ArtistMembership.filter({
-        user_id: userData.id,
-        status: "active"
-      });
-
-      const isOrgAdmin = orgMemberships.some(m => m.role === "Owner" || m.role === "Admin");
-      const accessibleArtistIds = isOrgAdmin ? "all" : artistMemberships.map(m => m.artist_id);
-
-      setPermissions({ isOrgAdmin, accessibleArtistIds, isBandMember: isOrgAdmin || artistMemberships.length > 0 });
-    } catch (e) {
-      console.log("Not logged in");
-    }
-  };
-
-  const isAdmin = permissions?.isOrgAdmin || false;
-  const userArtistIds = permissions?.accessibleArtistIds === "all" ? [] : (permissions?.accessibleArtistIds || []);
-  const isBandMember = permissions?.isBandMember || false;
-
   const { data: artists = [] } = useQuery({
-    queryKey: ["artists", userArtistIds],
-    queryFn: async () => {
-      const allArtists = await base44.entities.Artist.list();
-      return isAdmin ? allArtists : allArtists.filter(a => userArtistIds.includes(a.id));
-    },
-    enabled: !!user,
+    queryKey: ["artists"],
+    queryFn: () => base44.entities.Artist.list(),
   });
 
   useEffect(() => {
@@ -263,18 +225,6 @@ Provide CRITICAL, HONEST, and ACTIONABLE feedback. Be direct and specific. Rate 
   };
 
   const CategoryIcon = FEEDBACK_CATEGORIES.find(c => c.value === category)?.icon || AlertCircle;
-
-  if (!isBandMember) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <Sparkles className="h-16 w-16 text-zinc-700 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-white mb-2">Access Restricted</h2>
-          <p className="text-zinc-500">You need to be assigned to an artist to access AI feedback.</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">

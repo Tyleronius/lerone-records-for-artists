@@ -107,12 +107,8 @@ export default function BrandTools() {
   const isBandMember = isAdmin || (Array.isArray(userArtistIds) && userArtistIds.length > 0);
 
   const { data: artists = [] } = useQuery({
-    queryKey: ["artists", userArtistIds],
-    queryFn: async () => {
-      const allArtists = await base44.entities.Artist.list();
-      return isAdmin ? allArtists : allArtists.filter(a => userArtistIds.includes(a.id));
-    },
-    enabled: !!user,
+    queryKey: ["artists"],
+    queryFn: () => base44.entities.Artist.list(),
   });
 
   const { data: brandProfiles = [] } = useQuery({
