@@ -411,7 +411,7 @@ export default function Dashboard() {
           </Card>
 
           {/* Artists Quick View */}
-          {isAdmin && artists.length > 0 && (
+          {artists.length > 0 && (
             <Card className="bg-zinc-900/50 border-zinc-800">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-lg font-semibold text-white">Artists</CardTitle>
