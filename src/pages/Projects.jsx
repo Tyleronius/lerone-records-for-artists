@@ -85,72 +85,19 @@ export default function Projects() {
 
   const queryClient = useQueryClient();
 
-  const [user, setUser] = useState(null);
-  const [permissions, setPermissions] = useState(null);
-
-  useEffect(() => {
-    loadUserAndPermissions();
-  }, []);
-
-  const loadUserAndPermissions = async () => {
-    try {
-      const userData = await base44.auth.me();
-      setUser(userData);
-
-      // Load permissions
-      const orgMemberships = await base44.entities.OrganizationMembership.filter({
-        user_id: userData.id,
-        status: "active"
-      });
-      const artistMemberships = await base44.entities.ArtistMembership.filter({
-        user_id: userData.id,
-        status: "active"
-      });
-
-      const isOrgAdmin = orgMemberships.some(m => m.role === "Owner" || m.role === "Admin");
-      const accessibleArtistIds = isOrgAdmin ? "all" : artistMemberships.map(m => m.artist_id);
-
-      setPermissions({ isOrgAdmin, accessibleArtistIds, artistMemberships });
-    } catch (e) {
-      console.log("Not logged in");
-    }
-  };
-
-  const isAdmin = permissions?.isOrgAdmin || false;
-  const userArtistIds = permissions?.accessibleArtistIds === "all" ? [] : (permissions?.accessibleArtistIds || []);
-  const isBandMember = isAdmin || (Array.isArray(userArtistIds) && userArtistIds.length > 0);
-
   const { data: projects = [], isLoading } = useQuery({
-    queryKey: ["projects", userArtistIds],
-    queryFn: async () => {
-      const allProjects = await base44.entities.Project.list("-created_date");
-      if (isAdmin) return allProjects;
-      if (!Array.isArray(userArtistIds)) return [];
-      return allProjects.filter(p => userArtistIds.includes(p.artist_id));
-    },
-    enabled: !!user,
+    queryKey: ["projects"],
+    queryFn: () => base44.entities.Project.list("-created_date"),
   });
 
   const { data: artists = [] } = useQuery({
-    queryKey: ["artists", userArtistIds],
-    queryFn: async () => {
-      const allArtists = await base44.entities.Artist.list();
-      if (isAdmin) return allArtists;
-      if (!Array.isArray(userArtistIds)) return [];
-      return allArtists.filter(a => userArtistIds.includes(a.id));
-    },
-    enabled: !!user,
+    queryKey: ["artists"],
+    queryFn: () => base44.entities.Artist.list(),
   });
 
   const { data: tasks = [] } = useQuery({
-    queryKey: ["tasks", userArtistIds],
-    queryFn: async () => {
-      const allTasks = await base44.entities.Task.list();
-      if (isAdmin) return allTasks;
-      if (!Array.isArray(userArtistIds)) return [];
-      return allTasks.filter(t => userArtistIds.includes(t.artist_id));
-    },
-    enabled: !!user,
+    queryKey: ["tasks"],
+    queryFn: () => base44.entities.Task.list(),
   });
 
   const createMutation = useMutation({
@@ -262,18 +209,6 @@ export default function Projects() {
     return <Icon className="h-4 w-4" />;
   };
 
-  if (!isBandMember) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <FolderOpen className="h-16 w-16 text-zinc-700 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-white mb-2">Access Restricted</h2>
-          <p className="text-zinc-500">You need to be assigned to an artist to view projects.</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -282,15 +217,13 @@ export default function Projects() {
           <h1 className="text-3xl font-bold text-white tracking-tight">Projects</h1>
           <p className="text-zinc-500 mt-1">Manage songs, releases, shows & campaigns</p>
         </div>
-        {isBandMember && (
-          <Button
+        <Button
             onClick={() => setIsCreateOpen(true)}
             className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black font-semibold"
           >
             <Plus className="h-4 w-4 mr-2" />
             New Project
           </Button>
-        )}
       </div>
 
       {/* Filters */}
