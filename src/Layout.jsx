@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { createPageUrl } from "./utils";
 import { base44 } from "@/api/base44Client";
 import { AppContextProvider, useAppContext } from "@/components/contexts/AppContext";
-
+import { PermissionsProvider, usePermissions } from "@/components/contexts/PermissionsContext";
 import BandSwitcher from "@/components/BandSwitcher";
-
+import PermissionGate from "@/components/PermissionGate";
 import {
   LayoutDashboard,
   Users,
@@ -42,6 +42,7 @@ import AIAssistant from "@/components/AIAssistant";
 function LayoutContent({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, selectedArtist, setSelectedArtist, artists } = useAppContext();
+  const { isAdmin = false, canManageOrg = false, canCreateBands = false, isOwner = false, canAccessBilling = false, loading: permissionsLoading } = usePermissions() || {};
 
   const navigation = [
     { name: "Dashboard", icon: LayoutDashboard, page: "Dashboard" },
@@ -55,6 +56,12 @@ function LayoutContent({ children, currentPageName }) {
     { name: "Team", icon: Users, page: "Team" },
     { name: "Settings", icon: Settings, page: "Settings" },
   ];
+
+  const filteredNav = navigation.filter(item => {
+    if (item.requirePermission === "admin" && !isAdmin) return false;
+    if (item.requirePermission === "manageOrg" && !canManageOrg) return false;
+    return true;
+  });
 
   const handleLogout = async () => {
     await base44.auth.logout();
@@ -203,7 +210,7 @@ function LayoutContent({ children, currentPageName }) {
 
           {/* Navigation */}
           <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-            {navigation.map((item) => {
+            {filteredNav.map((item) => {
               const isActive = currentPageName === item.page;
               return (
                 <Link
@@ -290,10 +297,20 @@ function LayoutContent({ children, currentPageName }) {
   );
 }
 
+function LayoutWrapper({ children, currentPageName }) {
+  const { user } = useAppContext();
+  
+  return (
+    <PermissionsProvider user={user}>
+      <LayoutContent children={children} currentPageName={currentPageName} />
+    </PermissionsProvider>
+  );
+}
+
 const Layout = ({ children, currentPageName }) => {
   return (
     <AppContextProvider>
-      <LayoutContent children={children} currentPageName={currentPageName} />
+      <LayoutWrapper children={children} currentPageName={currentPageName} />
     </AppContextProvider>
   );
 };

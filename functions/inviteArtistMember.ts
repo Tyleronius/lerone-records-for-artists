@@ -39,8 +39,6 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // NO PERMISSION CHECKS - All authenticated users can invite
-
     const { email, artistId, instrumentRole, name, role = "ArtistMember" } = await req.json();
 
     if (!email || !artistId || !instrumentRole || !name) {
