@@ -82,9 +82,7 @@ export default function Team() {
     queryKey: ["artists", getAccessibleArtistIds()],
     queryFn: async () => {
       const allArtists = await base44.entities.Artist.list();
-      if (canManageOrganization && organizationMembership?.organization_id) {
-        return allArtists.filter(artist => artist.organization_id === organizationMembership.organization_id);
-      }
+      // Get accessible artist IDs based on ArtistMembership
       const accessibleArtistIds = getAccessibleArtistIds();
       if (!Array.isArray(accessibleArtistIds)) return [];
       return allArtists.filter(a => a.id && accessibleArtistIds.includes(a.id));
@@ -96,10 +94,7 @@ export default function Team() {
     queryKey: ["artistMembers", getAccessibleArtistIds()],
     queryFn: async () => {
       const allMembers = await base44.entities.ArtistMembership.list();
-      if (canManageOrganization && organizationMembership?.organization_id) {
-        const orgArtistIds = artists.filter(artist => artist.organization_id === organizationMembership.organization_id).map(a => a.id);
-        return allMembers.filter(m => m.artist_id && orgArtistIds.includes(m.artist_id));
-      }
+      // Filter to only accessible artist IDs
       const accessibleArtistIds = getAccessibleArtistIds();
       if (!Array.isArray(accessibleArtistIds)) return [];
       return allMembers.filter(m => m.artist_id && accessibleArtistIds.includes(m.artist_id));
@@ -121,10 +116,6 @@ export default function Team() {
       const filtered = allInvites.filter(inv => 
         inv.status === 'pending' || inv.status === 'email_sent' || inv.status === 'email_failed'
       );
-      if (canManageOrganization && organizationMembership?.organization_id) {
-        const orgArtistIds = artists.filter(artist => artist.organization_id === organizationMembership.organization_id).map(a => a.id);
-        return filtered.filter(inv => inv.artist_id && orgArtistIds.includes(inv.artist_id));
-      }
       if (!Array.isArray(accessibleArtistIds)) return [];
       return filtered.filter(inv => inv.artist_id && accessibleArtistIds.includes(inv.artist_id));
     },
@@ -187,18 +178,18 @@ export default function Team() {
   const resendInviteMutation = useMutation({
     mutationFn: (invite) => {
       return base44.functions.invoke('inviteArtistMember', {
-        email: invite.email,
+        email: invite.invited_email || invite.email,
         artistId: invite.artist_id,
-        instrumentRole: invite.instrument_role || invite.role,
-        name: invite.name || invite.email,
-        role: invite.role || 'ArtistMember'
+        instrumentRole: invite.instrument_role || 'Member',
+        name: invite.name || invite.invited_email || invite.email,
+        role: invite.role_to_assign || invite.role || 'ArtistMember'
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pendingInvites"] });
       toast.success('Invitation resent successfully');
     },
-    onError: (error) => {
+    onError: (error) {
       toast.error("Failed to resend invitation: " + (error.message || 'Unknown error'));
     }
   });
@@ -285,7 +276,7 @@ export default function Team() {
           <h1 className="text-3xl font-bold text-white tracking-tight">Team</h1>
           <p className="text-zinc-500 mt-1">Manage band members & collaborators</p>
         </div>
-        {canManageOrganization && (
+        {(artists.length > 0) && (
           <Button
             onClick={() => setIsCreateOpen(true)}
             className="bg-gradient-to-r from-[#D4AF37] to-[#C9A66C] hover:from-[#C9A66C] hover:to-[#D4AF37] text-black font-semibold"
@@ -326,11 +317,11 @@ export default function Team() {
                         <Mail className="h-4 w-4 text-amber-400" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-white truncate">{invite.email}</p>
+                        <p className="font-medium text-white truncate">{invite.invited_email || invite.email}</p>
                         <div className="flex items-center gap-2 text-xs text-zinc-500">
                           <span>{artist?.stage_name}</span>
                           <span>•</span>
-                          <span>{invite.role}</span>
+                          <span>{invite.role_to_assign || invite.role}</span>
                           {isExpired && (
                             <>
                               <span>•</span>
@@ -438,7 +429,7 @@ export default function Team() {
                 <p className="text-zinc-500 text-center mb-6">
                   {search ? "Try adjusting your search" : canManageOrganization ? "Start by adding members" : "No members found"}
                 </p>
-                {canManageOrganization && (
+                {(artists.length > 0) && (
                   <Button
                     onClick={() => setIsCreateOpen(true)}
                     className="bg-amber-500 hover:bg-amber-600 text-black"
@@ -689,23 +680,22 @@ export default function Team() {
                 />
               </div>
             </div>
-            {canManageOrganization && (
-              <div className="space-y-2">
-                <Label className="text-zinc-400">Role</Label>
-                <Select
-                  value={formData.role || "ArtistMember"}
-                  onValueChange={(value) => setFormData({ ...formData, role: value })}
-                >
-                  <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
-                    <SelectValue placeholder="Select role" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-zinc-800 border-zinc-700">
-                    <SelectItem value="ArtistMember" className="text-zinc-300">Member</SelectItem>
-                    <SelectItem value="ArtistAdmin" className="text-zinc-300">Admin</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Role</Label>
+              <Select
+                value={formData.role || "ArtistMember"}
+                onValueChange={(value) => setFormData({ ...formData, role: value })}
+              >
+                <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                  <SelectValue placeholder="Select role" />
+                </SelectTrigger>
+                <SelectContent className="bg-zinc-800 border-zinc-700">
+                  <SelectItem value="ArtistMember" className="text-zinc-300">Member (read + create/edit)</SelectItem>
+                  <SelectItem value="ArtistAdmin" className="text-zinc-300">Admin (full management)</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-zinc-500">Only Org Admins can assign Artist Admin role</p>
+            </div>
             <div className="space-y-2">
               <Label className="text-zinc-400">Notes</Label>
               <Textarea
