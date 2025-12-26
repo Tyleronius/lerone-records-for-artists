@@ -82,7 +82,6 @@ export default function Team() {
     queryKey: ["artists", getAccessibleArtistIds()],
     queryFn: async () => {
       const allArtists = await base44.entities.Artist.list();
-      // Get accessible artist IDs based on ArtistMembership
       const accessibleArtistIds = getAccessibleArtistIds();
       if (!Array.isArray(accessibleArtistIds)) return [];
       return allArtists.filter(a => a.id && accessibleArtistIds.includes(a.id));
@@ -94,7 +93,6 @@ export default function Team() {
     queryKey: ["artistMembers", getAccessibleArtistIds()],
     queryFn: async () => {
       const allMembers = await base44.entities.ArtistMembership.list();
-      // Filter to only accessible artist IDs
       const accessibleArtistIds = getAccessibleArtistIds();
       if (!Array.isArray(accessibleArtistIds)) return [];
       return allMembers.filter(m => m.artist_id && accessibleArtistIds.includes(m.artist_id));
@@ -164,15 +162,13 @@ export default function Team() {
     },
   });
 
-
-
   const cancelInviteMutation = useMutation({
     mutationFn: (inviteId) => base44.entities.Invite.delete(inviteId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pendingInvites"] });
       queryClient.invalidateQueries({ queryKey: ["artistMembers"] });
       toast.success('Invitation cancelled');
-    },
+    }
   });
 
   const resendInviteMutation = useMutation({
@@ -189,7 +185,7 @@ export default function Team() {
       queryClient.invalidateQueries({ queryKey: ["pendingInvites"] });
       toast.success('Invitation resent successfully');
     },
-    onError: (error) {
+    onError: (error) => {
       toast.error("Failed to resend invitation: " + (error.message || 'Unknown error'));
     }
   });
@@ -199,8 +195,6 @@ export default function Team() {
       setFormData(prev => ({ ...prev, artist_id: artists[0].id }));
     }
   }, [artists]);
-
-
 
   const resetForm = () => {
     const defaultArtist = artists.find(a => (canManageOrganization || isArtistAdmin(a.id)));
@@ -245,7 +239,6 @@ export default function Team() {
     return matchesSearch && matchesArtist;
   });
 
-  // Group members by artist
   const membersByArtist = artists.reduce((acc, artist) => {
     if (artist.id && canAccessArtist(artist.id)) {
       acc[artist.id] = artistMembers.filter(m => m.artist_id === artist.id);
@@ -270,7 +263,6 @@ export default function Team() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-white tracking-tight">Team</h1>
@@ -287,7 +279,6 @@ export default function Team() {
         )}
       </div>
 
-      {/* Pending Invitations */}
       {pendingInvites.length > 0 && (
         <Card className="bg-zinc-900/50 border-zinc-800">
           <CardHeader>
@@ -366,7 +357,6 @@ export default function Team() {
         </Card>
       )}
 
-      {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
@@ -392,7 +382,6 @@ export default function Team() {
         </Select>
       </div>
 
-      {/* Tabs View */}
       <Tabs defaultValue="grid">
         <TabsList className="bg-zinc-900 border border-zinc-800 p-1">
           <TabsTrigger value="grid" className="data-[state=active]:bg-amber-500 data-[state=active]:text-black">
@@ -403,7 +392,6 @@ export default function Team() {
           </TabsTrigger>
         </TabsList>
 
-        {/* Grid View */}
         <TabsContent value="grid" className="mt-6">
           {isLoading ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -427,7 +415,7 @@ export default function Team() {
                 <Users className="h-16 w-16 text-zinc-700 mb-4" />
                 <h3 className="text-xl font-semibold text-white mb-2">No team members found</h3>
                 <p className="text-zinc-500 text-center mb-6">
-                  {search ? "Try adjusting your search" : canManageOrganization ? "Start by adding members" : "No members found"}
+                  {search ? "Try adjusting your search" : "Start by adding members"}
                 </p>
                 {(artists.length > 0) && (
                   <Button
@@ -534,7 +522,6 @@ export default function Team() {
           )}
         </TabsContent>
 
-        {/* By Artist View */}
         <TabsContent value="byArtist" className="mt-6 space-y-6">
           {artists.map((artist) => {
             const members = membersByArtist[artist.id] || [];
@@ -604,10 +591,8 @@ export default function Team() {
             );
           })}
         </TabsContent>
+      </Tabs>
 
-        </Tabs>
-
-      {/* Create/Edit Dialog */}
       <Dialog open={isCreateOpen || !!editingMember} onOpenChange={(open) => {
         if (!open) {
           setIsCreateOpen(false);
@@ -619,8 +604,8 @@ export default function Team() {
           <DialogHeader>
             <DialogTitle>{editingMember ? "Edit Member" : "Invite Band Member"}</DialogTitle>
             <p className="text-sm text-zinc-500">Member will be added immediately and invited via email</p>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
+          </DialogHeader>
+          <div className="space-y-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="text-zinc-400">Name *</Label>
