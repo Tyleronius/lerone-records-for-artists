@@ -1,6 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 
-// Email sending function
 async function sendEmail({ to, subject, htmlContent }) {
   const apiKey = Deno.env.get("BREVO_API_KEY");
   if (!apiKey) throw new Error("BREVO_API_KEY not configured");
@@ -48,85 +47,105 @@ Deno.serve(async (req) => {
       }, { status: 400 });
     }
 
-    // Verify user has permission to invite
+    // Get artist and verify it exists
     const artist = await base44.asServiceRole.entities.Artist.get(artistId);
     if (!artist) {
       return Response.json({ error: 'Artist not found' }, { status: 404 });
     }
 
-    // Check if user is Org Admin or ArtistAdmin
-    const orgMemberships = await base44.asServiceRole.entities.OrganizationMembership.filter({
-      user_id: user.id,
-      organization_id: artist.organization_id,
-      status: "active"
-    });
-    const isOrgAdmin = orgMemberships.length > 0;
+    // Permission check: user must be Org Owner/Admin OR ArtistAdmin for this artist
+    let hasPermission = false;
+    let canAssignAdmin = false;
 
-    const artistMemberships = await base44.asServiceRole.entities.ArtistMembership.filter({
-      user_id: user.id,
-      artist_id: artistId,
-      status: "active"
-    });
-    const isArtistAdmin = artistMemberships.some(m => m.role === "ArtistAdmin");
+    // Check OrganizationMembership
+    if (artist.organization_id) {
+      const orgMemberships = await base44.asServiceRole.entities.OrganizationMembership.filter({
+        user_id: user.id,
+        organization_id: artist.organization_id,
+        status: "active"
+      });
+      const isOrgAdmin = orgMemberships.some(m => m.org_role === "Owner" || m.org_role === "Admin");
+      if (isOrgAdmin) {
+        hasPermission = true;
+        canAssignAdmin = true;
+      }
+    }
 
-    if (!isOrgAdmin && !isArtistAdmin) {
+    // Check ArtistMembership
+    if (!hasPermission) {
+      const artistMemberships = await base44.asServiceRole.entities.ArtistMembership.filter({
+        user_id: user.id,
+        artist_id: artistId,
+        status: "active"
+      });
+      const isArtistAdmin = artistMemberships.some(m => m.role === "ArtistAdmin");
+      if (isArtistAdmin) {
+        hasPermission = true;
+        canAssignAdmin = false; // ArtistAdmins cannot assign other ArtistAdmins
+      }
+    }
+
+    if (!hasPermission) {
       return Response.json({ 
         error: 'You do not have permission to invite members to this artist' 
       }, { status: 403 });
     }
 
     // Only org admins can assign ArtistAdmin role
-    const roleToAssign = (role === "ArtistAdmin" && !isOrgAdmin) ? "ArtistMember" : role;
+    const roleToAssign = (role === "ArtistAdmin" && !canAssignAdmin) ? "ArtistMember" : role;
 
-    // Create ArtistMembership immediately (in pending state)
-    const artistMembership = await base44.asServiceRole.entities.ArtistMembership.create({
+    // Check if user is already a member
+    const existingMembers = await base44.asServiceRole.entities.ArtistMembership.filter({
       artist_id: artistId,
-      user_id: null, // Will be filled when invite is accepted
       email: email.toLowerCase(),
-      name,
-      instrument_role: instrumentRole,
-      role: roleToAssign,
-      status: "pending"
+      status: "active"
     });
+
+    if (existingMembers.length > 0) {
+      return Response.json({ 
+        error: 'This user is already a member of this artist' 
+      }, { status: 400 });
+    }
+
+    // Check for existing pending invites
+    const existingInvites = await base44.asServiceRole.entities.Invite.filter({
+      artist_id: artistId,
+      invited_email: email.toLowerCase()
+    });
+    const pendingInvite = existingInvites.find(inv => 
+      inv.status === 'pending' || inv.status === 'email_sent' || inv.status === 'email_failed'
+    );
+
+    if (pendingInvite) {
+      // Cancel old invite
+      await base44.asServiceRole.entities.Invite.update(pendingInvite.id, {
+        status: 'disabled'
+      });
+    }
 
     // Create invite token
     const token = crypto.randomUUID();
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 7);
 
+    // Create invite record
     const invite = await base44.asServiceRole.entities.Invite.create({
-      email: email.toLowerCase(),
+      organization_id: artist.organization_id,
       artist_id: artistId,
-      artist_membership_id: artistMembership.id,
-      role: roleToAssign,
+      invited_email: email.toLowerCase(),
+      role_to_assign: roleToAssign,
       instrument_role: instrumentRole,
-      inviter_id: user.id,
-      inviter_name: user.full_name || user.email,
+      name,
+      invited_by_user_id: user.id,
+      invited_by_name: user.full_name || user.email,
       token,
       status: "pending",
       expires_at: expiresAt.toISOString()
     });
 
-    // Create OrganizationMembership if needed (auto-add as Member)
-    if (artist.organization_id) {
-      const existingOrgMembers = await base44.asServiceRole.entities.OrganizationMembership.filter({
-        organization_id: artist.organization_id
-      });
-      
-      // Only create if this is a new organization that needs members
-      if (existingOrgMembers.length === 0) {
-        await base44.asServiceRole.entities.OrganizationMembership.create({
-          organization_id: artist.organization_id,
-          user_id: user.id,
-          role: "Admin",
-          status: "active"
-        });
-      }
-    }
-
-    // Send invitation email
-    const appUrl = req.headers.get('origin') || 'https://your-app.base44.com';
-    const inviteLink = `${appUrl}/accept-invite?token=${token}`;
+    // Send invitation email with APP_PUBLIC_URL
+    const appUrl = Deno.env.get("APP_PUBLIC_URL") || req.headers.get('origin') || 'https://your-app.base44.com';
+    const inviteLink = `${appUrl}/#/accept-invite?token=${token}`;
 
     try {
       await sendEmail({
@@ -160,7 +179,7 @@ Deno.serve(async (req) => {
 
       return Response.json({
         success: true,
-        message: `Member added but email failed to send. You can resend from the Team page.`,
+        message: `Invite created but email failed to send. You can resend from the Team page.`,
         warning: true
       });
     }
