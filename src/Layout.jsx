@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { createPageUrl } from "./utils";
 import { base44 } from "@/api/base44Client";
 import { AppContextProvider, useAppContext } from "@/components/contexts/AppContext";
-import { PermissionsProvider, usePermissions } from "@/components/contexts/PermissionsContext";
+
 import BandSwitcher from "@/components/BandSwitcher";
-import PermissionGate from "@/components/PermissionGate";
+
 import {
   LayoutDashboard,
   Users,
