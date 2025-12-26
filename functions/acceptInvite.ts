@@ -77,28 +77,8 @@ Deno.serve(async (req) => {
       joined_at: new Date().toISOString()
     });
 
-    // Get artist to find organization
+    // Get artist for notification
     const artist = await base44.asServiceRole.entities.Artist.get(invite.artist_id);
-    
-    // Ensure OrganizationMembership exists as Member (if not already Owner/Admin)
-    if (artist?.organization_id) {
-      const existingOrgMemberships = await base44.asServiceRole.entities.OrganizationMembership.filter({
-        user_id: user.id,
-        organization_id: artist.organization_id,
-        status: "active"
-      });
-
-      if (existingOrgMemberships.length === 0) {
-        // Auto-create as Member for basic org presence
-        await base44.asServiceRole.entities.OrganizationMembership.create({
-          organization_id: artist.organization_id,
-          user_id: user.id,
-          org_role: "Member",
-          status: "active",
-          joined_at: new Date().toISOString()
-        });
-      }
-    }
 
     // Mark invite as accepted
     await base44.asServiceRole.entities.Invite.update(invite.id, {

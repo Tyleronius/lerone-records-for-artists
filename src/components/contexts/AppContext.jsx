@@ -22,8 +22,6 @@ export const AppContextProvider = ({ children }) => {
     queryFn: () => base44.entities.Artist.list(),
   });
 
-
-
   useEffect(() => {
     loadUser();
   }, []);
