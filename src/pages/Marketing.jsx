@@ -26,54 +26,18 @@ import PressKitGenerator from "@/components/marketing/PressKitGenerator";
 import AIMarketingAssistant from "@/components/marketing/AIMarketingAssistant";
 
 export default function Marketing() {
-  const [user, setUser] = useState(null);
   const [selectedArtist, setSelectedArtist] = useState(null);
-  const [permissions, setPermissions] = useState(null);
-
-  useEffect(() => {
-    loadUserAndPermissions();
-  }, []);
-
-  const loadUserAndPermissions = async () => {
-    try {
-      const userData = await base44.auth.me();
-      setUser(userData);
-
-      // Load permissions
-      const orgMemberships = await base44.entities.OrganizationMembership.filter({
-        user_id: userData.id,
-        status: "active"
-      });
-      const artistMemberships = await base44.entities.ArtistMembership.filter({
-        user_id: userData.id,
-        status: "active"
-      });
-
-      const isOrgAdmin = orgMemberships.some(m => m.role === "Owner" || m.role === "Admin");
-      const accessibleArtistIds = isOrgAdmin ? "all" : artistMemberships.map(m => m.artist_id);
-
-      setPermissions({ isOrgAdmin, accessibleArtistIds });
-    } catch (e) {
-      console.log("Not logged in");
-    }
-  };
 
   const { data: artists = [] } = useQuery({
     queryKey: ["artists"],
     queryFn: () => base44.entities.Artist.list(),
   });
 
-  const isAdmin = permissions?.isOrgAdmin || false;
-  const userArtistIds = permissions?.accessibleArtistIds === "all" ? [] : (permissions?.accessibleArtistIds || []);
-  const isBandMember = isAdmin || (Array.isArray(userArtistIds) && userArtistIds.length > 0);
-
-  const filteredArtists = isAdmin ? artists : artists.filter(a => a.id && Array.isArray(userArtistIds) && userArtistIds.includes(a.id));
-
   useEffect(() => {
-    if (filteredArtists.length > 0 && !selectedArtist) {
-      setSelectedArtist(filteredArtists[0].id);
+    if (artists.length > 0 && !selectedArtist) {
+      setSelectedArtist(artists[0].id);
     }
-  }, [filteredArtists]);
+  }, [artists]);
 
   const { data: posts = [] } = useQuery({
     queryKey: ["socialPosts", selectedArtist],
@@ -87,18 +51,6 @@ export default function Marketing() {
     enabled: !!selectedArtist,
   });
 
-  if (!isBandMember) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <Music2 className="h-16 w-16 text-zinc-700 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-white mb-2">Access Restricted</h2>
-          <p className="text-zinc-500">You need to be assigned to an artist to access marketing tools.</p>
-        </div>
-      </div>
-    );
-  }
-
   const scheduledPosts = posts.filter(p => p.status === "scheduled").length;
   const totalStreams = analytics.reduce((sum, a) => sum + (a.streams || 0), 0);
 
@@ -110,13 +62,13 @@ export default function Marketing() {
           <h1 className="text-3xl font-bold text-white tracking-tight">Marketing & Promotion</h1>
           <p className="text-zinc-500 mt-1">Manage social media, press, and analytics</p>
         </div>
-        {filteredArtists.length > 1 && (
+        {artists.length > 1 && (
           <Select value={selectedArtist} onValueChange={setSelectedArtist}>
             <SelectTrigger className="w-64 bg-zinc-900 border-zinc-800 text-white">
               <SelectValue placeholder="Select Artist" />
             </SelectTrigger>
             <SelectContent className="bg-zinc-900 border-zinc-800">
-              {filteredArtists.map((artist) => (
+              {artists.map((artist) => (
                 <SelectItem key={artist.id} value={artist.id} className="text-zinc-300">
                   {artist.stage_name}
                 </SelectItem>

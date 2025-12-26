@@ -29,47 +29,14 @@ import { format } from "date-fns";
 
 export default function StreamingAnalytics() {
   const { user, artists } = useAppContext();
-  const [permissions, setPermissions] = React.useState(null);
-  
-  React.useEffect(() => {
-    if (user?.id) {
-      loadPermissions();
-    }
-  }, [user?.id]);
-
-  const loadPermissions = async () => {
-    try {
-      const orgMemberships = await base44.entities.OrganizationMembership.filter({
-        user_id: user.id,
-        status: "active"
-      });
-      const artistMemberships = await base44.entities.ArtistMembership.filter({
-        user_id: user.id,
-        status: "active"
-      });
-
-      const isOrgAdmin = orgMemberships.some(m => m.role === "Owner" || m.role === "Admin");
-      const accessibleArtistIds = isOrgAdmin ? "all" : artistMemberships.map(m => m.artist_id);
-
-      setPermissions({ isOrgAdmin, accessibleArtistIds, isBandMember: isOrgAdmin || artistMemberships.length > 0 });
-    } catch (e) {
-      console.log("Error loading permissions");
-    }
-  };
-
-  const isAdmin = permissions?.isOrgAdmin || false;
-  const userArtistIds = permissions?.accessibleArtistIds === "all" ? [] : (permissions?.accessibleArtistIds || []);
-  const isBandMember = permissions?.isBandMember || false;
   const [selectedArtist, setSelectedArtist] = useState(null);
   const queryClient = useQueryClient();
 
-  const filteredArtists = isAdmin ? artists : artists.filter(a => userArtistIds.includes(a.id));
-
   React.useEffect(() => {
-    if (filteredArtists.length > 0 && !selectedArtist) {
-      setSelectedArtist(filteredArtists[0].id);
+    if (artists.length > 0 && !selectedArtist) {
+      setSelectedArtist(artists[0].id);
     }
-  }, [filteredArtists]);
+  }, [artists]);
 
   const { data: connections = [], isLoading: connectionsLoading } = useQuery({
     queryKey: ["platformConnections", selectedArtist],
@@ -109,18 +76,6 @@ export default function StreamingAnalytics() {
     },
   });
 
-  if (!isBandMember) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <Music2 className="h-16 w-16 text-zinc-700 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-white mb-2">Access Restricted</h2>
-          <p className="text-zinc-500">You need to be assigned to an artist to access streaming analytics.</p>
-        </div>
-      </div>
-    );
-  }
-
   const spotifyConnection = connections.find(c => c.platform === "spotify");
   const latestAnalytics = analytics[0];
 
@@ -132,13 +87,13 @@ export default function StreamingAnalytics() {
           <h1 className="text-3xl font-bold text-white tracking-tight">Streaming Analytics</h1>
           <p className="text-zinc-500 mt-1">Connect your streaming platforms and view analytics</p>
         </div>
-        {filteredArtists.length > 1 && (
+        {artists.length > 1 && (
           <Select value={selectedArtist} onValueChange={setSelectedArtist}>
             <SelectTrigger className="w-64 bg-zinc-900 border-zinc-800 text-white">
               <SelectValue placeholder="Select Artist" />
             </SelectTrigger>
             <SelectContent className="bg-zinc-900 border-zinc-800">
-              {filteredArtists.map((artist) => (
+              {artists.map((artist) => (
                 <SelectItem key={artist.id} value={artist.id} className="text-zinc-300">
                   {artist.stage_name}
                 </SelectItem>
