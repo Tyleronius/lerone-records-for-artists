@@ -18,70 +18,33 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { useAppContext } from "@/components/contexts/AppContext";
-import { usePermissions } from "@/components/contexts/PermissionsContext";
 import { base44 } from "@/api/base44Client";
 
 export default function Dashboard() {
   const { user } = useAppContext();
-  const { isAdmin, canManageOrganization, organizationMembership, getAccessibleArtistIds } = usePermissions();
 
   const { data: artists = [] } = useQuery({
     queryKey: ["artists"],
-    queryFn: async () => {
-      const allArtists = await base44.entities.Artist.list();
-      if (canManageOrganization && organizationMembership?.organization_id) {
-        return allArtists.filter(artist => artist.organization_id === organizationMembership.organization_id);
-      }
-      const accessibleIds = getAccessibleArtistIds();
-      if (!Array.isArray(accessibleIds)) return [];
-      return allArtists.filter(a => a.id && accessibleIds.includes(a.id));
-    },
+    queryFn: () => base44.entities.Artist.list(),
     enabled: !!user,
   });
 
   const { data: projects = [] } = useQuery({
     queryKey: ["projects"],
-    queryFn: async () => {
-      const allProjects = await base44.entities.Project.list("-created_date");
-      if (canManageOrganization && organizationMembership?.organization_id) {
-        const orgArtistIds = artists.filter(artist => artist.organization_id === organizationMembership.organization_id).map(a => a.id);
-        return allProjects.filter(p => p.artist_id && orgArtistIds.includes(p.artist_id));
-      }
-      const accessibleIds = getAccessibleArtistIds();
-      if (!Array.isArray(accessibleIds)) return [];
-      return allProjects.filter(p => p.artist_id && accessibleIds.includes(p.artist_id));
-    },
-    enabled: !!user && artists.length >= 0,
+    queryFn: () => base44.entities.Project.list("-created_date"),
+    enabled: !!user,
   });
 
   const { data: tasks = [] } = useQuery({
     queryKey: ["tasks"],
-    queryFn: async () => {
-      const allTasks = await base44.entities.Task.list("-created_date");
-      if (canManageOrganization && organizationMembership?.organization_id) {
-        const orgArtistIds = artists.filter(artist => artist.organization_id === organizationMembership.organization_id).map(a => a.id);
-        return allTasks.filter(t => t.artist_id && orgArtistIds.includes(t.artist_id));
-      }
-      const accessibleIds = getAccessibleArtistIds();
-      if (!Array.isArray(accessibleIds)) return [];
-      return allTasks.filter(t => t.artist_id && accessibleIds.includes(t.artist_id));
-    },
-    enabled: !!user && artists.length >= 0,
+    queryFn: () => base44.entities.Task.list("-created_date"),
+    enabled: !!user,
   });
 
   const { data: events = [] } = useQuery({
     queryKey: ["events"],
-    queryFn: async () => {
-      const allEvents = await base44.entities.CalendarEvent.list("start_datetime");
-      if (canManageOrganization && organizationMembership?.organization_id) {
-        const orgArtistIds = artists.filter(artist => artist.organization_id === organizationMembership.organization_id).map(a => a.id);
-        return allEvents.filter(e => e.artist_id && orgArtistIds.includes(e.artist_id));
-      }
-      const accessibleIds = getAccessibleArtistIds();
-      if (!Array.isArray(accessibleIds)) return [];
-      return allEvents.filter(e => e.artist_id && accessibleIds.includes(e.artist_id));
-    },
-    enabled: !!user && artists.length >= 0,
+    queryFn: () => base44.entities.CalendarEvent.list("start_datetime"),
+    enabled: !!user,
   });
 
   const activeProjects = projects.filter(p => !["RELEASED", "ARCHIVED"].includes(p.status));
@@ -134,11 +97,10 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl lg:text-4xl font-bold text-white tracking-tight">
-            {isAdmin ? "Label Dashboard" : "My Dashboard"}
+            Dashboard
           </h1>
           <p className="text-zinc-500 mt-1">
             {format(new Date(), "EEEE, MMMM d, yyyy")}
@@ -154,7 +116,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <Card className="bg-zinc-900/50 border-zinc-800 hover:border-zinc-700 transition-colors">
           <CardContent className="p-6">
@@ -200,7 +161,6 @@ export default function Dashboard() {
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
-        {/* Recent Projects */}
         <div className="lg:col-span-2 space-y-6">
           <Card className="bg-zinc-900/50 border-zinc-800">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -270,7 +230,6 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {/* Task Progress */}
           <Card className="bg-zinc-900/50 border-zinc-800">
             <CardHeader>
               <CardTitle className="text-lg font-semibold text-white">Task Progress</CardTitle>
@@ -332,9 +291,7 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Sidebar */}
         <div className="space-y-6">
-          {/* Upcoming Events */}
           <Card className="bg-zinc-900/50 border-zinc-800">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-lg font-semibold text-white">Upcoming</CardTitle>
@@ -374,7 +331,6 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {/* Quick Actions */}
           <Card className="bg-gradient-to-br from-amber-500/10 to-amber-600/5 border-amber-500/20">
             <CardHeader>
               <CardTitle className="text-lg font-semibold text-white flex items-center gap-2">
@@ -410,7 +366,6 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {/* Artists Quick View */}
           {artists.length > 0 && (
             <Card className="bg-zinc-900/50 border-zinc-800">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
