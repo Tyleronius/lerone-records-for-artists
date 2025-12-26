@@ -32,14 +32,21 @@ export const PermissionsProvider = ({ children, user }) => {
     try {
       setLoading(true);
 
-      // Fetch organization membership (Owner/Admin only)
+      // CRITICAL: Ensure Owner membership exists for organizations created by user
+      try {
+        await base44.functions.invoke('ensureOwnerMembership');
+      } catch (error) {
+        console.error("Failed to ensure owner membership:", error);
+      }
+
+      // Fetch organization membership (Owner/Admin/Member)
       const orgMemberships = await base44.entities.OrganizationMembership.filter({
         user_id: user.id,
         status: "active"
       });
       setOrganizationMembership(orgMemberships[0] || null);
 
-      // Fetch artist memberships (SINGLE SOURCE OF TRUTH)
+      // Fetch artist memberships (SINGLE SOURCE OF TRUTH for artist access)
       const memberships = await base44.entities.ArtistMembership.filter({
         user_id: user.id,
         status: "active"
@@ -59,29 +66,27 @@ export const PermissionsProvider = ({ children, user }) => {
     }
   };
 
-  // Organization-level permissions
-  const isOwner = organizationMembership?.role === "Owner" || organizationMembership?.org_role === "Owner";
-  const isAdmin = organizationMembership?.role === "Admin" || organizationMembership?.org_role === "Admin";
+  // Organization-level permissions (EXPLICIT: org_role field)
+  const isOwner = organizationMembership?.org_role === "Owner";
+  const isAdmin = organizationMembership?.org_role === "Admin";
   const canManageOrganization = isOwner || isAdmin;
+  const isMember = organizationMembership?.org_role === "Member";
 
-  // Artist-level permissions
+  // Artist-level permissions (EXPLICIT: ArtistMembership is the ONLY way to access artists)
   const isArtistAdmin = (artistId) => {
-    if (canManageOrganization) return true;
+    // Owner/Admin do NOT automatically have artist access - must be explicit member
     const membership = artistMemberships.find(m => m.artist_id === artistId);
     return membership?.role === "ArtistAdmin";
   };
 
   const canAccessArtist = (artistId) => {
-    if (canManageOrganization) return true;
+    // Owner/Admin do NOT automatically have artist access - must be explicit member
     return artistMemberships.some(m => m.artist_id === artistId);
   };
 
   const getAccessibleArtistIds = () => {
-    // If user is org owner/admin, return ALL artists (regardless of organization_id)
-    if (canManageOrganization) {
-      return artists.map(a => a.id);
-    }
-    // Otherwise return only artists they're directly a member of
+    // ONLY return artists the user is explicitly a member of
+    // Owner/Admin do NOT automatically see all artists
     return artistMemberships.map(m => m.artist_id);
   };
 
@@ -91,10 +96,10 @@ export const PermissionsProvider = ({ children, user }) => {
     return membership?.role || null;
   };
 
-  // Simplified permissions - Artist membership = full access
+  // Permission check (ArtistMembership is the ONLY source of truth for artist access)
   const hasPermission = (area, action, artistId = null) => {
-    // Organization admins have all permissions
-    if (canManageOrganization) return true;
+    // Owner/Admin do NOT automatically have artist permissions
+    // They can manage org-level settings but NOT artist data
 
     // Check artist access
     if (!artistId) return false;
@@ -102,7 +107,7 @@ export const PermissionsProvider = ({ children, user }) => {
     const membership = artistMemberships.find(m => m.artist_id === artistId);
     if (!membership) return false;
 
-    // ArtistAdmin has all permissions
+    // ArtistAdmin has all permissions for that artist
     if (membership.role === "ArtistAdmin") return true;
 
     // ArtistMember has read + basic create/edit
@@ -128,6 +133,7 @@ export const PermissionsProvider = ({ children, user }) => {
     loading,
     isOwner,
     isAdmin,
+    isMember,
     canManageOrganization,
     isArtistAdmin,
     canAccessArtist,
