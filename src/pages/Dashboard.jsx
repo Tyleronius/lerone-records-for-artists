@@ -18,7 +18,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { useAppContext } from "@/components/contexts/AppContext";
-import { usePermissions } from "@/components/contexts/PermissionsContext";
+
 import { base44 } from "@/api/base44Client";
 
 export default function Dashboard() {

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAppContext } from "@/components/contexts/AppContext";
-import { usePermissions } from "@/components/contexts/PermissionsContext";
+
 import { toast } from "sonner";
 import {
   Plus,
