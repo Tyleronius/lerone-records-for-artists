@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAppContext } from "@/components/contexts/AppContext";
 
 const FEEDBACK_CATEGORIES = [
   { value: "social_media", label: "Social Media Content", icon: Eye },
@@ -45,9 +46,17 @@ export default function AIFeedback() {
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
 
+  const { permissions } = useAppContext();
+  const accessibleArtistIds = permissions?.accessibleArtistIds;
+
   const { data: artists = [] } = useQuery({
-    queryKey: ["artists"],
-    queryFn: () => base44.entities.Artist.list(),
+    queryKey: ["artists", accessibleArtistIds],
+    queryFn: async () => {
+      const allArtists = await base44.entities.Artist.list();
+      if (!accessibleArtistIds || accessibleArtistIds === "all") return allArtists;
+      return allArtists.filter(a => accessibleArtistIds?.includes(a.id));
+    },
+    enabled: !!permissions,
   });
 
   useEffect(() => {
