@@ -33,10 +33,10 @@ export default function MemberCard({ member, artist, user, memberUser, onEdit, o
       <CardContent className="p-6">
         <div className="flex items-start justify-between mb-4">
           <div 
-            className="flex items-center gap-4 flex-1 cursor-pointer"
+            className="flex items-center gap-4 flex-1 min-w-0 cursor-pointer"
             onClick={() => onViewDetails(member)}
           >
-            <Avatar className="h-12 w-12 border border-zinc-700">
+            <Avatar className="h-12 w-12 border border-zinc-700 shrink-0">
               <AvatarImage src={(member.user_id === user?.id ? user?.profile_image : member.profile_image) || memberUser?.profile_image} />
               <AvatarFallback className="bg-zinc-800 text-amber-500">
                 {member.name?.charAt(0) || member.email?.charAt(0)}
@@ -47,7 +47,7 @@ export default function MemberCard({ member, artist, user, memberUser, onEdit, o
                 {member.name}
               </h3>
               <div className="flex items-center gap-2 mt-1 flex-wrap">
-                <Badge className={cn("text-xs", getRoleColor(member.instrument_role))}>
+                <Badge className={cn("text-xs truncate max-w-[200px]", getRoleColor(member.instrument_role))}>
                   {member.instrument_role}
                 </Badge>
                 {member.role === "ArtistAdmin" && (
@@ -84,9 +84,9 @@ export default function MemberCard({ member, artist, user, memberUser, onEdit, o
         </div>
 
         {artist && (
-          <div className="flex items-center gap-2 mb-3 text-sm text-zinc-500">
-            <Music className="h-3 w-3" />
-            {artist.stage_name}
+          <div className="flex items-center gap-2 mb-3 text-sm text-zinc-500 min-w-0">
+            <Music className="h-3 w-3 shrink-0" />
+            <span className="truncate">{artist.stage_name}</span>
           </div>
         )}
 

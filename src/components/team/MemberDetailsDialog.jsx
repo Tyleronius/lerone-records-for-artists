@@ -88,13 +88,13 @@ export default function MemberDetailsDialog({ member, artist, user, memberUser, 
             )}
 
             {member.email && (
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-zinc-800">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 rounded-lg bg-zinc-800 shrink-0">
                   <Mail className="h-4 w-4 text-amber-500" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-zinc-500">Email</p>
-                  <p className="text-white font-medium truncate">{member.email}</p>
+                  <p className="text-white font-medium truncate break-all">{member.email}</p>
                 </div>
               </div>
             )}

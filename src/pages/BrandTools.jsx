@@ -589,11 +589,11 @@ Maintain the style and mood requested.`,
                   <div className="space-y-3 max-h-96 overflow-y-auto">
                     {generatedContent.map((idea, i) => (
                       <div key={i} className="p-3 rounded-lg bg-zinc-800/50 border border-zinc-800">
-                        <div className="flex items-start justify-between">
-                          <h4 className="font-medium text-white text-sm">{idea.title}</h4>
-                          <Badge className="bg-zinc-700 text-zinc-300 text-xs">{idea.platform}</Badge>
+                        <div className="flex items-start justify-between gap-2 min-w-0">
+                          <h4 className="font-medium text-white text-sm flex-1 break-words min-w-0">{idea.title}</h4>
+                          <Badge className="bg-zinc-700 text-zinc-300 text-xs shrink-0">{idea.platform}</Badge>
                         </div>
-                        <p className="text-zinc-400 text-sm mt-1">{idea.description}</p>
+                        <p className="text-zinc-400 text-sm mt-1 break-words">{idea.description}</p>
                       </div>
                     ))}
                   </div>
@@ -669,22 +669,22 @@ Maintain the style and mood requested.`,
                   <div className="space-y-4">
                     {generatedCaptions.map((item, i) => (
                       <div key={i} className="p-4 rounded-lg bg-zinc-800/50 border border-zinc-800">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-zinc-300 text-sm whitespace-pre-wrap flex-1">{item.caption}</p>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => copyToClipboard(item.caption + "\n\n" + item.hashtags, i)}
-                            className="shrink-0 text-zinc-500 hover:text-white"
-                          >
-                            {copiedIndex === i ? (
-                              <Check className="h-4 w-4 text-green-500" />
-                            ) : (
-                              <Copy className="h-4 w-4" />
-                            )}
-                          </Button>
-                        </div>
-                        <p className="text-amber-500 text-xs mt-2">{item.hashtags}</p>
+                        <div className="flex items-start justify-between gap-2 min-w-0">
+                                  <p className="text-zinc-300 text-sm whitespace-pre-wrap flex-1 break-words min-w-0">{item.caption}</p>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => copyToClipboard(item.caption + "\n\n" + item.hashtags, i)}
+                                    className="shrink-0 text-zinc-500 hover:text-white"
+                                  >
+                                    {copiedIndex === i ? (
+                                      <Check className="h-4 w-4 text-green-500" />
+                                    ) : (
+                                      <Copy className="h-4 w-4" />
+                                    )}
+                                  </Button>
+                                </div>
+                                <p className="text-amber-500 text-xs mt-2 break-words">{item.hashtags}</p>
                       </div>
                     ))}
                   </div>

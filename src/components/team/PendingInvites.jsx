@@ -37,13 +37,13 @@ export default function PendingInvites({ invites, artists, onResend, onCancel, i
                     <Mail className="h-4 w-4 text-amber-400" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-white truncate">
+                    <p className="font-medium text-white truncate break-all">
                       {invite.name || invite.invited_email || invite.email}
                     </p>
                     <div className="flex items-center gap-2 text-xs text-zinc-500 flex-wrap">
-                      <span>{artist?.stage_name || "Unknown Artist"}</span>
+                      <span className="truncate max-w-[150px]">{artist?.stage_name || "Unknown Artist"}</span>
                       <span>•</span>
-                      <span>{invite.instrument_role || "Member"}</span>
+                      <span className="truncate max-w-[100px]">{invite.instrument_role || "Member"}</span>
                       {isExpired && (
                         <>
                           <span>•</span>
