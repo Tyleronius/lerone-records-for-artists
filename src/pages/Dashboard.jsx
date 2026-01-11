@@ -29,7 +29,7 @@ export default function Dashboard() {
     queryKey: ["projects", accessibleArtistIds],
     queryFn: async () => {
       const allProjects = await base44.entities.Project.list("-created_date");
-      if (accessibleArtistIds === "all") return allProjects;
+      if (!accessibleArtistIds || accessibleArtistIds === "all") return allProjects;
       return allProjects.filter(p => accessibleArtistIds?.includes(p.artist_id));
     },
     enabled: !!user && !!permissions,
@@ -39,7 +39,7 @@ export default function Dashboard() {
     queryKey: ["tasks", accessibleArtistIds],
     queryFn: async () => {
       const allTasks = await base44.entities.Task.list("-created_date");
-      if (accessibleArtistIds === "all") return allTasks;
+      if (!accessibleArtistIds || accessibleArtistIds === "all") return allTasks;
       return allTasks.filter(t => accessibleArtistIds?.includes(t.artist_id));
     },
     enabled: !!user && !!permissions,
@@ -49,7 +49,7 @@ export default function Dashboard() {
     queryKey: ["events", accessibleArtistIds],
     queryFn: async () => {
       const allEvents = await base44.entities.CalendarEvent.list("start_datetime");
-      if (accessibleArtistIds === "all") return allEvents;
+      if (!accessibleArtistIds || accessibleArtistIds === "all") return allEvents;
       return allEvents.filter(e => accessibleArtistIds?.includes(e.artist_id));
     },
     enabled: !!user && !!permissions,

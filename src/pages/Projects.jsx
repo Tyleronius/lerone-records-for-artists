@@ -92,7 +92,7 @@ export default function Projects() {
     queryKey: ["projects", accessibleArtistIds],
     queryFn: async () => {
       const allProjects = await base44.entities.Project.list("-created_date");
-      if (accessibleArtistIds === "all") return allProjects;
+      if (!accessibleArtistIds || accessibleArtistIds === "all") return allProjects;
       return allProjects.filter(p => accessibleArtistIds?.includes(p.artist_id));
     },
     enabled: !!permissions,
@@ -102,7 +102,7 @@ export default function Projects() {
     queryKey: ["artists", accessibleArtistIds],
     queryFn: async () => {
       const allArtists = await base44.entities.Artist.list();
-      if (accessibleArtistIds === "all") return allArtists;
+      if (!accessibleArtistIds || accessibleArtistIds === "all") return allArtists;
       return allArtists.filter(a => accessibleArtistIds?.includes(a.id));
     },
     enabled: !!permissions,

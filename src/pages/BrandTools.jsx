@@ -80,10 +80,10 @@ export default function BrandTools() {
     queryKey: ["artists", accessibleArtistIds],
     queryFn: async () => {
       const allArtists = await base44.entities.Artist.list();
-      if (accessibleArtistIds === "all") return allArtists;
+      if (!accessibleArtistIds || accessibleArtistIds === "all") return allArtists;
       return allArtists.filter(a => accessibleArtistIds?.includes(a.id));
     },
-    enabled: !!permissions && !!accessibleArtistIds,
+    enabled: !!permissions,
   });
 
   const { data: brandProfiles = [] } = useQuery({
