@@ -353,10 +353,10 @@ export default function Projects() {
                           {project.status}
                         </Badge>
                       </div>
-                      <h3 className="font-bold text-white text-lg group-hover:text-amber-500 transition-colors">
+                      <h3 className="font-bold text-white text-lg group-hover:text-amber-500 transition-colors truncate">
                         {project.name}
                       </h3>
-                      <p className="text-sm text-zinc-500 mt-1">
+                      <p className="text-sm text-zinc-500 mt-1 truncate">
                         {artist?.stage_name || "No artist"} • {project.type}
                       </p>
                     </Link>
@@ -386,7 +386,7 @@ export default function Projects() {
                   </div>
 
                   {project.description && (
-                    <p className="text-sm text-zinc-400 mb-4 line-clamp-2">{project.description}</p>
+                    <p className="text-sm text-zinc-400 mb-4 line-clamp-2 break-words">{project.description}</p>
                   )}
 
                   <div className="space-y-3">
@@ -430,7 +430,7 @@ export default function Projects() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-white truncate">{project.name}</h3>
-                    <p className="text-sm text-zinc-500">
+                    <p className="text-sm text-zinc-500 truncate">
                       {artist?.stage_name || "No artist"} • {project.type}
                     </p>
                   </div>

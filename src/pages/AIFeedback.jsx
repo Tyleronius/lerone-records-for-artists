@@ -320,7 +320,7 @@ Provide CRITICAL, HONEST, and ACTIONABLE feedback. Be direct and specific. Rate 
                   
                   <div
                     className={cn(
-                      "max-w-[80%] rounded-2xl p-4",
+                      "max-w-[80%] rounded-2xl p-4 break-words min-w-0",
                       msg.role === "user"
                         ? "bg-amber-500 text-black"
                         : msg.role === "error"
@@ -371,7 +371,7 @@ Provide CRITICAL, HONEST, and ACTIONABLE feedback. Be direct and specific. Rate 
                             </h4>
                             <ul className="space-y-1 text-sm text-zinc-300">
                               {msg.content.strengths.map((s, i) => (
-                                <li key={i}>• {s}</li>
+                                <li key={i} className="break-words">• {s}</li>
                               ))}
                             </ul>
                           </div>
@@ -386,7 +386,7 @@ Provide CRITICAL, HONEST, and ACTIONABLE feedback. Be direct and specific. Rate 
                             </h4>
                             <ul className="space-y-1 text-sm text-zinc-300">
                               {msg.content.critical_issues.map((i, idx) => (
-                                <li key={idx}>• {i}</li>
+                                <li key={idx} className="break-words">• {i}</li>
                               ))}
                             </ul>
                           </div>
@@ -401,7 +401,7 @@ Provide CRITICAL, HONEST, and ACTIONABLE feedback. Be direct and specific. Rate 
                             </h4>
                             <ul className="space-y-1 text-sm text-zinc-300">
                               {msg.content.actionable_improvements.map((imp, i) => (
-                                <li key={i}>• {imp}</li>
+                                <li key={i} className="break-words">• {imp}</li>
                               ))}
                             </ul>
                           </div>
@@ -411,7 +411,7 @@ Provide CRITICAL, HONEST, and ACTIONABLE feedback. Be direct and specific. Rate 
                         {msg.content.industry_comparison && (
                           <div className="p-3 rounded-lg bg-zinc-900/50 border border-zinc-700">
                             <h4 className="text-sm font-semibold mb-1 text-blue-400">Industry Standard</h4>
-                            <p className="text-sm text-zinc-300">{msg.content.industry_comparison}</p>
+                            <p className="text-sm text-zinc-300 break-words">{msg.content.industry_comparison}</p>
                           </div>
                         )}
 
@@ -421,7 +421,7 @@ Provide CRITICAL, HONEST, and ACTIONABLE feedback. Be direct and specific. Rate 
                             <h4 className="text-sm font-semibold mb-2 text-white">Next Steps</h4>
                             <ol className="space-y-1 text-sm text-zinc-300 list-decimal list-inside">
                               {msg.content.next_steps.map((step, i) => (
-                                <li key={i}>{step}</li>
+                                <li key={i} className="break-words">{step}</li>
                               ))}
                             </ol>
                           </div>
@@ -456,12 +456,12 @@ Provide CRITICAL, HONEST, and ACTIONABLE feedback. Be direct and specific. Rate 
                   <Badge
                     key={index}
                     variant="outline"
-                    className="border-zinc-700 text-zinc-300 flex items-center gap-2 pr-1"
+                    className="border-zinc-700 text-zinc-300 flex items-center gap-2 pr-1 max-w-xs"
                   >
-                    {file.name}
+                    <span className="truncate">{file.name}</span>
                     <button
                       onClick={() => removeFile(index)}
-                      className="hover:bg-zinc-700 rounded p-0.5"
+                      className="hover:bg-zinc-700 rounded p-0.5 shrink-0"
                     >
                       <X className="h-3 w-3" />
                     </button>
