@@ -565,7 +565,7 @@ export default function Messages() {
                                   ? "bg-amber-500/10 border border-amber-500/30 text-zinc-300"
                                   : "bg-zinc-800 text-zinc-300"
                             )}>
-                              <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
+                              <p className="text-sm whitespace-pre-wrap break-words overflow-wrap-anywhere">{message.content}</p>
                               {message.is_edited && (
                                 <span className="text-xs opacity-60 ml-2">(edited)</span>
                               )}

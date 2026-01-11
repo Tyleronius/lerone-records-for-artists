@@ -197,16 +197,16 @@ export default function Dashboard() {
                     >
                       <div className="p-4 rounded-xl bg-zinc-800/50 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 transition-all group">
                         <div className="flex items-start justify-between mb-3">
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1">
-                              <h3 className="font-semibold text-white group-hover:text-amber-500 transition-colors">
+                              <h3 className="font-semibold text-white group-hover:text-amber-500 transition-colors truncate">
                                 {project.name}
                               </h3>
-                              <Badge className={cn("text-xs", getStatusColor(project.status))}>
+                              <Badge className={cn("text-xs shrink-0", getStatusColor(project.status))}>
                                 {project.status}
                               </Badge>
                             </div>
-                            <p className="text-sm text-zinc-500">
+                            <p className="text-sm text-zinc-500 truncate">
                               {artist?.stage_name || "No artist"} • {project.type}
                             </p>
                           </div>
@@ -321,9 +321,9 @@ export default function Dashboard() {
                         {getEventDateLabel(event.start_datetime)}
                       </span>
                     </div>
-                    <h4 className="font-medium text-white text-sm">{event.title}</h4>
+                    <h4 className="font-medium text-white text-sm truncate">{event.title}</h4>
                     {event.location && (
-                      <p className="text-xs text-zinc-500 mt-1">{event.location}</p>
+                      <p className="text-xs text-zinc-500 mt-1 truncate">{event.location}</p>
                     )}
                   </div>
                 ))
@@ -391,7 +391,7 @@ export default function Dashboard() {
                     </Avatar>
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-white truncate">{artist.stage_name}</p>
-                      <p className="text-xs text-zinc-500">{artist.primary_genre}</p>
+                      <p className="text-xs text-zinc-500 truncate">{artist.primary_genre}</p>
                     </div>
                     <Badge className={cn(
                       "text-xs",

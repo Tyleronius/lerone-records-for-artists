@@ -815,15 +815,15 @@ export default function Settings() {
                       key={template.id}
                       className="p-4 rounded-lg bg-zinc-800/50 border border-zinc-800"
                     >
-                      <div className="flex items-start justify-between mb-2">
-                        <div>
-                          <h4 className="font-medium text-white">{template.name}</h4>
-                          <p className="text-xs text-zinc-500">
-                            {template.items?.length || 0} items
-                            {template.project_type_filter && ` • ${template.project_type_filter}`}
-                          </p>
-                        </div>
-                        <div className="flex gap-1">
+                      <div className="flex items-start justify-between mb-2 gap-2">
+                        <div className="flex-1 min-w-0">
+                        <h4 className="font-medium text-white truncate">{template.name}</h4>
+                        <p className="text-xs text-zinc-500 truncate">
+                          {template.items?.length || 0} items
+                          {template.project_type_filter && ` • ${template.project_type_filter}`}
+                        </p>
+                      </div>
+                        <div className="flex gap-1 shrink-0">
                           <Button
                             variant="ghost"
                             size="icon"
@@ -843,7 +843,7 @@ export default function Settings() {
                         </div>
                       </div>
                       {template.description && (
-                        <p className="text-sm text-zinc-400 mb-3">{template.description}</p>
+                        <p className="text-sm text-zinc-400 mb-3 break-words">{template.description}</p>
                       )}
                       <div className="flex flex-wrap gap-1">
                         {template.items?.slice(0, 4).map((item, i) => (
@@ -960,7 +960,7 @@ export default function Settings() {
                     key={index}
                     className="flex items-center justify-between p-2 rounded-lg bg-zinc-800/50 border border-zinc-800"
                   >
-                    <span className="text-sm text-zinc-300">{item.label}</span>
+                    <span className="text-sm text-zinc-300 truncate flex-1">{item.label}</span>
                     <Button
                       variant="ghost"
                       size="icon"
