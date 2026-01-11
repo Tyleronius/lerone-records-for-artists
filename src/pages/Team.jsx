@@ -45,7 +45,10 @@ export default function Team() {
 
   const { data: artistMembers = [], isLoading: isLoadingMembers } = useQuery({
     queryKey: ["artistMembers"],
-    queryFn: () => base44.entities.ArtistMembership.list(),
+    queryFn: async () => {
+      const members = await base44.entities.ArtistMembership.list();
+      return members.filter(m => m.status !== "removed");
+    },
     enabled: !!user,
   });
 
