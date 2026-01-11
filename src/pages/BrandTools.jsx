@@ -83,7 +83,7 @@ export default function BrandTools() {
       if (accessibleArtistIds === "all") return allArtists;
       return allArtists.filter(a => accessibleArtistIds?.includes(a.id));
     },
-    enabled: !!permissions,
+    enabled: !!permissions && !!accessibleArtistIds,
   });
 
   const { data: brandProfiles = [] } = useQuery({
