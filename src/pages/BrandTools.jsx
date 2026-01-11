@@ -29,6 +29,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useAppContext } from "@/components/contexts/AppContext";
 
 export default function BrandTools() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -72,9 +73,17 @@ export default function BrandTools() {
 
   const queryClient = useQueryClient();
 
+  const { permissions } = useAppContext();
+  const accessibleArtistIds = permissions?.accessibleArtistIds;
+
   const { data: artists = [] } = useQuery({
-    queryKey: ["artists"],
-    queryFn: () => base44.entities.Artist.list(),
+    queryKey: ["artists", accessibleArtistIds],
+    queryFn: async () => {
+      const allArtists = await base44.entities.Artist.list();
+      if (accessibleArtistIds === "all") return allArtists;
+      return allArtists.filter(a => accessibleArtistIds?.includes(a.id));
+    },
+    enabled: !!permissions,
   });
 
   const { data: brandProfiles = [] } = useQuery({

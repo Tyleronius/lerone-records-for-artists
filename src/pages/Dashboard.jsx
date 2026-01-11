@@ -21,30 +21,38 @@ import { useAppContext } from "@/components/contexts/AppContext";
 import { base44 } from "@/api/base44Client";
 
 export default function Dashboard() {
-  const { user } = useAppContext();
+  const { user, permissions, artists } = useAppContext();
 
-  const { data: artists = [] } = useQuery({
-    queryKey: ["artists"],
-    queryFn: () => base44.entities.Artist.list(),
-    enabled: !!user,
-  });
+  const accessibleArtistIds = permissions?.accessibleArtistIds;
 
   const { data: projects = [] } = useQuery({
-    queryKey: ["projects"],
-    queryFn: () => base44.entities.Project.list("-created_date"),
-    enabled: !!user,
+    queryKey: ["projects", accessibleArtistIds],
+    queryFn: async () => {
+      const allProjects = await base44.entities.Project.list("-created_date");
+      if (accessibleArtistIds === "all") return allProjects;
+      return allProjects.filter(p => accessibleArtistIds?.includes(p.artist_id));
+    },
+    enabled: !!user && !!permissions,
   });
 
   const { data: tasks = [] } = useQuery({
-    queryKey: ["tasks"],
-    queryFn: () => base44.entities.Task.list("-created_date"),
-    enabled: !!user,
+    queryKey: ["tasks", accessibleArtistIds],
+    queryFn: async () => {
+      const allTasks = await base44.entities.Task.list("-created_date");
+      if (accessibleArtistIds === "all") return allTasks;
+      return allTasks.filter(t => accessibleArtistIds?.includes(t.artist_id));
+    },
+    enabled: !!user && !!permissions,
   });
 
   const { data: events = [] } = useQuery({
-    queryKey: ["events"],
-    queryFn: () => base44.entities.CalendarEvent.list("start_datetime"),
-    enabled: !!user,
+    queryKey: ["events", accessibleArtistIds],
+    queryFn: async () => {
+      const allEvents = await base44.entities.CalendarEvent.list("start_datetime");
+      if (accessibleArtistIds === "all") return allEvents;
+      return allEvents.filter(e => accessibleArtistIds?.includes(e.artist_id));
+    },
+    enabled: !!user && !!permissions,
   });
 
   const activeProjects = projects.filter(p => !["RELEASED", "ARCHIVED"].includes(p.status));

@@ -85,14 +85,27 @@ export default function Projects() {
 
   const queryClient = useQueryClient();
 
+  const { permissions } = useAppContext();
+  const accessibleArtistIds = permissions?.accessibleArtistIds;
+
   const { data: projects = [], isLoading } = useQuery({
-    queryKey: ["projects"],
-    queryFn: () => base44.entities.Project.list("-created_date"),
+    queryKey: ["projects", accessibleArtistIds],
+    queryFn: async () => {
+      const allProjects = await base44.entities.Project.list("-created_date");
+      if (accessibleArtistIds === "all") return allProjects;
+      return allProjects.filter(p => accessibleArtistIds?.includes(p.artist_id));
+    },
+    enabled: !!permissions,
   });
 
   const { data: artists = [] } = useQuery({
-    queryKey: ["artists"],
-    queryFn: () => base44.entities.Artist.list(),
+    queryKey: ["artists", accessibleArtistIds],
+    queryFn: async () => {
+      const allArtists = await base44.entities.Artist.list();
+      if (accessibleArtistIds === "all") return allArtists;
+      return allArtists.filter(a => accessibleArtistIds?.includes(a.id));
+    },
+    enabled: !!permissions,
   });
 
   const { data: tasks = [] } = useQuery({

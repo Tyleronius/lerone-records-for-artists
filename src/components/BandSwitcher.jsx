@@ -12,21 +12,16 @@ import {
 import { Music } from "lucide-react";
 
 export default function BandSwitcher() {
-  const { selectedArtist, setSelectedArtist } = useAppContext();
+  const { selectedArtist, setSelectedArtist, artists } = useAppContext();
 
-  const { data: allArtists = [] } = useQuery({
-    queryKey: ["artists"],
-    queryFn: () => base44.entities.Artist.list(),
-  });
-
-  if (allArtists.length === 0) return null;
+  if (artists.length === 0) return null;
 
   return (
     <div className="px-4 py-3 border-b border-zinc-800">
       <Select
         value={selectedArtist?.id || ""}
         onValueChange={(value) => {
-          const artist = allArtists.find(a => a.id === value);
+          const artist = artists.find(a => a.id === value);
           setSelectedArtist(artist);
         }}
       >
@@ -37,7 +32,7 @@ export default function BandSwitcher() {
           </div>
         </SelectTrigger>
         <SelectContent className="bg-zinc-900 border-zinc-800">
-          {allArtists.map((artist) => (
+          {artists.map((artist) => (
             <SelectItem key={artist.id} value={artist.id} className="text-zinc-300">
               <span>{artist.stage_name}</span>
             </SelectItem>
