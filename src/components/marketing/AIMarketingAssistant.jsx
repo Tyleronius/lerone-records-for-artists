@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
+import { useAppContext } from "@/components/contexts/AppContext";
 import {
   Sparkles,
   Calendar,
