@@ -132,14 +132,17 @@ export default function Messages() {
     queryKey: ["threads", userArtistIds],
     queryFn: async () => {
       const allThreads = await base44.entities.ChatThread.list("-last_message_at");
-      return isAdmin ? allThreads : allThreads.filter(t => userArtistIds.includes(t.artist_id));
+      if (isAdmin || userArtistIds.length === 0) {
+        return allThreads;
+      }
+      return allThreads.filter(t => !t.artist_id || userArtistIds.includes(t.artist_id));
     },
-    enabled: !!user,
+    enabled: !!user && !!permissions,
   });
 
   const { data: messages = [], refetch: refetchMessages } = useQuery({
     queryKey: ["messages", selectedThread?.id],
-    queryFn: () => base44.entities.ChatMessage.filter({ thread_id: selectedThread.id }),
+    queryFn: () => base44.entities.ChatMessage.filter({ thread_id: selectedThread.id }, "created_date"),
     enabled: !!selectedThread,
   });
 
@@ -174,16 +177,17 @@ export default function Messages() {
 
   const sendMessageMutation = useMutation({
     mutationFn: (data) => base44.entities.ChatMessage.create(data),
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ["messages", selectedThread?.id] });
       // Update thread's last message time
       if (selectedThread) {
-        base44.entities.ChatThread.update(selectedThread.id, {
+        await base44.entities.ChatThread.update(selectedThread.id, {
           last_message_at: new Date().toISOString()
         });
         queryClient.invalidateQueries({ queryKey: ["threads"] });
       }
       setNewMessage("");
+      setReplyingTo(null);
     },
   });
 
@@ -191,12 +195,25 @@ export default function Messages() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Real-time message subscription
+  useEffect(() => {
+    if (!selectedThread?.id) return;
+
+    const unsubscribe = base44.entities.ChatMessage.subscribe((event) => {
+      if (event.data.thread_id === selectedThread.id) {
+        queryClient.invalidateQueries({ queryKey: ["messages", selectedThread.id] });
+      }
+    });
+
+    return () => unsubscribe();
+  }, [selectedThread?.id, queryClient]);
+
   const handleSendMessage = () => {
-    if (!newMessage.trim() || !selectedThread) return;
+    if (!newMessage.trim() || !selectedThread || sendMessageMutation.isPending) return;
     
     const messageData = {
       thread_id: selectedThread.id,
-      content: newMessage,
+      content: newMessage.trim(),
       sender_user_id: user?.id,
       sender_name: user?.full_name || user?.email
     };
@@ -208,12 +225,10 @@ export default function Messages() {
     // Extract mentions
     const mentions = newMessage.match(/@\w+/g);
     if (mentions) {
-      // In production: convert @names to user IDs
       messageData.mentioned_user_ids = [];
     }
 
     sendMessageMutation.mutate(messageData);
-    setReplyingTo(null);
   };
 
   const handleFileUpload = async (e) => {
@@ -234,8 +249,10 @@ export default function Messages() {
 
       queryClient.invalidateQueries({ queryKey: ["messages", selectedThread?.id] });
       toast.success("File uploaded");
+      e.target.value = ""; // Clear input
     } catch (error) {
       toast.error("Failed to upload file");
+      e.target.value = ""; // Clear input on error too
     } finally {
       setUploadingFile(false);
     }
