@@ -1,0 +1,51 @@
+{
+  "name": "BandMember",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "Reference to User ID (null until they accept invite)"
+    },
+    "artist_id": {
+      "type": "string",
+      "description": "Reference to Artist ID"
+    },
+    "name": {
+      "type": "string",
+      "description": "Member's name"
+    },
+    "email": {
+      "type": "string",
+      "description": "Member's email"
+    },
+    "instrument_role": {
+      "type": "string",
+      "description": "Instrument or role (e.g., Guitar, Vocals, Drums)"
+    },
+    "profile_image": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "active",
+        "inactive"
+      ],
+      "default": "active",
+      "description": "Member status - pending until they accept invite"
+    }
+  },
+  "required": [
+    "artist_id",
+    "name",
+    "instrument_role",
+    "email"
+  ]
+}

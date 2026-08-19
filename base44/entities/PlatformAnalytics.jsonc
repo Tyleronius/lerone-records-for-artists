@@ -1,0 +1,190 @@
+{
+  "name": "PlatformAnalytics",
+  "type": "object",
+  "properties": {
+    "artist_id": {
+      "type": "string",
+      "description": "Reference to Artist ID"
+    },
+    "connection_id": {
+      "type": "string",
+      "description": "Reference to MusicPlatformConnection ID"
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "spotify",
+        "apple_music"
+      ],
+      "description": "Data source platform"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date for this analytics snapshot"
+    },
+    "period": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekly",
+        "monthly"
+      ],
+      "default": "daily",
+      "description": "Time period granularity"
+    },
+    "streams": {
+      "type": "number",
+      "description": "Total streams for the period"
+    },
+    "listeners": {
+      "type": "number",
+      "description": "Unique listeners"
+    },
+    "followers": {
+      "type": "number",
+      "description": "Total followers/subscribers"
+    },
+    "follower_change": {
+      "type": "number",
+      "description": "Change in followers since last period"
+    },
+    "saves": {
+      "type": "number",
+      "description": "Total saves/library adds"
+    },
+    "playlist_adds": {
+      "type": "number",
+      "description": "Playlist additions"
+    },
+    "top_tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "track_id": {
+            "type": "string"
+          },
+          "track_name": {
+            "type": "string"
+          },
+          "streams": {
+            "type": "number"
+          },
+          "listeners": {
+            "type": "number"
+          }
+        }
+      },
+      "description": "Top performing tracks"
+    },
+    "top_playlists": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "playlist_id": {
+            "type": "string"
+          },
+          "playlist_name": {
+            "type": "string"
+          },
+          "streams": {
+            "type": "number"
+          },
+          "followers": {
+            "type": "number"
+          }
+        }
+      },
+      "description": "Top playlists featuring the artist"
+    },
+    "demographics": {
+      "type": "object",
+      "properties": {
+        "top_countries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "country": {
+                "type": "string"
+              },
+              "country_code": {
+                "type": "string"
+              },
+              "streams": {
+                "type": "number"
+              },
+              "listeners": {
+                "type": "number"
+              },
+              "percentage": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "top_cities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string"
+              },
+              "streams": {
+                "type": "number"
+              },
+              "listeners": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "age_ranges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "range": {
+                "type": "string"
+              },
+              "percentage": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "gender": {
+          "type": "object",
+          "properties": {
+            "male": {
+              "type": "number"
+            },
+            "female": {
+              "type": "number"
+            },
+            "other": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "description": "Audience demographics data"
+    },
+    "raw_data": {
+      "type": "object",
+      "description": "Platform-specific raw data for reference"
+    }
+  },
+  "required": [
+    "artist_id",
+    "connection_id",
+    "platform",
+    "date"
+  ]
+}

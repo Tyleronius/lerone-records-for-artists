@@ -1,0 +1,54 @@
+{
+  "name": "ChecklistTemplate",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Template name (e.g., Song Release, Show Prep)"
+    },
+    "description": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "PROJECT_TYPE",
+        "GENERIC"
+      ],
+      "default": "GENERIC"
+    },
+    "project_type_filter": {
+      "type": "string",
+      "enum": [
+        "SONG",
+        "EP",
+        "ALBUM",
+        "SHOW",
+        "TOUR",
+        "CAMPAIGN",
+        "OTHER"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "default_assignee_role": {
+            "type": "string"
+          },
+          "default_due_offset_days": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "name",
+    "items"
+  ]
+}

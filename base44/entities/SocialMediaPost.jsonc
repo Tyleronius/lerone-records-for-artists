@@ -1,0 +1,85 @@
+{
+  "name": "SocialMediaPost",
+  "type": "object",
+  "properties": {
+    "artist_id": {
+      "type": "string",
+      "description": "Reference to Artist ID"
+    },
+    "project_id": {
+      "type": "string",
+      "description": "Optional reference to Project ID"
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "instagram",
+        "tiktok",
+        "twitter",
+        "facebook",
+        "linkedin",
+        "youtube"
+      ],
+      "description": "Social media platform"
+    },
+    "content": {
+      "type": "string",
+      "description": "Post caption/text"
+    },
+    "media_urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Image/video URLs for the post"
+    },
+    "scheduled_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When to post"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "scheduled",
+        "posted",
+        "failed"
+      ],
+      "default": "draft",
+      "description": "Post status"
+    },
+    "post_url": {
+      "type": "string",
+      "description": "URL of the posted content"
+    },
+    "hashtags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "engagement": {
+      "type": "object",
+      "properties": {
+        "likes": {
+          "type": "number"
+        },
+        "comments": {
+          "type": "number"
+        },
+        "shares": {
+          "type": "number"
+        },
+        "views": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "required": [
+    "artist_id",
+    "platform",
+    "content"
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "name": "SchedulingLink",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "Creator of the scheduling link"
+    },
+    "artist_id": {
+      "type": "string",
+      "description": "Artist/team this link belongs to"
+    },
+    "title": {
+      "type": "string",
+      "description": "Link title (e.g., '30 Min Meeting')"
+    },
+    "slug": {
+      "type": "string",
+      "description": "Unique URL slug"
+    },
+    "duration_minutes": {
+      "type": "number",
+      "default": 30,
+      "description": "Meeting duration in minutes"
+    },
+    "buffer_minutes": {
+      "type": "number",
+      "default": 0,
+      "description": "Buffer time between meetings"
+    },
+    "availability_schedule": {
+      "type": "object",
+      "description": "Weekly availability schedule",
+      "properties": {
+        "monday": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "string"
+              },
+              "end": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "tuesday": {
+          "type": "array"
+        },
+        "wednesday": {
+          "type": "array"
+        },
+        "thursday": {
+          "type": "array"
+        },
+        "friday": {
+          "type": "array"
+        },
+        "saturday": {
+          "type": "array"
+        },
+        "sunday": {
+          "type": "array"
+        }
+      }
+    },
+    "meeting_location": {
+      "type": "string",
+      "description": "Physical location or meeting link"
+    },
+    "description": {
+      "type": "string"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "bookings_count": {
+      "type": "number",
+      "default": 0
+    },
+    "color": {
+      "type": "string",
+      "default": "#D4AF37"
+    }
+  },
+  "required": [
+    "user_id",
+    "title",
+    "slug",
+    "duration_minutes"
+  ]
+}

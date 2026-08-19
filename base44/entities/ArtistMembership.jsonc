@@ -1,0 +1,64 @@
+{
+  "name": "ArtistMembership",
+  "type": "object",
+  "properties": {
+    "artist_id": {
+      "type": "string",
+      "description": "Reference to Artist"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "Reference to User"
+    },
+    "email": {
+      "type": "string",
+      "description": "User email for invite matching"
+    },
+    "name": {
+      "type": "string",
+      "description": "User name"
+    },
+    "instrument_role": {
+      "type": "string",
+      "description": "Instrument or role label (e.g., Guitar, Producer)"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "ArtistAdmin",
+        "ArtistMember"
+      ],
+      "default": "ArtistMember",
+      "description": "Artist-level role - ArtistAdmin can manage, ArtistMember has full read + basic create/edit"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "active",
+        "removed"
+      ],
+      "default": "active",
+      "description": "Membership status"
+    },
+    "profile_image": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "joined_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "artist_id",
+    "email",
+    "name",
+    "role"
+  ]
+}

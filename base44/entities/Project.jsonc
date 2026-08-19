@@ -1,0 +1,73 @@
+{
+  "name": "Project",
+  "type": "object",
+  "properties": {
+    "artist_id": {
+      "type": "string",
+      "description": "Reference to Artist ID"
+    },
+    "name": {
+      "type": "string",
+      "description": "Project name"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "SONG",
+        "ALBUM",
+        "GIG",
+        "TOUR",
+        "CAMPAIGN",
+        "OTHER"
+      ],
+      "default": "SONG"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "IDEA",
+        "WRITING",
+        "DEMO",
+        "MIX",
+        "MASTER",
+        "RELEASED",
+        "ARCHIVED"
+      ],
+      "default": "IDEA"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "description": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Collaborative project notes (rich text)"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "LOW",
+        "MEDIUM",
+        "HIGH"
+      ],
+      "default": "MEDIUM"
+    },
+    "cover_image": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "artist_id",
+    "name",
+    "type"
+  ]
+}

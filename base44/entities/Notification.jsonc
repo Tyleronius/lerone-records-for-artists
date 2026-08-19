@@ -1,0 +1,90 @@
+{
+  "name": "Notification",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "User who will receive the notification"
+    },
+    "band_id": {
+      "type": "string",
+      "description": "Band/Artist context for filtering"
+    },
+    "organization_id": {
+      "type": "string",
+      "description": "Organization context"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "invitation",
+        "task_assignment",
+        "project_update",
+        "file_comment",
+        "mention",
+        "chat_message",
+        "video_call",
+        "system"
+      ],
+      "description": "Type of notification"
+    },
+    "title": {
+      "type": "string",
+      "description": "Notification title"
+    },
+    "message": {
+      "type": "string",
+      "description": "Notification message"
+    },
+    "link": {
+      "type": "string",
+      "description": "Link to related content"
+    },
+    "is_read": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether notification has been read"
+    },
+    "email_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether email notification was sent"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Additional context data",
+      "properties": {
+        "project_id": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "string"
+        },
+        "file_id": {
+          "type": "string"
+        },
+        "comment_id": {
+          "type": "string"
+        },
+        "thread_id": {
+          "type": "string"
+        },
+        "message_id": {
+          "type": "string"
+        },
+        "actor_id": {
+          "type": "string"
+        },
+        "actor_name": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "required": [
+    "user_id",
+    "type",
+    "title",
+    "message"
+  ]
+}

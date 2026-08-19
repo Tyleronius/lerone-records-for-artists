@@ -1,0 +1,119 @@
+{
+  "name": "Gig",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "description": "Reference to Project ID"
+    },
+    "artist_id": {
+      "type": "string",
+      "description": "Reference to Artist ID"
+    },
+    "date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date and time of the gig"
+    },
+    "venue": {
+      "type": "string",
+      "description": "Venue name and location"
+    },
+    "venue_address": {
+      "type": "string",
+      "description": "Full venue address"
+    },
+    "pay": {
+      "type": "number",
+      "description": "Payment amount for the gig"
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD",
+      "description": "Currency for payment"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "confirmed",
+        "completed",
+        "cancelled"
+      ],
+      "default": "scheduled",
+      "description": "Current status of the gig"
+    },
+    "assigned_members": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "IDs of band members assigned to this gig"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes about the gig"
+    },
+    "soundcheck_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Soundcheck time"
+    },
+    "door_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Door opening time"
+    },
+    "stage_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Stage/performance time"
+    },
+    "contact_name": {
+      "type": "string",
+      "description": "Venue contact person"
+    },
+    "contact_phone": {
+      "type": "string",
+      "description": "Venue contact phone"
+    },
+    "contact_email": {
+      "type": "string",
+      "description": "Venue contact email"
+    },
+    "technical_requirements": {
+      "type": "string",
+      "description": "Technical/equipment requirements"
+    },
+    "set_duration": {
+      "type": "number",
+      "description": "Set duration in minutes"
+    },
+    "ticket_price": {
+      "type": "number",
+      "description": "Ticket price"
+    },
+    "expected_attendance": {
+      "type": "number",
+      "description": "Expected number of attendees"
+    },
+    "actual_attendance": {
+      "type": "number",
+      "description": "Actual attendance (filled after gig)"
+    },
+    "revenue": {
+      "type": "number",
+      "description": "Total revenue from the gig"
+    },
+    "expenses": {
+      "type": "number",
+      "description": "Total expenses for the gig"
+    }
+  },
+  "required": [
+    "project_id",
+    "artist_id",
+    "date",
+    "venue"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "name": "CalendarAnalytics",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "artist_id": {
+      "type": "string"
+    },
+    "period_start": {
+      "type": "string",
+      "format": "date"
+    },
+    "period_end": {
+      "type": "string",
+      "format": "date"
+    },
+    "total_events": {
+      "type": "number",
+      "default": 0
+    },
+    "time_breakdown": {
+      "type": "object",
+      "properties": {
+        "rehearsal_hours": {
+          "type": "number"
+        },
+        "studio_hours": {
+          "type": "number"
+        },
+        "show_hours": {
+          "type": "number"
+        },
+        "meeting_hours": {
+          "type": "number"
+        },
+        "content_hours": {
+          "type": "number"
+        },
+        "other_hours": {
+          "type": "number"
+        }
+      }
+    },
+    "productivity_score": {
+      "type": "number",
+      "description": "AI-calculated productivity score 0-100"
+    },
+    "busiest_day": {
+      "type": "string"
+    },
+    "average_daily_events": {
+      "type": "number"
+    },
+    "streak_days": {
+      "type": "number",
+      "default": 0,
+      "description": "Consecutive days with events"
+    }
+  },
+  "required": [
+    "user_id",
+    "period_start",
+    "period_end"
+  ]
+}

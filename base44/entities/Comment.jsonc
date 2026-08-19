@@ -1,0 +1,51 @@
+{
+  "name": "Comment",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "description": "Reference to Project ID"
+    },
+    "file_id": {
+      "type": "string",
+      "description": "Reference to FileAsset ID if commenting on a file"
+    },
+    "task_id": {
+      "type": "string",
+      "description": "Reference to Task ID if commenting on a task"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "User who created the comment"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Name of user who created the comment"
+    },
+    "content": {
+      "type": "string",
+      "description": "Comment text"
+    },
+    "mentions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "User IDs mentioned in the comment"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Additional metadata (e.g., timestamp for audio comments)",
+      "properties": {
+        "timestamp": {
+          "type": "number",
+          "description": "Audio timestamp in seconds"
+        }
+      }
+    }
+  },
+  "required": [
+    "content",
+    "user_name"
+  ]
+}

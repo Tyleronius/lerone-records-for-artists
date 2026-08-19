@@ -1,0 +1,70 @@
+{
+  "name": "StreamingAnalytics",
+  "type": "object",
+  "properties": {
+    "artist_id": {
+      "type": "string",
+      "description": "Reference to Artist ID"
+    },
+    "project_id": {
+      "type": "string",
+      "description": "Reference to Project/Release ID"
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "spotify",
+        "apple_music",
+        "youtube_music",
+        "soundcloud",
+        "tidal",
+        "amazon_music"
+      ],
+      "description": "Streaming platform"
+    },
+    "track_name": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "streams": {
+      "type": "number",
+      "description": "Number of streams"
+    },
+    "listeners": {
+      "type": "number",
+      "description": "Unique listeners"
+    },
+    "saves": {
+      "type": "number"
+    },
+    "playlist_adds": {
+      "type": "number"
+    },
+    "revenue": {
+      "type": "number",
+      "description": "Estimated revenue"
+    },
+    "top_countries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "streams": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "artist_id",
+    "platform",
+    "date"
+  ]
+}

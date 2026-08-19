@@ -1,0 +1,94 @@
+{
+  "name": "Split",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "description": "Reference to Project ID"
+    },
+    "track_id": {
+      "type": "string",
+      "description": "Reference to Track ID (for album projects)"
+    },
+    "artist_id": {
+      "type": "string",
+      "description": "Reference to Artist ID"
+    },
+    "collaborator_id": {
+      "type": "string",
+      "description": "Reference to ProjectCollaborator ID"
+    },
+    "collaborator_name": {
+      "type": "string",
+      "description": "Name of the person receiving the split"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "ARTIST",
+        "FEATURED_ARTIST",
+        "PRODUCER",
+        "CO_PRODUCER",
+        "SONGWRITER",
+        "COMPOSER",
+        "ENGINEER",
+        "MIXER",
+        "MASTERING",
+        "PUBLISHER",
+        "LABEL",
+        "OTHER"
+      ],
+      "default": "ARTIST",
+      "description": "Role for this split"
+    },
+    "split_percentage": {
+      "type": "number",
+      "description": "Percentage of revenue/ownership (0-100)",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "split_type": {
+      "type": "string",
+      "enum": [
+        "MASTER",
+        "PUBLISHING",
+        "BOTH"
+      ],
+      "default": "MASTER",
+      "description": "Type of split (master recording, publishing, or both)"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes about this split"
+    },
+    "contact_info": {
+      "type": "string",
+      "description": "Contact information for payment"
+    },
+    "version": {
+      "type": "number",
+      "default": 1,
+      "description": "Version number for historical tracking"
+    },
+    "is_current": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this is the current active split"
+    },
+    "superseded_by": {
+      "type": "string",
+      "description": "ID of the split that supersedes this one"
+    },
+    "agreement_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date when this split was agreed upon"
+    }
+  },
+  "required": [
+    "project_id",
+    "artist_id",
+    "collaborator_name",
+    "split_percentage"
+  ]
+}

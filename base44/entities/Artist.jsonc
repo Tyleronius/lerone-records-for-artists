@@ -1,0 +1,112 @@
+{
+  "name": "Artist",
+  "type": "object",
+  "properties": {
+    "organization_id": {
+      "type": "string",
+      "description": "Reference to Organization"
+    },
+    "stage_name": {
+      "type": "string",
+      "description": "Artist's stage/performance name"
+    },
+    "real_name": {
+      "type": "string",
+      "description": "Artist's real name (optional)"
+    },
+    "primary_genre": {
+      "type": "string",
+      "description": "Primary music genre"
+    },
+    "bio": {
+      "type": "string",
+      "description": "Artist biography/description"
+    },
+    "profile_image": {
+      "type": "string",
+      "description": "Profile image URL"
+    },
+    "band_image": {
+      "type": "string",
+      "description": "Band/cover image URL for artist card backgrounds"
+    },
+    "logo_image": {
+      "type": "string",
+      "description": "Artist logo URL"
+    },
+    "press_photos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Array of press photos"
+    },
+    "social_links": {
+      "type": "object",
+      "properties": {
+        "instagram": {
+          "type": "string"
+        },
+        "tiktok": {
+          "type": "string"
+        },
+        "youtube": {
+          "type": "string"
+        },
+        "spotify": {
+          "type": "string"
+        },
+        "soundcloud": {
+          "type": "string"
+        },
+        "website": {
+          "type": "string"
+        }
+      }
+    },
+    "key_contacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Key contacts (manager, agent, etc.)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive",
+        "developing"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "stage_name"
+  ]
+}

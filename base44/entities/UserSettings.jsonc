@@ -1,0 +1,160 @@
+{
+  "name": "UserSettings",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "Reference to User ID"
+    },
+    "default_event_reminder_minutes": {
+      "type": "number",
+      "default": 60,
+      "description": "Default reminder time for calendar events (in minutes)"
+    },
+    "email_notifications_enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether to receive email notifications"
+    },
+    "in_app_notifications_enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether to receive in-app notifications"
+    },
+    "notification_preferences": {
+      "type": "object",
+      "properties": {
+        "invitations": {
+          "type": "object",
+          "properties": {
+            "in_app": {
+              "type": "boolean",
+              "default": true
+            },
+            "email": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
+        "task_assignments": {
+          "type": "object",
+          "properties": {
+            "in_app": {
+              "type": "boolean",
+              "default": true
+            },
+            "email": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
+        "project_updates": {
+          "type": "object",
+          "properties": {
+            "in_app": {
+              "type": "boolean",
+              "default": true
+            },
+            "email": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "file_comments": {
+          "type": "object",
+          "properties": {
+            "in_app": {
+              "type": "boolean",
+              "default": true
+            },
+            "email": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
+        "mentions": {
+          "type": "object",
+          "properties": {
+            "in_app": {
+              "type": "boolean",
+              "default": true
+            },
+            "email": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
+        "chat_messages": {
+          "type": "object",
+          "properties": {
+            "in_app": {
+              "type": "boolean",
+              "default": true
+            },
+            "email": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "video_calls": {
+          "type": "object",
+          "properties": {
+            "in_app": {
+              "type": "boolean",
+              "default": true
+            },
+            "email": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        }
+      },
+      "description": "Granular notification preferences by type"
+    },
+    "scheduling_preferences": {
+      "type": "object",
+      "description": "User's scheduling preferences for AI learning",
+      "properties": {
+        "available_days": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Days of the week user is available (e.g., ['Monday', 'Tuesday'])"
+        },
+        "preferred_time_start": {
+          "type": "string",
+          "description": "Preferred start time (e.g., '09:00')"
+        },
+        "preferred_time_end": {
+          "type": "string",
+          "description": "Preferred end time (e.g., '18:00')"
+        },
+        "activity_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Types of activities user prefers to schedule"
+        },
+        "avoid_days": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Days to avoid scheduling"
+        }
+      }
+    }
+  },
+  "required": [
+    "user_id"
+  ]
+}

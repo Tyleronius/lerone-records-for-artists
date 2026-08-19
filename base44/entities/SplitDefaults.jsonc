@@ -1,0 +1,49 @@
+{
+  "name": "SplitDefaults",
+  "type": "object",
+  "properties": {
+    "artist_id": {
+      "type": "string",
+      "description": "Reference to Artist ID"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "ARTIST",
+        "FEATURED_ARTIST",
+        "PRODUCER",
+        "CO_PRODUCER",
+        "SONGWRITER",
+        "COMPOSER",
+        "ENGINEER",
+        "MIXER",
+        "MASTERING",
+        "PUBLISHER",
+        "LABEL",
+        "OTHER"
+      ],
+      "description": "Role for default split percentage"
+    },
+    "default_percentage": {
+      "type": "number",
+      "description": "Default percentage for this role (0-100)",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "split_type": {
+      "type": "string",
+      "enum": [
+        "MASTER",
+        "PUBLISHING",
+        "BOTH"
+      ],
+      "default": "MASTER",
+      "description": "Type of split this default applies to"
+    }
+  },
+  "required": [
+    "artist_id",
+    "role",
+    "default_percentage"
+  ]
+}

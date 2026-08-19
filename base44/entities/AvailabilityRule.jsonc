@@ -1,0 +1,112 @@
+{
+  "name": "AvailabilityRule",
+  "type": "object",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "User who owns this availability"
+    },
+    "artist_id": {
+      "type": "string",
+      "description": "Optional artist/org reference"
+    },
+    "title": {
+      "type": "string",
+      "description": "Name of this availability block (e.g., 'Studio Hours')"
+    },
+    "timezone": {
+      "type": "string",
+      "default": "America/New_York",
+      "description": "Timezone for this availability"
+    },
+    "recurrence_type": {
+      "type": "string",
+      "enum": [
+        "none",
+        "weekly"
+      ],
+      "default": "weekly",
+      "description": "One-off or recurring weekly"
+    },
+    "days_of_week": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Days available (e.g., ['Monday', 'Wednesday'])"
+    },
+    "start_time": {
+      "type": "string",
+      "description": "Start time (HH:mm format)"
+    },
+    "end_time": {
+      "type": "string",
+      "description": "End time (HH:mm format)"
+    },
+    "slot_duration_minutes": {
+      "type": "number",
+      "default": 30,
+      "description": "Length of each booking slot"
+    },
+    "buffer_before_minutes": {
+      "type": "number",
+      "default": 0,
+      "description": "Buffer time before meetings"
+    },
+    "buffer_after_minutes": {
+      "type": "number",
+      "default": 0,
+      "description": "Buffer time after meetings"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "When availability starts"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Optional end date for availability"
+    },
+    "default_meeting_type": {
+      "type": "string",
+      "enum": [
+        "in-person",
+        "phone",
+        "video"
+      ],
+      "default": "video",
+      "description": "Default meeting format"
+    },
+    "default_location_or_link": {
+      "type": "string",
+      "description": "Default location or video link"
+    },
+    "approval_required": {
+      "type": "boolean",
+      "default": true,
+      "description": "Require approval for bookings"
+    },
+    "internal_share_enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Allow internal users to see and request"
+    },
+    "external_share_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Allow external invite links"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Is this rule currently active"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "title",
+    "start_time",
+    "end_time"
+  ]
+}

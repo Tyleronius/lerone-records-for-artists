@@ -1,0 +1,71 @@
+{
+  "name": "MusicPlatformConnection",
+  "type": "object",
+  "properties": {
+    "artist_id": {
+      "type": "string",
+      "description": "Reference to Artist ID"
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "spotify",
+        "apple_music"
+      ],
+      "description": "Music platform name"
+    },
+    "platform_artist_id": {
+      "type": "string",
+      "description": "Artist ID on the external platform"
+    },
+    "platform_artist_name": {
+      "type": "string",
+      "description": "Artist name on the platform"
+    },
+    "access_token": {
+      "type": "string",
+      "description": "OAuth access token (encrypted)"
+    },
+    "refresh_token": {
+      "type": "string",
+      "description": "OAuth refresh token (encrypted)"
+    },
+    "token_expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the access token expires"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "connected",
+        "expired",
+        "disconnected",
+        "error"
+      ],
+      "default": "connected",
+      "description": "Connection status"
+    },
+    "last_sync_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last successful data sync"
+    },
+    "error_message": {
+      "type": "string",
+      "description": "Last error if status is error"
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Granted OAuth scopes"
+    }
+  },
+  "required": [
+    "artist_id",
+    "platform",
+    "access_token"
+  ]
+}

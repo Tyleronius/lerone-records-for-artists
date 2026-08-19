@@ -1,0 +1,73 @@
+{
+  "name": "Track",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "description": "Reference to Project ID (Album)"
+    },
+    "artist_id": {
+      "type": "string",
+      "description": "Reference to Artist ID"
+    },
+    "track_number": {
+      "type": "number",
+      "description": "Track position in album"
+    },
+    "title": {
+      "type": "string",
+      "description": "Track title"
+    },
+    "duration": {
+      "type": "string",
+      "description": "Track duration (e.g., 3:45)"
+    },
+    "isrc": {
+      "type": "string",
+      "description": "International Standard Recording Code"
+    },
+    "writers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of songwriters"
+    },
+    "producers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of producers"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "WRITING",
+        "DEMO",
+        "RECORDING",
+        "MIX",
+        "MASTER",
+        "COMPLETE"
+      ],
+      "default": "WRITING"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Track-specific notes"
+    },
+    "allowed_collaborator_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Collaborator IDs with access to this track"
+    }
+  },
+  "required": [
+    "project_id",
+    "artist_id",
+    "track_number",
+    "title"
+  ]
+}

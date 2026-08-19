@@ -1,0 +1,41 @@
+{
+  "name": "OrganizationMembership",
+  "type": "object",
+  "properties": {
+    "organization_id": {
+      "type": "string",
+      "description": "Reference to Organization"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "Reference to User"
+    },
+    "org_role": {
+      "type": "string",
+      "enum": [
+        "Owner",
+        "Admin",
+        "Member"
+      ],
+      "description": "Organization-level role: Owner (full control + billing), Admin (full org management), Member (minimal org presence)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "pending",
+        "removed"
+      ],
+      "default": "active"
+    },
+    "joined_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "organization_id",
+    "user_id",
+    "org_role"
+  ]
+}

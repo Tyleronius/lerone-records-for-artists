@@ -1,0 +1,73 @@
+{
+  "name": "Invite",
+  "type": "object",
+  "properties": {
+    "organization_id": {
+      "type": "string",
+      "description": "Organization context"
+    },
+    "artist_id": {
+      "type": "string",
+      "description": "Artist being invited to"
+    },
+    "invited_email": {
+      "type": "string",
+      "description": "Email address of invitee"
+    },
+    "role_to_assign": {
+      "type": "string",
+      "enum": [
+        "ArtistAdmin",
+        "ArtistMember"
+      ],
+      "default": "ArtistMember",
+      "description": "Artist role to assign upon acceptance"
+    },
+    "instrument_role": {
+      "type": "string",
+      "description": "Instrument/role label for the artist"
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of invitee"
+    },
+    "invited_by_user_id": {
+      "type": "string",
+      "description": "User who sent the invite"
+    },
+    "invited_by_name": {
+      "type": "string"
+    },
+    "token": {
+      "type": "string",
+      "description": "Unique invite token"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "email_sent",
+        "email_failed",
+        "accepted",
+        "expired",
+        "disabled"
+      ],
+      "default": "pending"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "accepted_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "organization_id",
+    "artist_id",
+    "invited_email",
+    "role_to_assign",
+    "token"
+  ]
+}

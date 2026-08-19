@@ -1,0 +1,58 @@
+{
+  "name": "AppliedChecklist",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string"
+    },
+    "template_id": {
+      "type": "string"
+    },
+    "template_name": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "is_done": {
+            "type": "boolean"
+          },
+          "assigned_to_user_id": {
+            "type": "string"
+          },
+          "assigned_to_name": {
+            "type": "string"
+          },
+          "due_date": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Array of item indices this task depends on"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "project_id",
+    "items"
+  ]
+}

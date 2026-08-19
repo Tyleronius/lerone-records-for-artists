@@ -1,0 +1,120 @@
+{
+  "name": "ProjectCollaborator",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "description": "Reference to Project ID"
+    },
+    "artist_id": {
+      "type": "string",
+      "description": "Reference to Artist ID"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Email of the collaborator (if not linked to user yet)"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "Reference to User ID if they've accepted"
+    },
+    "name": {
+      "type": "string",
+      "description": "Collaborator's name"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "FEATURED_ARTIST",
+        "PRODUCER",
+        "SONGWRITER",
+        "ENGINEER",
+        "MIXER",
+        "MASTERING",
+        "PHOTOGRAPHER",
+        "VIDEOGRAPHER",
+        "DESIGNER",
+        "OTHER"
+      ],
+      "default": "OTHER",
+      "description": "Collaborator's role on the project"
+    },
+    "access_level": {
+      "type": "string",
+      "enum": [
+        "OWNER",
+        "ADMIN",
+        "EDITOR",
+        "CONTRIBUTOR",
+        "VIEWER"
+      ],
+      "default": "CONTRIBUTOR",
+      "description": "Permission level: OWNER (full control), ADMIN (manage collaborators), EDITOR (edit all), CONTRIBUTOR (upload/comment), VIEWER (view only)"
+    },
+    "has_full_project_access": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, collaborator can view entire project; if false, limited to assigned tracks (for albums)"
+    },
+    "assigned_track_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Array of track IDs this collaborator can access (for albums)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "PENDING",
+        "ACCEPTED",
+        "DECLINED"
+      ],
+      "default": "PENDING",
+      "description": "Invitation status"
+    },
+    "permissions": {
+      "type": "object",
+      "properties": {
+        "can_view_files": {
+          "type": "boolean",
+          "default": true
+        },
+        "can_upload_files": {
+          "type": "boolean",
+          "default": false
+        },
+        "can_delete_files": {
+          "type": "boolean",
+          "default": false
+        },
+        "can_comment": {
+          "type": "boolean",
+          "default": true
+        },
+        "can_edit_tasks": {
+          "type": "boolean",
+          "default": false
+        },
+        "can_manage_collaborators": {
+          "type": "boolean",
+          "default": false
+        },
+        "can_edit_project": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes about the collaboration"
+    }
+  },
+  "required": [
+    "project_id",
+    "artist_id",
+    "name",
+    "role"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "name": "BookingInviteLink",
+  "type": "object",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "User who created this link"
+    },
+    "artist_id": {
+      "type": "string",
+      "description": "Optional artist/org reference"
+    },
+    "availability_rule_id": {
+      "type": "string",
+      "description": "Reference to AvailabilityRule"
+    },
+    "token": {
+      "type": "string",
+      "description": "Unique unguessable token for URL"
+    },
+    "label": {
+      "type": "string",
+      "description": "Label for this link (e.g., 'Client Studio Hours')"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this link expires"
+    },
+    "max_uses": {
+      "type": "number",
+      "description": "Maximum number of requests allowed"
+    },
+    "uses_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Current number of requests made"
+    },
+    "allowed_domains": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Allowed email domains (e.g., ['client.com'])"
+    },
+    "allowed_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Specific allowed emails"
+    },
+    "require_email_verification": {
+      "type": "boolean",
+      "default": true,
+      "description": "Require email verification before booking"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Is this link currently active"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "availability_rule_id",
+    "token",
+    "label"
+  ]
+}

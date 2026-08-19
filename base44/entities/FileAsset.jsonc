@@ -1,0 +1,97 @@
+{
+  "name": "FileAsset",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string"
+    },
+    "artist_id": {
+      "type": "string"
+    },
+    "uploaded_by_user_id": {
+      "type": "string"
+    },
+    "uploaded_by_name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "DEMO",
+        "MIX",
+        "MASTER",
+        "STEM",
+        "ARTWORK",
+        "DOC",
+        "VIDEO",
+        "SOCIAL_MEDIA",
+        "OTHER"
+      ],
+      "default": "OTHER"
+    },
+    "file_url": {
+      "type": "string"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "version_label": {
+      "type": "string",
+      "description": "e.g., Demo v1, Mix v3"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "file_size": {
+      "type": "number"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "approval_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "default": "pending"
+    },
+    "approved_by": {
+      "type": "string"
+    },
+    "approved_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "votes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string"
+          },
+          "user_name": {
+            "type": "string"
+          },
+          "vote": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          }
+        }
+      },
+      "default": []
+    }
+  },
+  "required": [
+    "file_url",
+    "file_name"
+  ]
+}

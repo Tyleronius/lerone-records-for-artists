@@ -1,0 +1,100 @@
+{
+  "name": "CalendarEvent",
+  "type": "object",
+  "properties": {
+    "artist_id": {
+      "type": "string"
+    },
+    "related_project_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "start_datetime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "end_datetime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "REHEARSAL",
+        "STUDIO",
+        "SHOW",
+        "MEETING",
+        "CONTENT_DAY",
+        "VIRTUAL_MEETING",
+        "OTHER"
+      ],
+      "default": "OTHER"
+    },
+    "attendees": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "location": {
+      "type": "string"
+    },
+    "all_day": {
+      "type": "boolean",
+      "default": false
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "TEAM",
+        "PERSONAL"
+      ],
+      "default": "TEAM",
+      "description": "TEAM = visible to all team members, PERSONAL = visible only to creator"
+    },
+    "created_by_user_id": {
+      "type": "string",
+      "description": "User ID who created this event"
+    },
+    "reminder_minutes": {
+      "type": "number",
+      "description": "Minutes before event to send reminder (e.g., 30, 60, 1440 for 1 day)"
+    },
+    "reminder_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether reminder notification has been sent"
+    },
+    "is_virtual_meeting": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this event has a video call link"
+    },
+    "meeting_room_id": {
+      "type": "string",
+      "description": "Video call room ID for virtual meetings"
+    },
+    "lobby_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether waiting room is enabled for virtual meetings"
+    }
+  },
+  "required": [
+    "title",
+    "start_datetime"
+  ]
+}

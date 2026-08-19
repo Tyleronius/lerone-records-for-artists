@@ -1,0 +1,117 @@
+{
+  "name": "BookingRequest",
+  "type": "object",
+  "properties": {
+    "artist_id": {
+      "type": "string",
+      "description": "Optional artist/org reference"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "User who owns the availability"
+    },
+    "requester_user_id": {
+      "type": "string",
+      "description": "Internal user who requested (nullable)"
+    },
+    "requester_name": {
+      "type": "string",
+      "description": "Name of requester"
+    },
+    "requester_email": {
+      "type": "string",
+      "description": "Email of requester"
+    },
+    "booking_invite_link_id": {
+      "type": "string",
+      "description": "Link used for booking (nullable)"
+    },
+    "availability_rule_id": {
+      "type": "string",
+      "description": "Reference to AvailabilityRule"
+    },
+    "requested_start_datetime": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Requested meeting start time"
+    },
+    "requested_end_datetime": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Requested meeting end time"
+    },
+    "meeting_title": {
+      "type": "string",
+      "description": "Title of the meeting"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Agenda or notes from requester"
+    },
+    "meeting_type": {
+      "type": "string",
+      "enum": [
+        "in-person",
+        "phone",
+        "video"
+      ],
+      "description": "Preferred meeting type"
+    },
+    "location_or_link": {
+      "type": "string",
+      "description": "Meeting location or video link"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "expired",
+        "canceled"
+      ],
+      "default": "pending",
+      "description": "Current status of request"
+    },
+    "hold_expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the slot hold expires"
+    },
+    "decision_by_user_id": {
+      "type": "string",
+      "description": "User who approved/rejected"
+    },
+    "decision_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When decision was made"
+    },
+    "decision_message": {
+      "type": "string",
+      "description": "Message for rejection or notes"
+    },
+    "calendar_event_id": {
+      "type": "string",
+      "description": "Created calendar event after approval"
+    },
+    "email_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Email verification status for external users"
+    },
+    "verification_code": {
+      "type": "string",
+      "description": "OTP for email verification"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "requester_name",
+    "requester_email",
+    "availability_rule_id",
+    "requested_start_datetime",
+    "requested_end_datetime",
+    "meeting_title"
+  ]
+}

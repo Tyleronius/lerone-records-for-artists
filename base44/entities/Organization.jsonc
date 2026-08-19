@@ -1,0 +1,40 @@
+{
+  "name": "Organization",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Organization name (e.g., Lerone Records)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "suspended",
+        "inactive"
+      ],
+      "default": "active",
+      "description": "Organization status"
+    },
+    "billing_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether billing features are enabled"
+    },
+    "settings": {
+      "type": "object",
+      "description": "Organization-wide settings",
+      "properties": {
+        "logo_url": {
+          "type": "string"
+        },
+        "theme": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

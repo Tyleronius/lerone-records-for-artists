@@ -1,0 +1,36 @@
+{
+  "name": "AvailabilityException",
+  "type": "object",
+  "properties": {
+    "availability_rule_id": {
+      "type": "string",
+      "description": "Reference to AvailabilityRule"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date for this exception"
+    },
+    "is_unavailable": {
+      "type": "boolean",
+      "default": false,
+      "description": "Mark entire day as unavailable"
+    },
+    "custom_start_time": {
+      "type": "string",
+      "description": "Override start time (HH:mm)"
+    },
+    "custom_end_time": {
+      "type": "string",
+      "description": "Override end time (HH:mm)"
+    },
+    "note": {
+      "type": "string",
+      "description": "Reason for exception"
+    }
+  },
+  "required": [
+    "availability_rule_id",
+    "date"
+  ]
+}

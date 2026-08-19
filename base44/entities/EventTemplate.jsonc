@@ -1,0 +1,56 @@
+{
+  "name": "EventTemplate",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "artist_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "description": "Template name"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "REHEARSAL",
+        "STUDIO",
+        "SHOW",
+        "MEETING",
+        "CONTENT_DAY",
+        "OTHER"
+      ]
+    },
+    "duration_minutes": {
+      "type": "number",
+      "default": 60
+    },
+    "location": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "meeting_link_template": {
+      "type": "string",
+      "description": "Auto-generate meeting links"
+    },
+    "reminder_minutes": {
+      "type": "number"
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "TEAM",
+        "PERSONAL"
+      ],
+      "default": "TEAM"
+    }
+  },
+  "required": [
+    "name",
+    "type"
+  ]
+}

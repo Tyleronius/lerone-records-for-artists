@@ -1,0 +1,20 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "bio": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "profile_image": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "bio",
+    "phone",
+    "profile_image"
+  ]
+}

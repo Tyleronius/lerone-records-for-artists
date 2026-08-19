@@ -1,0 +1,60 @@
+{
+  "name": "BrandProfile",
+  "type": "object",
+  "properties": {
+    "artist_id": {
+      "type": "string"
+    },
+    "brand_summary": {
+      "type": "string",
+      "description": "1-2 paragraph brand summary"
+    },
+    "tone_of_voice": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "3-5 tone descriptors"
+    },
+    "visual_keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "10-15 visual keywords"
+    },
+    "target_audience": {
+      "type": "string"
+    },
+    "color_palette": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Array of hex color codes"
+    },
+    "tagline_ideas": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "short_bio": {
+      "type": "string",
+      "description": "100 word bio"
+    },
+    "long_bio": {
+      "type": "string",
+      "description": "250-300 word bio"
+    },
+    "influences": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "artist_id"
+  ]
+}

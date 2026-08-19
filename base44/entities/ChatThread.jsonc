@@ -1,0 +1,39 @@
+{
+  "name": "ChatThread",
+  "type": "object",
+  "properties": {
+    "artist_id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "description": "Thread name (e.g., Band Chat, Show Logistics)"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "BAND_CHAT",
+        "PROJECT",
+        "BRANDING",
+        "GENERAL"
+      ],
+      "default": "GENERAL"
+    },
+    "last_message_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "participant_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "name": "Activity",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string"
+    },
+    "artist_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "User who performed the action"
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "action_type": {
+      "type": "string",
+      "enum": [
+        "task_created",
+        "task_completed",
+        "task_updated",
+        "file_uploaded",
+        "comment_added",
+        "checklist_completed",
+        "project_updated",
+        "member_added"
+      ]
+    },
+    "description": {
+      "type": "string"
+    },
+    "related_entity_id": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "action_type",
+    "description",
+    "user_name"
+  ]
+}
